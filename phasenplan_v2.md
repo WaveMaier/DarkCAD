@@ -81,21 +81,21 @@ Aus dem DarkBot-Architektur-Kit:
 
 ## 3. Entscheidungen
 
-Stand 01.12.2026. E1 steht wie im ersten Plan. E2, E3, E4 und E6 sind neu gefasst. E5 und E7 bis E11 sind neu. E11 wartet noch auf dein Ja.
+Stand 01.12.2026. Alle Entscheidungen sind getroffen. E1 steht wie im ersten Plan. E2, E3, E4 und E6 sind neu gefasst. E5 und E7 bis E11 sind neu.
 
 | Nr | Frage | Entscheidung |
 |---|---|---|
-| E1 | Wo liegt die Ablage? | Fest vorgegeben, ohne Dialog: `11_DarkCAD/` auf deinem Mac, lokal, nicht in iCloud. Darin liegen nur `Rules/` und `Projects/`. Der Ort steht einmal im Programm und lässt sich in der App nicht ändern. Nur die automatischen Tests benutzen einen eigenen Übungsordner. Kundendaten kommen nie ins Repo. |
+| E1 | Wo liegt die Ablage? | Fest vorgegeben, ohne Dialog: `11_DarkCAD/` auf deinem Mac, lokal, nicht in iCloud. Darin liegen nur `Rules/` und `Projects/`. Den genauen Ort hast du am 01.12.2026 genannt. Er steht nicht im öffentlichen Repo. Die Installation trägt ihn einmal in die App-Daten ein und prüft, dass der Ordner da ist. In der App lässt er sich nicht ändern. Bis dahin wird vollständig im Repo gebaut und bei GitHub getestet, mit einer Übungsablage. Kundendaten kommen nie ins Repo. |
 | E2 | Wie gibt die Bridge frei? | **Von dir bestätigt am 01.12.2026: beide Prüfungen aus, kein Klick in FreeCAD.** Du nimmst in FreeCAD einmal zwei Haken heraus (Einstellungen der Robust MCP Bridge, Gruppe „Local review“: „Review supported MCP Python requests in FreeCAD“ und „Review supported MCP file operations in FreeCAD“) und startest die Bridge neu. Danach fragt FreeCAD nie wieder nach, auch nicht nach einem Neustart. DarkCAD prüft beide Haken beim Verbinden und sagt, wenn einer wieder gesetzt ist. DarkCAD ändert die Einstellungen der Bridge nicht selbst. Folge: Python der KI läuft ohne Rückfrage mit den Rechten deines Benutzers, wie bei Claude Code im Terminal. Die Sicherung liegt deshalb bei DarkCAD: Erlaubnisliste, Nachprüfung nach jedem Python-Aufruf, Wortlaut in der Historie. |
 | E3 | Claude in DarkCAD? | **Ja, als eigenes KI-Fenster.** Oben rechts sitzt der Knopf „✦ AI“. Er öffnet ein eigenes Fenster, in dem du mit Claude schreibst. Vorlage ist dein Darkma-AI-Terminal aus DarkBot: Die Oberfläche wird übernommen, der Unterbau im Kern von DarkCAD neu geschrieben. Claude läuft über das unveränderte Claude-Code-Programm von Anthropic mit deinem Abo. Einzelheiten in 5.5. Andere KIs arbeiten weiter von außen über die Tür. |
 | E4 | Technik | Nach der DarkBot-Architektur. Oberfläche: React und TypeScript, mit der Echtzeitschicht und den Graphite-Bausteinen aus dem Kit. Gateway: Rust, aus dem Kit, ohne DarkBot-Teile. Vertrag: Protobuf, mit dem Paket `darkcad/v1`. Kern, Tür und Anschluss: Python, wie heute `fc-mcp`, weil der Server der Bridge und die FreeCAD-Skripte ohnehin Python sind. Fenster: Tauri 2. Es startet Gateway und Hintergrunddienst und zeigt die Oberfläche. Alles Python steckt in einem Programm `darkcad`, das die App mitbringt, samt dem Server der Bridge in fester Version (0.8.0). Ein eigenes Python und `uv tool install freecad-robust-mcp` sind dann nicht mehr nötig. Die Werkbank in FreeCAD und die Kopplung bleiben Voraussetzung. DarkCAD prüft beide beim Verbinden. |
 | E5 | Wie entsteht die Explosionszeichnung bei beliebigen Modellen? | Feste Regel, siehe Abschnitt 5.4: Jeder sichtbare Körper ist ein Teil. Die Explosion läuft entlang Z. Das Material steht am Teil im Modell. Vorgabeteile aus `Inputs/` erscheinen in der Explosionszeichnung, aber nicht in STEP und DXF. So zeigt es dein Beispiel. |
-| E6 | Wer gibt frei? | Nur du, in der Oberfläche. Keine KI kann CAD Lock oder Entsperren auslösen. Das Werkzeug `darkcad_cad_lock` aus dem ersten Plan entfällt. Zwei Agenten arbeiten getrennt: Der Konstrukteur baut das Modell, der Prüfer prüft es unabhängig gegen alle Regeln und schreibt den Prüfbericht. Auch eine bestandene Prüfung sperrt nie von selbst. Einzelheiten in 5.1, 5.3 und 5.7. |
+| E6 | Wer baut, wer prüft, wer gibt frei? | Von dir vorgegeben am 01.12.2026. Es gibt höchstens zwei Agenten: Der Konstrukteur baut das Modell. Der Prüfer prüft das gespeicherte Modell unabhängig gegen alle Regeln und schreibt den Prüfbericht. Die Rollen vergibt DarkCAD oder du, nie die KI. Freigeben und entsperren kannst nur du, in der Oberfläche. Keine KI kann CAD Lock oder Entsperren auslösen, und auch eine bestandene Prüfung sperrt nie von selbst. Ein gültiger Prüfbericht ist Voraussetzung für CAD Lock. Einzelheiten in 5.1, 5.3 und 5.7. |
 | E7 | Regeln „Zeichnungen“ | Sie bleiben änderbar wie in der Vorlage. Nichts ist fest eingetragen. Jede Zeile ist eine Regel für den Konstrukteur und wird vom Prüfer einzeln geprüft, wie jede andere Regel. Unabhängig davon erzeugt CAD Lock immer STEP, Explosionszeichnung und 6 DXF. |
 | E8 | Namen mit Umlaut | Ordner und Regeldatei heißen genau wie die Rubrik in der Vorlage: `Projects/Abschirmkäfig/` und `Rules/Abschirmkäfig.md`. v1 schrieb `Abschirmkaefig.md`. DarkCAD schreibt Namen immer in derselben Unicode-Form (NFC) und vergleicht unabhängig davon. |
 | E9 | Signieren der Mac-App | Ohne Apple Developer ID, wie heute bei „FreeCAD KI“. Installiert wird mit einem Befehl: Er lädt die Version von GitHub, prüft die Prüfsumme und legt die App nach `/Applications`. So fragt macOS nicht nach. Wer stattdessen die DMG im Browser lädt, muss die App je Version einmal in den Systemeinstellungen freigeben. Eine Developer ID lässt sich später ohne Umbau ergänzen. |
 | E10 | Repo öffentlich oder privat? | Öffentlich. Die Mac-Tests bei GitHub sind damit kostenlos. Quelltext und DarkBot-Stylesheet sind für jeden sichtbar. Ins Repo kommen deshalb nie Kundendaten, Schlüssel oder Passwörter. |
-| E11 | Neue Revision eines Projekts | Empfehlung, von dir noch zu bestätigen: Legst du über „Neues Projekt“ in derselben Rubrik einen Namen an, den es schon gibt, mit einer neuen Revision, entsteht die neue Revision als Kopie der letzten. Einzelheiten in 4.4. |
+| E11 | Projekte und Revisionen | Von dir vorgegeben am 01.12.2026: Jedes Projekt hat einen festen Ordner mit unveränderlicher Nummer. Alle Revisionen liegen darin, als `Rev1.0`, `Rev2.0`, `Rev3.0`. Eine neue Revision entsteht über den Knopf „Neue Revision“. Einzelheiten in 4.4. |
 
 ---
 
@@ -138,7 +138,7 @@ Knopf „✦ AI“ ──▶ KI-Fenster ──▶ Gateway ──▶ Hintergrundd
 
 - **Ein Besitzer je Zustand.** Nur der Kern schreibt in die Ablage und entscheidet. Gateway und Reporter lesen und entscheiden nichts.
 - **Oberfläche gleich Kommandozeile.** Jeder Knopf ist ein fester Aufruf von `darkcad`. Was die Oberfläche kann, geht auch im Terminal. Ausnahme: CAD Lock und Entsperren nimmt der Kern nur aus der laufenden App an (5.3).
-- **Jede Änderung ist ein Befehl** mit Anfrage-ID, erwarteter Version und Quittung. Dieselbe Anfrage-ID noch einmal liefert dieselbe Quittung und keine zweite Ausführung.
+- **Jede Änderung ist ein Befehl** mit Anfrage-ID, erwarteter Version und Quittung. Dieselbe Anfrage-ID mit demselben Inhalt liefert dieselbe Quittung und keine zweite Ausführung.
 - **Kein Polling.** Der Reporter überwacht Ablage und Zustand und sendet nur bei Änderung. So erscheint auch die Arbeit der KI ohne Neuladen.
 - **Geheimnisse** wie das Passwort zum Entsperren gehen nur über die Standardeingabe an `darkcad`, nie als Argument und nie in den Browser zurück.
 - **Der Hintergrunddienst** ist ein Prozess von `darkcad` mit zwei getrennten Teilen: dem Reporter, der nur liest, und den Läufen des KI-Fensters. Die App startet ihn als Kindprozess und beendet ihn mit sich. Seine Rahmen liest das Gateway von seiner Standardausgabe. Das Format der Rahmen ist das aus dem Kit.
@@ -153,12 +153,12 @@ Eine Schicht darf nur die Schichten über ihr in dieser Tabelle kennen. Ein Test
 |---|---|---|
 | `domain` | Begriffe und Regeln ohne Dateizugriff: Projekt, Rubrik, Revision, Regel, Namensregeln, Werkzeugklassen | nein |
 | `store` | Ablage lesen und schreiben: Ordner, Regeldateien, Historie, Schreibschutz. Schreibt immer ganz oder gar nicht. | nein |
-| `state` | Gemeinsamer Zustand in den App-Daten: Sitzungen der KIs, aktives Projekt, Dateisperren | nein |
+| `state` | Gemeinsamer Zustand in den App-Daten: Sitzungen der KIs, aktive Revision, Dateisperren | nein |
 | `gate` | Die Tür: entscheidet für jeden Werkzeugaufruf erlaubt oder abgelehnt, mit Begründung im Klartext | nein |
 | `connectors/base` | Die Schnittstelle, die jeder Anschluss erfüllt | nein |
 | `connectors/freecad` | FreeCAD starten und prüfen, Werkzeuge durchreichen, Erlaubnisliste, Modell anlegen, Ausgaben erzeugen | ja |
 | `agents/claude_code` | Claude Code für das KI-Fenster starten und sperren, Anmeldezustand lesen, laufende Ausgabe lesen | nein |
-| `services` | Die Aufgaben: Projekt anlegen, öffnen, speichern, Regeln ändern, CAD Lock, Entsperren, KI eintragen, Sitzungen und Anhänge des KI-Fensters | nein |
+| `services` | Die Aufgaben: Projekt anlegen, neue Revision, öffnen, speichern, messen, Prüfbericht annehmen, Regeln ändern, CAD Lock, Entsperren, KI eintragen, Sitzungen und Anhänge des KI-Fensters | nein |
 | `mcp`, `cli`, `reporter` | Dünne Zugänge. `mcp` ist die Tür für KIs. `cli` ist der einzige Eingang für Befehle, für die Oberfläche wie für das Terminal. `reporter` baut die Projektionen für die Oberfläche und beantwortet Abfragen. Alle rufen nur `services` auf. | nein |
 
 Ein späterer Anschluss (KiCad, Qucs, Altium) ist ein weiterer Ordner unter `connectors/`. Der Rest bleibt unverändert. Mehr Vorbereitung dafür gibt es jetzt nicht.
@@ -168,7 +168,7 @@ Ein späterer Anschluss (KiCad, Qucs, Altium) ist ein weiterer Ordner unter `con
 | Teil | Bei FreeCAD |
 |---|---|
 | Rubriken | Coverplate, Blech, Abschirmkäfig, Housing, Others |
-| Modellordner und Datei | `FreeCAD/<Ordner>.FCStd` |
+| Modellordner und Datei | `FreeCAD/<Kennung>.FCStd` |
 | Prüfung der Verbindung | vier Schritte, siehe Phase 3 |
 | Werkzeuge mit Einstufung | Erlaubnisliste, siehe 5.2 |
 | Ausgaben bei CAD Lock | STEP, Explosionszeichnung, 6 DXF |
@@ -211,34 +211,40 @@ Fachlogik steht nur in `core/`. Im Gateway und in der Oberfläche steht keine. D
 ├── Rules/
 │   ├── Coverplate.md   Blech.md   Abschirmkäfig.md   Housing.md      Others hat keine
 │   └── Zeichnungen.md
-└── Projects/<Rubrik>/<Nr>_<Name>_Rev<X>_<Y>/
-    ├── Inputs/
-    ├── FreeCAD/<Ordner>.FCStd
-    ├── Outputs/
-    ├── Rules/Projektregeln.md
-    └── Historie/<Datum>_<Uhrzeit>_<KI>.md      dazu Anhänge/ für Bilder und Texte aus dem KI-Fenster
+└── Projects/<Rubrik>/<Nr>_<Name>/                  das Projekt, mit fester Nummer
+    ├── Rev1.0/                                     eine Revision
+    │   ├── Inputs/
+    │   ├── FreeCAD/<Kennung>.FCStd
+    │   ├── Outputs/
+    │   ├── Rules/Projektregeln.md
+    │   └── Historie/<Datum>_<Uhrzeit>_<KI>.md      dazu Anhänge/ für Bilder und Texte aus dem KI-Fenster
+    ├── Rev2.0/
+    └── Rev3.0/
 ```
 
+- **Projekt und Revision:** Ein Projekt ist ein Ordner mit fester, unveränderlicher Nummer. Alle Revisionen liegen in diesem Ordner. Gearbeitet wird immer in einer Revision. Jede Revision hat ihr eigenes Modell, ihre eigenen Projektregeln, ihre eigene Historie, ihren eigenen Prüfbericht und ihren eigenen Sperrzustand. Wo dieser Plan vom offenen Projekt, vom Projektmodell oder von der Sperre eines Projekts spricht, ist die jeweilige Revision gemeint.
 - **Regeldatei:** eine Regel pro Zeile, UTF-8. Die Reihenfolge der Zeilen ist die Nummer der Regel.
-- **Namen:** Es gelten die Namensregeln der Vorlage (`cleanName`, `cleanRev`, laufende Nummer, kein doppelter Name mit gleicher Revision). Die Nummer zählt Ordner. Eine neue Revision ist ein neuer Ordner mit neuer Nummer. DarkCAD löscht nie ein Projekt. Der Kern lehnt zusätzlich Namen ab, die unter Windows nicht gehen. So lässt sich eine Ablage vom Mac später unverändert unter Windows benutzen.
-- **Geändert:** Das Datum in der Projektliste kommt aus den Dateien des Projekts, nicht aus einer eigenen Liste.
-- **Neue Revision (E11):** Die neue Revision bekommt eine Kopie von `Inputs/`, vom Modell unter dem neuen Namen und von den Projektregeln. `Outputs/` ist leer, und sie ist nicht gesperrt. Ihre Historie beginnt mit dem Herkunftsvermerk: aus welcher Revision, mit der Prüfsumme des Modells. Die alte Revision bleibt unberührt, auch wenn sie gesperrt ist. Die Oberfläche braucht dafür nichts Neues.
-- **Stand der Ausgaben:** Die Ausgaben gelten als aktuell, wenn die Prüfsumme des Modells der aus dem letzten CAD Lock in der Historie entspricht. Sonst zeigt DarkCAD sie als veraltet, im Projekt und beim Öffnen durch eine KI.
+- **Namen:** Für den Projektnamen gilt die Namensregel der Vorlage (`cleanName`). Die Nummer läuft über alle Projekte. In einer Rubrik gibt es keinen Namen doppelt. Die Kennung einer Revision ist `<Nr>_<Name>_Rev<N>.0`. Modell und Ausgaben tragen sie im Dateinamen, damit sie auch außerhalb ihres Ordners eindeutig sind. DarkCAD löscht nie ein Projekt und nie eine Revision. Der Kern lehnt zusätzlich Namen ab, die unter Windows nicht gehen. So lässt sich eine Ablage vom Mac später unverändert unter Windows benutzen.
+- **Geändert:** Das Datum in der Projektübersicht kommt aus den Dateien der Revision, nicht aus einer eigenen Liste.
+- **Neue Revision (E11):** „Neues Projekt“ legt immer `Rev1.0` an. Jede weitere Revision entsteht über den Knopf „Neue Revision“ und bekommt die nächste Nummer: `Rev2.0`, `Rev3.0`. Sie übernimmt von der Ausgangsrevision `Inputs/`, das vollständige parametrische FreeCAD-Modell unter der neuen Kennung und die Projektregeln. `Outputs/` ist leer, es gibt keinen Prüfbericht, und sie ist nicht gesperrt. Ihre Historie beginnt mit dem Herkunftsnachweis: aus welcher Revision, mit den Prüfsummen der übernommenen Dateien. Die Ausgangsrevision bleibt vollständig unverändert, auch wenn sie gesperrt ist.
+- **Stand der Ausgaben:** Bei CAD Lock hält die Historie die Prüfsummen fest: vom Modell, vom Wortlaut aller Regeln, von jeder Datei in `Inputs/` und von jeder Ausgabedatei. Die Ausgaben gelten nur als aktuell, wenn alle diese Prüfsummen noch stimmen. Hat sich das Modell, eine Regel oder ein Input geändert, zeigt DarkCAD die Ausgaben als veraltet. Fehlt eine Ausgabedatei oder weicht sie ab, zeigt DarkCAD sie als verändert. Beides steht an der Revision und beim Öffnen durch eine KI.
+- **Keine zweite Ablage:** Es gibt keine Datenbank. Die Konstruktionsdaten hängen nicht an Git.
 
-App-Daten liegen außerhalb der Ablage in `~/Library/Application Support/DarkCAD/`: Einstellungen (Ort von FreeCAD), der Hash des Passworts, die Sitzungen der KIs, das Protokoll sowie für das KI-Fenster der eigene Konfigurationsordner und die feste Version von Claude Code.
+App-Daten liegen außerhalb der Ablage in `~/Library/Application Support/DarkCAD/`: der Ort der Ablage, Einstellungen (Ort von FreeCAD), der Hash des Passworts, die Sitzungen der KIs, das Protokoll sowie für das KI-Fenster der eigene Konfigurationsordner und die feste Version von Claude Code.
 
 ### 4.5 Zustand, Sperren und Quittungen
 
 - **Ein Schreibweg.** Besitzer des Zustands ist der Kern als ein einziger Schreibweg (`services` über `store`), kein eigener Prozess. Jeder Prozess benutzt denselben Code: jedes `darkcad mcp`, jeder Aufruf der Kommandozeile und der Hintergrunddienst. Kein Code außerhalb von `store` schreibt in die Ablage. Ein dauerhafter Besitzer-Prozess wäre nie der einzige Schreiber, weil FreeCAD das Modell selbst speichert und du Regeldateien von Hand ändern darfst. DarkBot ist genauso gebaut: Der Besitzer ist ein Modul mit Dateien, aufgerufen über die Kommandozeile.
-- **Sperren.** Jede schreibende Aufgabe hält für ihre ganze Dauer die Sperre ihres Projekts. Das ist eine Dateisperre des Betriebssystems je Projekt, in den App-Daten. Jede Regeldatei hat eine eigene Sperre, das Anlegen von Projekten eine gemeinsame. Mehrere Sperren werden immer in derselben Reihenfolge genommen. Die Wartezeit ist begrenzt. Danach lehnt der Kern mit Klartext ab und nennt, wer gerade schreibt. Die Sperre eines beendeten Prozesses ist sofort frei.
+- **Sperren.** Jede schreibende Aufgabe hält für ihre ganze Dauer die Sperre ihrer Revision. Das ist eine Dateisperre des Betriebssystems je Revision, in den App-Daten. Jede Regeldatei hat eine eigene Sperre, das Anlegen von Projekten und Revisionen eine gemeinsame. Mehrere Sperren werden immer in derselben Reihenfolge genommen. Die Wartezeit ist begrenzt. Danach lehnt der Kern mit Klartext ab und nennt, wer gerade schreibt. Die Sperre eines beendeten Prozesses ist sofort frei.
 - **Schreiben.** Der Kern schreibt immer eine ganze Datei und setzt sie durch Umbenennen an ihren Platz. Eine Datei ist dadurch alt oder neu, nie halb. Lesen braucht keine Sperre.
 - **Versionen.** Jede Regeldatei und jedes Projekt hat eine Version, berechnet aus dem Inhalt. Ein Befehl nennt die Version, die er gesehen hat. Hat sich inzwischen etwas geändert, auch von Hand, durch FreeCAD oder durch eine KI, lehnt der Kern ab, und die Oberfläche zeigt den neuen Stand.
-- **Quittungen.** Vor der Ausführung schreibt der Kern unter der Sperre einen Vermerk: Anfrage-ID, erwartete Version und die Version des geplanten Ergebnisses. Dann führt er aus und schreibt die Quittung. Kommt dieselbe Anfrage-ID wieder, gibt es drei Fälle. Mit Quittung: dieselbe Quittung, keine zweite Ausführung. Mit Vermerk ohne Quittung entscheidet der Inhalt. Steht noch die erwartete Version da, wurde nichts ausgeführt, und der Kern führt jetzt aus. Steht das geplante Ergebnis da, war es ausgeführt, und der Kern trägt die Quittung nach. Steht etwas anderes da, lehnt er wegen Versionskonflikt ab.
+- **Quittungen.** Vor der Ausführung schreibt der Kern unter der Sperre einen Vermerk: Anfrage-ID, Fingerabdruck des Befehls (Aktion, Ziel, erwartete Version und alle Angaben) und die Version des geplanten Ergebnisses. Dann führt er aus und schreibt die Quittung. Kommt dieselbe Anfrage-ID wieder, prüft der Kern zuerst den Fingerabdruck. Mit anderem Inhalt lehnt er ab, ohne etwas auszuführen. Mit gleichem Inhalt gibt es drei Fälle. Mit Quittung: dieselbe Quittung, keine zweite Ausführung. Mit Vermerk ohne Quittung entscheidet der Stand der Ablage. Steht noch die erwartete Version da, wurde nichts ausgeführt, und der Kern führt jetzt aus. Steht das geplante Ergebnis da, war es ausgeführt, und der Kern trägt die Quittung nach. Steht etwas anderes da, lehnt er wegen Versionskonflikt ab.
 - **Vorgänge aus mehreren Schritten.** Projekt anlegen, neue Revision, CAD Lock und Entsperren führen eine Vorgangsdatei in den App-Daten, solange sie laufen. Nach einem Abbruch bringt der nächste Zugriff auf das Projekt den Vorgang zu Ende oder nimmt ihn zurück. Die Vorgangsdatei ist kein Sperrzustand.
 - **Wirkung nach außen.** FreeCAD öffnen oder einen Claude-Lauf starten wiederholt der Kern nach einem Absturz nie von selbst. Die Antwort ist dann „unbekannt“, und du löst neu aus.
 - **Sitzung.** Jedes `darkcad mcp` schreibt eine kleine Datei: welche KI (`clientInfo`), Rolle, seit wann, letzter Aufruf, gebundenes Projekt, Prozessnummer und Startzeit. Die App liest diese Dateien für „Verbunden“. Lebt der Prozess nicht mehr, gilt die Sitzung als beendet.
 - **Bindung.** Beim Öffnen wird eine Sitzung fest an ein Projekt gebunden: an das Projekt und an den Zähler seiner Übernahmen. Die Bindung ändert sich nie. Jeder Werkzeugaufruf prüft sie zuerst (5.1).
-- **Aktives Projekt.** In FreeCAD ist immer höchstens ein Projekt aktiv, mit höchstens einer arbeitenden Sitzung. Öffnet eine weitere Sitzung dasselbe Projekt, geht die Bindung auf sie über, und die frühere muss neu öffnen. Öffnet eine KI ein anderes Projekt, lehnt DarkCAD ab und sagt, wer gerade woran arbeitet. Du hast in der App immer Vorrang: „In FreeCAD öffnen“ übernimmt und erhöht den Zähler. Ein laufender Auftrag einer älteren Sitzung endet beim nächsten Werkzeugaufruf mit Klartext und arbeitet nie im neuen Projekt.
+- **Aktive Revision.** In FreeCAD ist immer höchstens eine Revision aktiv. An einer Revision arbeiten höchstens zwei Agenten: ein Konstrukteur und ein Prüfer. Öffnet ein weiterer Konstrukteur dieselbe Revision, geht die Bindung auf ihn über, und der frühere muss neu öffnen. Öffnet eine KI eine andere Revision, lehnt DarkCAD ab und sagt, wer gerade woran arbeitet. Du hast in der App immer Vorrang: „In FreeCAD öffnen“ übernimmt und erhöht den Zähler. Ein laufender Auftrag einer älteren Sitzung endet beim nächsten Werkzeugaufruf mit Klartext und arbeitet nie in der neuen Revision.
+- **FreeCAD-Sperre.** Es gibt genau eine Sperre für FreeCAD, für alle Prozesse. Jeder Werkzeugaufruf an FreeCAD hält sie von der Prüfung der Bindung bis zur Antwort. Jeder Wechsel der aktiven Revision hält sie ebenfalls. So laufen nie zwei Aufrufe gleichzeitig, und kein Wechsel fällt mitten in einen Aufruf. Wer die Sperre nicht in der begrenzten Wartezeit bekommt, wird mit Klartext abgelehnt.
 - **Nummern.** Neue Projektnummern vergibt der Kern unter der Sperre für das Anlegen. So bekommen zwei gleichzeitige Anlagen nie dieselbe Nummer.
 
 ### 4.6 Was DarkCAD von der FreeCAD KI übernimmt
@@ -277,7 +283,7 @@ Das Programm soll so gebaut sein, wie es ein sehr guter Programmierer von Hand b
 | B7 | Jeder Teil lässt sich herauslösen. Der Kern läuft ohne Oberfläche, über Kommandozeile und Tür. Die Tür läuft ohne App. Der Anschluss FreeCAD lässt sich gegen einen anderen tauschen. Gateway, Echtzeitschicht und Bausteine bleiben frei von DarkCAD: Alles, was nur DarkCAD betrifft, steht an einer Stelle je Teil. | CI: Die allgemeinen Ordner enthalten keinen Bezug auf DarkCAD. Tests von Kern und Tür laufen ohne Gateway und Oberfläche. |
 | B8 | Flach statt verschachtelt. Keine Schicht, die nur weiterreicht. Keine Vererbungsketten. Keine Sammelordner wie „utils“ oder „helpers“. Im Quelltext liegen höchstens drei Ordnerebenen. | CI: Tiefe und verbotene Ordnernamen. Durchsicht |
 | B9 | Keine Abstraktion für nur einen Fall. Zwei Ausnahmen sind geplant und begründet: die Schnittstelle der Anschlüsse (weitere Programme folgen) und die Schnittstellen für Plattform-Teile (4.8). | Durchsicht |
-| B10 | Nichts auf Vorrat. Es gibt keine Funktion, keinen Schalter und keine Einstellung ohne Bedarf aus diesem Plan. Kein toter und kein auskommentierter Code. | CI: Prüfung auf unbenutzten Code. Durchsicht |
+| B10 | Nichts auf Vorrat. Es gibt keine Funktion, keinen Schalter und keine Einstellung ohne Bedarf aus diesem Plan. Kein toter und kein auskommentierter Code. Im Programm gibt es keinen Platzhalter und keine nachgestellte Funktion. Nachgestellte Gegenstücke gibt es nur in Tests. | CI: Prüfung auf unbenutzten Code. Durchsicht |
 | B11 | Kleine Einheiten. Eine Funktion tut eine Sache. Ihre Verzweigungen sind begrenzt. | CI: Komplexitätsgrenze in allen drei Sprachen |
 | B12 | Ein Wert hat genau eine Quelle. Grenzen, Orte und Versionen stehen an einer Stelle und nie als feste Zahl im Code verstreut. Die Themen-Tabelle steht an drei Stellen und wird auf Gleichheit geprüft. | CI: Vergleich der Themen-Tabellen. Durchsicht |
 | B13 | Ein Begriff hat genau eine Bedeutung, in Plan, Vertrag, Code und Oberfläche: Projekt, Rubrik, Regel, Revision, Sperre. | Begriffsliste in `docs/`. Durchsicht |
@@ -318,17 +324,18 @@ Die Oberfläche wird im CI in beiden Browser-Techniken getestet: WebKit für den
 
 ### 5.1 Die Tür
 
-Werkzeuge von DarkCAD: `darkcad_projekte`, `darkcad_projekt_oeffnen`, `darkcad_regeln`, `darkcad_speichern`, `darkcad_historie`, `darkcad_status`, `darkcad_pruefbericht`. Für CAD Lock und Entsperren gibt es kein Werkzeug.
+Werkzeuge für den Konstrukteur: `darkcad_projekte`, `darkcad_projekt_oeffnen`, `darkcad_regeln`, `darkcad_speichern`, `darkcad_historie`, `darkcad_status`. Werkzeuge für den Prüfer: `darkcad_projekte`, `darkcad_projekt_oeffnen`, `darkcad_regeln`, `darkcad_status`, die Messwerkzeuge aus 5.7 und `darkcad_pruefbericht`. Für CAD Lock und Entsperren gibt es kein Werkzeug.
 
 **Zwei Agenten, eine Freigabe.** Das ist eine verbindliche Regel. Die Tür setzt sie durch.
 
 | Rolle | Darf | Darf nicht |
 |---|---|---|
 | Agent 1 – Konstrukteur | das Modell erstellen und ändern, speichern | einen Prüfbericht abgeben, CAD Lock, Entsperren |
-| Agent 2 – Prüfer | Modell und Regeln unabhängig prüfen, den Prüfbericht abgeben | das Modell ändern, speichern, Python ausführen, CAD Lock, Entsperren |
+| Agent 2 – Prüfer | das gespeicherte Modell mit lesenden Messwerkzeugen gegen alle Regeln prüfen, den Prüfbericht abgeben | das Modell ändern, speichern, Python ausführen, auf das laufende FreeCAD zugreifen, CAD Lock, Entsperren |
 | Du – Freigabe | CAD Lock und Entsperren, in der Oberfläche | – |
 
-- Die Rolle wird beim Öffnen des Projekts gewählt (`darkcad_projekt_oeffnen` mit Projekt und Rolle) und gehört fest zur Sitzung. Eine Sitzung kann ihre Rolle nicht wechseln und nie beide Rollen haben.
+- Die Rolle vergibt DarkCAD oder du, nie die KI. Im KI-Fenster wählst du sie beim Anlegen der Sitzung. Eine KI von außen ist immer Konstrukteur. `darkcad_projekt_oeffnen` nimmt keine Rolle an. Eine Sitzung kann ihre Rolle nicht wechseln und nie beide Rollen haben.
+- Es gibt höchstens zwei Agenten je Revision: einen Konstrukteur und einen Prüfer.
 - Der Prüfer arbeitet in einer eigenen Sitzung. Er kennt das Gespräch des Konstrukteurs nicht. Er bekommt die Regeln im Wortlaut und das gespeicherte Modell.
 - Keine KI kann CAD Lock auslösen. Auch eine vollständig bestandene Prüfung führt nie von selbst zur Sperre.
 
@@ -360,16 +367,17 @@ Jedes Werkzeug des Servers ist in einer Datei im Anschluss FreeCAD eingestuft. E
 
 Speichern geht nur über `darkcad_speichern`. Ausgaben entstehen nur bei CAD Lock. Makros sind gesperrt, weil sie außerhalb des Projekts liegen und ihr Inhalt nicht in der Historie stünde.
 
-Die Tabelle gilt für den Konstrukteur. Der Prüfer hat nur die Klasse „ansehen“ und sein Werkzeug `darkcad_pruefbericht`.
+Die Tabelle gilt für den Konstrukteur. Der Prüfer bekommt kein Werkzeug des laufenden FreeCAD. Er arbeitet nur mit den Messwerkzeugen am gespeicherten Modell (5.7).
 
 ### 5.3 Sperre
 
-- **Sperrzustand:** Schreibschutz auf `Inputs/`, `FreeCAD/`, `Outputs/` und `Rules/` des Projekts, auf die Ordner und auf die Dateien. `Historie/` bleibt beschreibbar. Der Schreibschutz ist der Sperrzustand. Eine Statusdatei gibt es nicht.
+- **Sperrzustand:** Schreibschutz auf `Inputs/`, `FreeCAD/`, `Outputs/` und `Rules/` der Revision, auf die Ordner und auf die Dateien. `Historie/` bleibt beschreibbar. Der Schreibschutz ist der Sperrzustand. Eine Statusdatei gibt es nicht.
 - **Kein halber Zustand:** Sperren und Entsperren sind Vorgänge mit Vorgangsdatei (4.5). Nach einem Abbruch an beliebiger Stelle ist das Projekt entweder unverändert oder vollständig gesperrt, nie dazwischen. Das wird für jeden einzelnen Schritt getestet.
 - **Nachweis:** Der Historie-Eintrag zu CAD Lock enthält die Prüfsumme (SHA-256) des Modells und jeder Ausgabedatei sowie den Wortlaut aller Regeln zu diesem Zeitpunkt. So lässt sich später zeigen, ob etwas verändert wurde.
 - **Entsperren:** mit Benutzer und Passwort, am Anfang `admin` / `admin`. Gespeichert ist nur ein Hash in den App-Daten. Nach dem Entsperren bleiben die Ausgaben liegen, bis der nächste CAD Lock sie ersetzt. Ob sie noch zum Modell passen, zeigt DarkCAD nach 4.4.
-- **Freigabe:** CAD Lock und Entsperren löst nur du aus, in der Oberfläche. Keine KI hat dafür ein Werkzeug. Der Kern nimmt beide Befehle nur an, wenn der Aufruf das Geheimnis der laufenden App mitbringt (5.6). Ein Aufruf aus einem Terminal oder aus Python wird abgelehnt.
+- **Freigabe:** CAD Lock und Entsperren löst nur du aus, in der Oberfläche. Keine KI hat dafür ein Werkzeug. Der Kern nimmt beide Befehle nur an, wenn der Aufruf das Geheimnis der laufenden App mitbringt (5.6). Ein einfacher Aufruf aus einem Terminal oder aus Python wird abgelehnt. Wovor das Geheimnis nicht schützt, steht in Abschnitt 9.
 - **Voraussetzung für CAD Lock:** ein gültiger Prüfbericht für genau diesen Stand (5.7). Ohne ihn ist der Knopf gesperrt, mit dem Hinweis, erst prüfen zu lassen. Enthält der Bericht Punkte, die nicht erfüllt oder nicht prüfbar sind, zeigt die Oberfläche sie vor der Sperre, und du entscheidest. Die Historie hält fest, auf welchen Bericht sich deine Freigabe stützt.
+- **Neue Revision:** Neben CAD Lock oder Entsperren steht der Knopf „Neue Revision“ (4.4).
 
 ### 5.4 CAD Lock: die Ausgaben
 
@@ -377,14 +385,14 @@ Die Ausgaben erzeugt `freecadcmd` ohne Fenster aus der gespeicherten Modelldatei
 
 Ablauf. Ausgelöst wird er nur von dir in der Oberfläche (5.3).
 
-1. DarkCAD nimmt die Sperre des Projekts. Ist das Modell in FreeCAD offen, speichert DarkCAD es und schließt es dort.
-2. DarkCAD hält die Prüfsummen von Modell und allen Regeln fest: Regeln der Rubrik, Projektregeln und Zeichnungen. Für genau diesen Stand muss ein gültiger Prüfbericht vorliegen (5.7). Sonst endet CAD Lock.
+1. DarkCAD nimmt die Sperre der Revision. CAD Lock verändert das geprüfte Modell nicht und speichert nichts. Hat das Modell in FreeCAD ungespeicherte Änderungen, endet CAD Lock mit dem Hinweis, erst zu speichern und neu prüfen zu lassen. Sonst schließt DarkCAD das Dokument in FreeCAD, ohne zu speichern.
+2. DarkCAD hält die Prüfsummen fest: vom Modell, von allen Regeln (Rubrik, Projektregeln, Zeichnungen) und von jeder Datei in `Inputs/`. Für genau diesen Stand von Modell und Regeln muss ein gültiger Prüfbericht vorliegen (5.7). Sonst endet CAD Lock.
 3. `freecadcmd` wertet das Modell aus: Jedes Teil ist ein gültiger, geschlossener Körper mit Volumen. Sonst endet CAD Lock mit Klartext, welches Teil nicht stimmt.
 4. `freecadcmd` erzeugt die 8 Dateien außerhalb der Ablage.
-5. DarkCAD prüft die Dateien: Alle 8 sind da und lesbar. Die STEP wird wieder eingelesen und stimmt in Zahl der Teile, Volumen und Maßen mit dem Modell überein. Jede DXF enthält Linien.
-6. DarkCAD vergleicht die Prüfsummen aus Schritt 2 erneut. Hat sich das Modell oder eine Regel geändert, endet CAD Lock, und nichts ist verändert.
+5. DarkCAD prüft die Dateien: Alle 8 sind da und lesbar. Die STEP wird wieder eingelesen und stimmt in Zahl der Teile, Volumen und Maßen mit dem Modell überein. Jede DXF wird wieder eingelesen: Sie enthält Linien, ihre Ausdehnung stimmt mit der Ausdehnung der eigenen Teile in dieser Ansicht überein, und gegenüberliegende Ansichten sind gleich groß.
+6. DarkCAD vergleicht die Prüfsummen aus Schritt 2 erneut. Hat sich das Modell, eine Regel oder ein Input geändert, endet CAD Lock, und nichts ist verändert.
 7. DarkCAD tauscht den Inhalt von `Outputs/`. Die alten Ausgaben werden erst gelöscht, wenn die neuen geprüft an ihrem Platz liegen.
-8. DarkCAD schreibt den Historie-Eintrag mit den Prüfsummen, dem geprüften Wortlaut der Regeln und dem Prüfbericht, auf den sich die Freigabe stützt. Dann setzt es den Schreibschutz.
+8. DarkCAD schreibt den Historie-Eintrag: die Prüfsummen aus Schritt 2, die Prüfsumme jeder Ausgabedatei, den geprüften Wortlaut der Regeln und den Prüfbericht, auf den sich die Freigabe stützt. Dann setzt es den Schreibschutz.
 
 Die Schritte sind ein Vorgang nach 4.5. Bricht er vor Schritt 7 ab, ist das Projekt unverändert. Ab Schritt 7 wird er beim nächsten Zugriff zu Ende gebracht.
 
@@ -394,9 +402,9 @@ Die Regel für die Unterlagen (E5):
 |---|---|
 | Teil | jeder sichtbare Volumenkörper. Ein Behälter (Baugruppe, Gruppe) ist selbst kein Teil, sein Inhalt schon, an seiner Lage im Behälter. Ein konstruierter Körper (Body) ist ein Teil, auch wenn er aus mehreren Volumen besteht. |
 | Vorgabeteil | ein Teil, das aus `Inputs/` importiert wurde. DarkCAD kennzeichnet es beim Import im Modell. |
-| STEP | alle eigenen Teile in einer Datei, ohne Vorgabeteile: `<Ordner>.step` |
-| DXF | Ansicht der eigenen Teile von Vorne, Hinten, Links, Rechts, Oben, Unten, sichtbare Kanten, Maßstab 1:1 in mm: `<Ordner>_<Seite>.dxf` |
-| Explosionszeichnung | A4 quer, Isometrie und Schriftfeld wie im Beispiel. Alle Teile, auch Vorgabeteile, entlang Z auseinandergezogen, Reihenfolge nach der Höhe ihrer Mitte. Teile auf gleicher Höhe bleiben auf einer Stufe und werden nicht gegeneinander verschoben. Ein einzelnes Teil steht allein mit Position 1. Positionsnummern von oben nach unten. Maßstab aus der Normreihe, auch verkleinert. Passt die Stückliste nicht aufs Blatt, läuft sie auf einer weiteren Seite weiter. `<Ordner>_Explosionszeichnung.pdf` |
+| STEP | alle eigenen Teile in einer Datei, ohne Vorgabeteile: `<Kennung>.step` |
+| DXF | Ansicht der eigenen Teile von Vorne, Hinten, Links, Rechts, Oben, Unten, sichtbare Kanten, Maßstab 1:1 in mm: `<Kennung>_<Seite>.dxf` |
+| Explosionszeichnung | A4 quer, Isometrie und Schriftfeld wie im Beispiel. Alle Teile, auch Vorgabeteile, entlang Z auseinandergezogen, Reihenfolge nach der Höhe ihrer Mitte. Teile auf gleicher Höhe bleiben auf einer Stufe und werden nicht gegeneinander verschoben. Ein einzelnes Teil steht allein mit Position 1. Positionsnummern von oben nach unten. Maßstab aus der Normreihe, auch verkleinert. Passt die Stückliste nicht aufs Blatt, läuft sie auf einer weiteren Seite weiter. `<Kennung>_Explosionszeichnung.pdf` |
 | Stückliste | Pos., Teil (Name im Modell), Material. Das Material steht am Teil im Modell. Fehlt es, steht „–“. Bei Vorgabeteilen steht „aus Inputs/<Datei>“. |
 
 Das PDF baut der Kern selbst aus der Projektion von FreeCAD, ohne Browser. Wie die Kennzeichnung der Vorgabeteile und das Material im Modell stehen, wird in Phase 4 an echtem FreeCAD festgelegt und getestet.
@@ -439,7 +447,7 @@ Vorlage ist dein Darkma-AI-Terminal aus DarkBot (Stand `main` `1d7602ef`, 01.12.
 
 **Projekt und Historie**
 
-- Jede Sitzung des KI-Fensters gehört fest zu einem Projekt (4.5) und hat genau eine Rolle: Konstrukteur oder Prüfer (5.1). Beides wird beim Anlegen festgelegt.
+- Jede Sitzung des KI-Fensters gehört fest zu einer Revision (4.5) und hat genau eine Rolle: Konstrukteur oder Prüfer (5.1). Du legst beides beim Anlegen fest.
 - Das Fenster zeigt die Sitzungen des aktiven Projekts. Ist keins aktiv, bittet es, erst ein Projekt zu öffnen. Wechselst du das Projekt, zeigt es die Sitzungen des anderen Projekts. Ein laufender Auftrag der alten Sitzung arbeitet nie im neuen Projekt.
 - Der ganze Verlauf steht in `Historie/` des Projekts: was du geschrieben hast, was Claude geantwortet und getan hat. Im KI-Fenster muss Claude dafür nichts selbst eintragen.
 - Bei CAD Lock gehen Ansehen und Fragen. Änderungen und Anhänge gehen nicht.
@@ -478,7 +486,7 @@ Vorlage ist dein Darkma-AI-Terminal aus DarkBot (Stand `main` `1d7602ef`, 01.12.
 
 **Größen**
 
-- Themen tragen nur kleine Zustände: Zähler, Versionen, Verbindung, aktives Projekt und den laufenden Teil einer Antwort im KI-Fenster, begrenzt. Die Grenze je Thema ist die aus dem Kit, 256 KiB.
+- Themen tragen nur kleine Zustände: Zähler, Versionen, Verbindung, aktive Revision und den laufenden Teil einer Antwort im KI-Fenster, begrenzt. Die Grenze je Thema ist die aus dem Kit, 256 KiB.
 - Listen kommen als Abfragen und seitenweise: Projekte, Dateien, Historie und Chatverlauf.
 - Dateien und Anhänge laufen nur über die eigenen Routen, nie über ein Thema.
 - Wäre ein Thema zu groß, meldet der Reporter das Thema als zu groß, wie im Kit. Er schneidet nichts ab.
@@ -499,15 +507,26 @@ Vorlage ist dein Darkma-AI-Terminal aus DarkBot (Stand `main` `1d7602ef`, 01.12.
 
 - Der Bau liest nichts aus `referenz/`. Außerhalb von `referenz/` steht kein Thema, keine Aktion und kein Typ eines DarkBot-Projekts (Sniper, Project_0, Solana, DarkNode).
 
-### 5.7 Prüfbericht
+### 5.7 Prüfbericht und Messwerkzeuge
 
-Der Prüfer prüft das tatsächliche, gespeicherte Modell gegen sämtliche Regeln: die Regeln der Rubrik, die Projektregeln und die Zeichnungen-Regeln.
+Der Prüfer prüft das tatsächliche, gespeicherte Modell gegen sämtliche Regeln: die Regeln der Rubrik, die Projektregeln und die Zeichnungen-Regeln. Die Regeln stehen frei in den Markdown-Dateien. Im Programm ist keine inhaltliche Konstruktionsregel fest eingebaut.
 
-- **Grundlage:** Der Kern wertet das gespeicherte Modell ohne Fenster aus und liefert dem Prüfer die Tatsachen: Teile, Vorgabeteile, Gültigkeit, Volumen, Maße und Material. Es ist dieselbe Auswertung, die CAD Lock in Schritt 3 benutzt. Dazu kann der Prüfer das Modell in FreeCAD ansehen.
-- **Inhalt:** Zu jeder Regel steht ein Ergebnis: erfüllt, nicht erfüllt oder nicht prüfbar, mit Begründung und, wo es einen gibt, dem Messwert. Fehlt eine Regel, lehnt DarkCAD den Bericht ab und nennt den aktuellen Wortlaut.
+**Messwerkzeuge.** Der Prüfer bekommt ausschließlich lesende geometrische Messwerkzeuge. Sie laufen im Kern ohne Fenster auf der gespeicherten Modelldatei und ändern nichts. Auf das laufende FreeCAD hat der Prüfer keinen Zugriff.
+
+| Werkzeug | Liefert |
+|---|---|
+| `darkcad_messen_teile` | je Teil: Name, Material, ob Vorgabeteil, ob gültiger geschlossener Körper, Volumen und Ausdehnung in X, Y und Z. Dazu die Gesamtmaße. |
+| `darkcad_messen_wandstaerke` | je Teil: kleinste und häufigste Wandstärke, mit dem Ort der dünnsten Stelle |
+| `darkcad_messen_bohrungen` | je Teil: jede Bohrung mit Durchmesser, Achse, Lage, Tiefe und ob sie durchgeht |
+| `darkcad_messen_abstand` | kleinster Abstand zwischen zwei Teilen oder zwei Flächen |
+| `darkcad_messen_kollision` | jedes Paar von Teilen, das sich durchdringt, mit dem Volumen der Durchdringung |
+
+CAD Lock benutzt dieselbe Auswertung für seine Prüfung in Schritt 3. Es gibt sie nur einmal.
+
+- **Inhalt des Berichts:** Zu jeder Regel steht ein Ergebnis: erfüllt, nicht erfüllt oder nicht prüfbar, mit Begründung und, wo es einen gibt, dem Messwert. Fehlt eine Regel, lehnt DarkCAD den Bericht ab und nennt den aktuellen Wortlaut.
 - **Bindung an den Stand:** Der Bericht gilt für genau einen Stand, festgehalten über die Prüfsummen von Modell und Regeln. Ändert sich das Modell oder eine Regel, ist der Bericht veraltet. Hat das Modell in FreeCAD ungespeicherte Änderungen, nimmt DarkCAD keinen Bericht an.
 - **Unabhängigkeit:** Einen Bericht nimmt DarkCAD nur von einer Sitzung mit der Rolle Prüfer an. Eine solche Sitzung kann das Modell nicht ändern.
-- **Ablage:** Der Bericht steht in der Historie des Projekts, in der Datei der Prüfer-Sitzung.
+- **Ablage:** Der Bericht steht in der Historie der Revision, in der Datei der Prüfer-Sitzung.
 - **Folge:** Der Bericht sperrt nichts und gibt nichts frei. Er ist die Grundlage für deine Entscheidung (5.3).
 - **Grenze:** Der Prüfer ist eine KI und kann irren. Was er „nicht prüfbar“ nennt, entscheidest du.
 
@@ -537,7 +556,10 @@ Erlaubte Abweichungen vom Klickdummy:
 | KI-Fenster | – | eigenes Fenster nach deinem Darkma-AI-Terminal (5.5) |
 | Vorschau des FreeCAD-Modells | liest die FreeCAD-Datei im Browser | zeigt eine STEP-Fassung, die FreeCAD selbst ohne Fenster erzeugt hat. Gleiche 3D-Anzeige. |
 | Knopf CAD Lock | gesperrt, bis das Modell in FreeCAD geöffnet war | gesperrt, bis ein gültiger Prüfbericht vorliegt. Enthält er nicht erfüllte oder nicht prüfbare Punkte, zeigt ein Bestätigungsdialog aus dem Kit sie vor der Sperre (5.3). |
-| Ausgaben nach einer Änderung | – | Abzeichen „veraltet“ an den Outputs, solange sie nicht zum Modell passen (4.4) |
+| Ausgaben nach einer Änderung | – | Abzeichen „veraltet“ oder „verändert“ an den Outputs, solange sie nicht zum festgehaltenen Stand passen (4.4) |
+| „Neues Projekt“ | mit Feld Revision | Das Feld entfällt. Ein neues Projekt beginnt immer mit `Rev1.0` (E11). |
+| Projektübersicht | eine Zeile je Projekt | aufklappbarer Baum: Rubrik, Projekt, Revisionen (E11) |
+| Knopf „Neue Revision“ | – | neben CAD Lock oder Entsperren (E11) |
 | Hinweis bei fehlender Verbindung zum Kern | – | Hinweiszeile mit dem vorhandenen Baustein, solange die Quelle getrennt oder der Zustand veraltet ist (5.6) |
 | 3D-Vorschau | lädt three.js und OpenCascade aus dem Internet | beides liegt in der App, gleiche Versionen wie in der Vorlage |
 
@@ -582,11 +604,11 @@ Die Verpackung läuft ab Phase 2 im CI mit, nicht erst in Phase 7. So zeigen sic
 
 ### Phase 0 – Grundlage
 - Repo in der Struktur aus 4.3, mit CI-Gerüst.
-- Gerüst nach dem Kit: Transportvertrag, Gateway ohne DarkBot-Teile, Frontend-Rahmen mit einem Beispielthema. Es übersetzt und läuft im CI.
-- Entscheidungen E1 bis E10 (erledigt am 01.12.2026). E11 wartet auf dein Ja.
+- Gerüst nach dem Kit: Transportvertrag, Gateway ohne DarkBot-Teile, Frontend-Rahmen mit dem ersten echten Thema, dem Zustand des Kerns. Es übersetzt und läuft im CI.
+- Entscheidungen E1 bis E11 (erledigt am 01.12.2026).
 - Die Quellen der FreeCAD KI liegen in `referenz/freecad-ki/` (erledigt am 01.12.2026).
 - Die Prüfungen der Bauregeln aus 4.7 sind eingerichtet.
-- **Test [CI]:** Alle drei Läufe sind grün: Linux, Mac und Windows. Das Gateway startet, die Oberfläche verbindet sich und zeigt das Beispielthema per Push. Ein absichtlicher Verstoß gegen jede maschinell geprüfte Bauregel bricht den Lauf ab.
+- **Test [CI]:** Alle drei Läufe sind grün: Linux, Mac und Windows. Das Gateway startet, die Oberfläche verbindet sich und zeigt den Zustand des Kerns per Push. Ein absichtlicher Verstoß gegen jede maschinell geprüfte Bauregel bricht den Lauf ab.
 - **Test [CI]** zu Zugriffsschutz, Wiederanlauf und Prozessen (5.6):
   - Je Testart ein absichtlich roter Test: Der Lauf wird rot.
   - Eine Anfrage ohne das Geheimnis der App, mit falschem Host, mit falscher Herkunft oder ohne CSRF-Token wird abgelehnt.
@@ -595,19 +617,19 @@ Die Verpackung läuft ab Phase 2 im CI mit, nicht erst in Phase 7. So zeigen sic
   - Ein Rahmen mit kleinerer Generation wird verworfen. Ein Empfänger, der nicht liest, lässt den Speicher des Gateways nicht wachsen.
   - Die App ein zweites Mal starten: Es bleibt bei einer. Die App hart beenden: Kein Prozess von DarkCAD bleibt zurück.
   - Der Bau gelingt in einem Checkout ohne `referenz/`. Die Suche nach Themen, Aktionen und Typen von DarkBot-Projekten außerhalb von `referenz/` findet nichts.
-- **Abnahme:** Du hast den Plan v2 bestätigt.
+- **Abnahme:** Du hast den Plan v2 am 01.12.2026 freigegeben.
 
 ### Phase 1 – Kern
 Die Ablage, ohne FreeCAD und ohne KI.
 - `domain`, `store`, `state`, `services`, `cli`.
-- Projekte anlegen und auflisten, Namensregeln der Vorlage, laufende Nummer unter Sperre.
+- Projekte und Revisionen anlegen und auflisten nach 4.4, Namensregel der Vorlage, laufende Nummer unter Sperre.
 - Regeln lesen und schreiben, global und je Projekt.
 - Historie schreiben und lesen.
 - Sperren und Entsperren mit Schreibschutz und Passwort-Hash.
 - Jeder Befehl der Kommandozeile hat Anfrage-ID, erwartete Version und Quittung.
 - Sperren, Quittungen und Vorgänge nach 4.5. Neue Revision und Stand der Ausgaben nach 4.4. Gültigkeit des Prüfberichts über Prüfsummen nach 5.7.
 - **Test [CI]:**
-  - Die Namensregeln liefern für die Prüftabelle dasselbe wie die Funktionen der Vorlage.
+  - Die Namensregel liefert für die Prüftabelle dasselbe wie `cleanName` der Vorlage.
   - Zwei gleichzeitige Anlagen bekommen verschiedene Nummern.
   - Sperren, Abbruch mitten im Sperren, erneutes Sperren, Entsperren mit falschem und richtigem Passwort.
   - Die Historie kommt nach Schreiben und Lesen unverändert zurück.
@@ -618,9 +640,10 @@ Die Ablage, ohne FreeCAD und ohne KI.
   - Ein Prozess wird mitten im Schreiben beendet: Die Datei ist alt oder neu, nie halb. Seine Sperre ist danach frei.
   - Absturz erzwungen an jeder Stelle eines Befehls (vor dem Vermerk, nach dem Vermerk, nach der Ausführung, vor der Quittung): Dieselbe Anfrage noch einmal ergibt genau eine Ausführung.
   - Abbruch erzwungen nach jedem einzelnen Schritt von Anlegen, neuer Revision, Sperren und Entsperren: Danach ist der Vorgang ganz erledigt oder ganz zurückgenommen.
-  - Neue Revision: Die Kopie stimmt Byte für Byte, der Herkunftsvermerk steht, und die alte Revision ist unverändert, auch wenn sie gesperrt ist.
+  - Neue Revision: `Rev1.0`, dann `Rev2.0`, dann `Rev3.0`. Inputs, Modell und Projektregeln stimmen Byte für Byte mit der Ausgangsrevision überein. `Outputs/` ist leer, es gibt keinen Prüfbericht, und der Herkunftsnachweis steht. Die Ausgangsrevision ist unverändert, auch wenn sie gesperrt ist. Zwei gleichzeitige Anlagen bekommen verschiedene Nummern.
+  - Dieselbe Anfrage-ID mit anderem Inhalt wird abgelehnt, ohne etwas auszuführen.
   - CAD Lock und Entsperren ohne das Geheimnis der App werden abgelehnt.
-  - Ein Prüfbericht ist veraltet, sobald sich das Modell oder eine Regel ändert. Die Ausgaben gelten als veraltet, sobald das Modell nicht mehr zum letzten CAD Lock passt.
+  - Ein Prüfbericht ist veraltet, sobald sich das Modell oder eine Regel ändert. Die Ausgaben gelten als veraltet, sobald sich das Modell, eine Regel oder ein Input ändert, und als verändert, sobald eine Ausgabedatei fehlt oder abweicht.
   - Namen, die unter Windows nicht gehen, werden abgelehnt.
 
 ### Phase 2 – Die Tür
@@ -628,7 +651,7 @@ DarkCAD-MCP mit dem Anschluss FreeCAD, getestet gegen ein nachgestelltes FreeCAD
 - `gate`, `connectors/base`, `connectors/freecad` (Durchreichung und Erlaubnisliste), `mcp`.
 - Die Werkzeuge von DarkCAD und die beiden Rollen nach 5.1.
 - Das Verhalten von `fc-mcp` nach 4.6: startet sofort, stürzt nie ab, liefert die Werkzeugliste auch bei geschlossenem FreeCAD.
-- Sitzungen, feste Bindung und aktives Projekt nach 4.5.
+- Sitzungen, feste Bindung, aktive Revision und die FreeCAD-Sperre nach 4.5.
 - `darkcad` wird im CI als Programm für Apple Silicon gebaut.
 - **Test [CI]** mit einem nachgestellten MCP-Client und einem nachgestellten FreeCAD:
   - FreeCAD zu: Verbinden und Werkzeugliste gehen sofort, ohne FreeCAD zu starten.
@@ -645,7 +668,8 @@ DarkCAD-MCP mit dem Anschluss FreeCAD, getestet gegen ein nachgestelltes FreeCAD
   - Die zweite KI mit anderem Projekt wird abgelehnt.
   - Laufender Auftrag, dann Übernahme eines anderen Projekts: Kein einziger Aufruf der alten Sitzung trifft das neue Projekt. In dessen Historie steht nichts vom alten Auftrag.
   - In FreeCAD liegt ein anderes Dokument unter dem Namen des Projektmodells offen: abgelehnt, weil der Ort nicht stimmt.
-  - Rollen: Eine Konstrukteur-Sitzung kann keinen Prüfbericht abgeben. Eine Prüfer-Sitzung bekommt kein änderndes Werkzeug, kein Python und kein Speichern angeboten, und ein direkter Aufruf wird abgelehnt. Keine Sitzung kann ihre Rolle wechseln.
+  - Rollen: Die Rolle kommt nur von DarkCAD. `darkcad_projekt_oeffnen` nimmt keine Rolle an, und ein Versuch, sie mitzugeben, wird abgelehnt. Eine KI von außen ist Konstrukteur. Eine Konstrukteur-Sitzung kann keinen Prüfbericht abgeben. Eine Prüfer-Sitzung bekommt kein Werkzeug des laufenden FreeCAD, kein Python und kein Speichern angeboten, und ein direkter Aufruf wird abgelehnt. Keine Sitzung kann ihre Rolle wechseln. Ein dritter Agent an derselben Revision wird abgelehnt.
+  - Zwei Sitzungen rufen gleichzeitig Werkzeuge auf: Die Aufrufe laufen streng nacheinander, nie verschränkt. Ein Wechsel der aktiven Revision während eines laufenden Aufrufs wartet oder wird abgelehnt. Er fällt nie mitten in den Aufruf.
   - Es gibt kein Werkzeug für CAD Lock oder Entsperren. Ein direkter Aufruf von `darkcad_cad_lock` wird abgelehnt.
   - Ein Prüfbericht ohne Ergebnis zu einer Regel wird abgelehnt. Ein Prüfbericht bei ungespeicherten Änderungen wird abgelehnt.
   - Eine Server-Version mit einem zusätzlichen Werkzeug macht den Lauf rot, bis es eingestuft ist.
@@ -679,12 +703,15 @@ Verbindung, Öffnen, Speichern, kein Klick in FreeCAD, KI-Liste.
 ### Phase 4 – CAD Lock echt
 - Die Ausgaben nach 5.4 mit `freecadcmd`, das PDF ohne Browser.
 - Kennzeichnung der Vorgabeteile beim Import und Material am Teil.
-- Die Auswertung des gespeicherten Modells. Sie speist den Prüfbericht (5.7) und CAD Lock (5.4).
+- Die Auswertung des gespeicherten Modells und die fünf Messwerkzeuge (5.7). Dieselbe Auswertung speist CAD Lock (5.4).
 - Referenzmodelle per Skript, mit Sollwerten.
 - **Test [CI]** mit echtem FreeCAD auf dem Mac-Runner:
   - Die Referenzmodelle der Abschirmhaube und der Deckplatte: 8 Dateien, alle lesbar, danach gesperrt.
   - Referenzmodelle für jeden Fall: Einzelteil, zwei Teile gestapelt, zwei nebeneinander, Baugruppe im Behälter mit verschobener Lage, ausgeblendetes Teil, Vorgabeteil, Teil aus mehreren Volumen, sehr großes und sehr kleines Teil, 40 Teile. Zahl der Teile, Positionsnummern, Stückliste und Maße stimmen mit den Sollwerten.
   - Die Auswertung liefert für jedes Referenzmodell die Sollwerte: Teile, Volumen, Maße, Material.
+  - Messwerkzeuge an Referenzmodellen mit bekannten Sollwerten: Maße, Wandstärke (auch Blech mit 0,3 mm), Bohrungen (Durchmesser, Lage, Tiefe, durchgehend), Abstand und Kollision stimmen innerhalb der Toleranz. Kein Messwerkzeug ändert die Modelldatei: Ihre Prüfsumme ist danach gleich.
+  - CAD Lock ändert das geprüfte Modell nicht: Die Prüfsumme der Modelldatei ist vor und nach CAD Lock gleich und entspricht der im Prüfbericht. Mit ungespeicherten Änderungen in FreeCAD endet CAD Lock ohne Änderung.
+  - Jede DXF wird wieder eingelesen: Ihre Ausdehnung stimmt mit der Ansicht der eigenen Teile überein, und gegenüberliegende Ansichten sind gleich groß. Eine absichtlich falsche DXF lässt CAD Lock enden.
   - Die STEP wird wieder eingelesen und stimmt in Zahl der Teile, Volumen und Maßen mit dem Modell überein.
   - Ein Teil, das kein gültiger geschlossener Körper ist: CAD Lock endet mit Klartext, und nichts ist verändert.
   - Die Explosionszeichnung hat die richtigen Positionsnummern und die richtige Stückliste. Ein großes Teil wird verkleinert und passt aufs Blatt.
@@ -701,6 +728,7 @@ Die Oberfläche auf dem Gerüst aus Phase 0.
 - Gateway: die Aktionen von DarkCAD in der Erlaubnisliste, jede als fester Aufruf von `darkcad`. Eine Lese-Route für Dateien des Projekts, für die Vorschau.
 - Oberfläche `features/darkcad`: Adapter, Store und die Seiten Projekte, Regeln, Settings nach der Vorlage.
 - „Neues Projekt“, „+ Datei“, Regeln ändern, „In FreeCAD öffnen“, CAD Lock, Entsperren, „MCP verbinden“, KI-Liste.
+- Projektübersicht als aufklappbarer Baum und der Knopf „Neue Revision“ (4.4).
 - Vorschau: STEP in 3D, PDF, DXF in 2D, ohne Internet. Das FreeCAD-Modell zeigt die Oberfläche als STEP-Fassung, die der Kern beim Speichern ohne Fenster aus FreeCAD erzeugt und in den App-Daten unter der Prüfsumme des Modells ablegt. So stimmen Lage, Baugruppen und Verknüpfungen. Ein eigenes Lesen der FreeCAD-Datei im Browser gibt es nicht. Bei einer DXF mit Elementen, die die Vorschau nicht kennt, steht deren Zahl dabei, wie in der Vorlage.
 - Tauri-Fenster: startet Gateway und Hintergrunddienst und zeigt die Oberfläche.
 - **Test [CI]:**
@@ -716,7 +744,8 @@ Die Oberfläche auf dem Gerüst aus Phase 0.
   - Die 6 DXF aus CAD Lock erscheinen ohne fehlende Elemente.
   - Ein Dateiname mit `../`, ein absoluter Pfad und ein symbolischer Verweis nach außen werden abgelehnt. Eine Datei über 20 MB wird abgelehnt.
   - 5.000 Projekte und eine Historie mit 10.000 Einträgen: Kein Thema überschreitet seine Grenze, und die Listen blättern.
-  - Nach einer Änderung am Modell tragen die Outputs das Abzeichen „veraltet“, nach dem nächsten CAD Lock nicht mehr.
+  - Nach einer Änderung an Modell, Regel oder Input tragen die Outputs das Abzeichen „veraltet“, nach einer Änderung an einer Ausgabedatei „verändert“, nach dem nächsten CAD Lock keines.
+  - Der Baum zeigt Rubrik, Projekt und Revisionen. „Neue Revision“ legt die nächste Revision an und öffnet sie.
   - Die gebaute App startet auf dem Mac-Runner, startet Gateway und Dienst, liest eine Ablage und meldet Erfolg.
 - **Test [Mac]:** PDF-Vorschau und 3D-Vorschau im echten App-Fenster. Wie schnell Befehle und Abfragen antworten.
 
@@ -726,7 +755,7 @@ Der Knopf „✦ AI“ und das Fenster nach 5.5.
 - Oberfläche aus der Vorlage übernommen, auf derselben Echtzeitschicht.
 - Im Kern: Claude Code starten und sperren, Anmeldezustand, Sitzungen, Verlauf in `Historie/`, Anhänge bis 20 MB.
 - Befehle zum An- und Abmelden. Sie starten nur die Anmeldung von Claude Code.
-- Die Rolle der Sitzung wird beim Anlegen gewählt. Wie die Auswahl im Fenster aussieht, legst du in dieser Phase anhand eines Entwurfs fest.
+- Die Rolle der Sitzung wählst du beim Anlegen. Wie die Auswahl im Fenster aussieht, legst du in dieser Phase anhand eines Entwurfs fest.
 - **Test [CI]** mit einem nachgestellten Claude Code:
   - Die Sperren halten: keine eingebauten Werkzeuge, einziger MCP-Server ist die Tür, keine fremde Konfiguration.
   - Die Umgebung des gestarteten Prozesses enthält genau die feste Liste, auch wenn DarkCAD selbst mit API-Key, Token und fremdem Endpunkt gestartet wurde.
@@ -785,10 +814,11 @@ Das Programm wird auf einem Windows-Rechner zu `DarkCAD.exe` übersetzt. Durch 4
 
 **DarkCAD kann nur nachprüfen, nicht verhindern:**
 - was Python des Konstrukteurs in FreeCAD tut. Python hat die Rechte deines Benutzers: Dateien, Netz und andere Programme. Das gilt auch für Claude im KI-Fenster, solange Python erlaubt ist (E2). Im KI-Fenster hat Claude keine eigenen Werkzeuge für Terminal, Dateien und Web, kommt als Konstrukteur über Python aber an dieselben Rechte. DarkCAD prüft nach jedem Aufruf die Ablage und seine App-Daten (5.1) und schreibt den Wortlaut mit. Es sieht nicht, was Python außerhalb davon ändert oder über das Netz sendet. Ein gezielter Angriff kann auch die Änderungszeit einer Datei fälschen. Bei gesperrten Projekten zeigen die Prüfsummen in der Historie das später trotzdem.
-- Der Prüfer hat kein Python. Für ihn gilt diese Lücke nicht.
+- Der Prüfer hat kein Python und keinen Zugriff auf das laufende FreeCAD. Für ihn gilt diese Lücke nicht.
 
 **DarkCAD kann nicht verhindern:**
 - dass eine KI mit Terminal von außen an DarkCAD vorbei arbeitet, zum Beispiel Claude Code im Terminal. Der Kopplungsschlüssel und die Dateien liegen in deinem Benutzerordner. Der Schreibschutz lässt sich mit den Rechten deines Benutzers aufheben oder setzen. Eine echte Freigabe erkennt man am Eintrag in der Historie mit Prüfsummen und Prüfbericht.
+- dass ein Programm mit den Rechten deines Benutzers die Freigabe gezielt umgeht. Das Geheimnis der App verhindert den einfachen Aufruf von CAD Lock und Entsperren aus einem Terminal oder aus Python. Es verhindert nicht, dass ein solches Programm das Programm `darkcad` auf der Platte austauscht und das Geheimnis mitliest, den Speicher der App ausliest, die Oberfläche fernsteuert oder den Schreibschutz und einen Eintrag in der Historie selbst schreibt. Uneingeschränktes Python des Konstrukteurs ist ein solches Programm. Die Freigabe ist damit gegen Versehen und einfache Umgehung gesichert, nicht gegen einen gezielten Angriff mit deinen Rechten.
 - dass du selbst in FreeCAD von Hand änderst. Das ist erlaubt, steht aber nicht in der Historie.
 
 **Wirklich eng** wäre der Konstrukteur erst mit Python aus, der Alternative aus E2, oder mit einem FreeCAD, das das Betriebssystem einsperrt. Beides ist nicht Teil dieses Plans.
@@ -828,7 +858,7 @@ Das Register hält fest, wo jeder Befund geregelt ist und in welcher Phase er ge
 - **verschoben** heißt: bewusst später, mit Grund.
 - **offen** heißt: Es fehlt eine Entscheidung von dir.
 
-Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4da6d1`). Von 01 bis 10 lag nur die Überschrift vor. Verlangt die erste Prüfung dort mehr, als hier geregelt ist, wird der Befund ergänzt. Befunde 25 und 26 sind deine Vorgaben vom 01.12.2026.
+Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4da6d1`). Von 01 bis 10 lag nur die Überschrift vor. Verlangt die erste Prüfung dort mehr, als hier geregelt ist, wird der Befund ergänzt. Befunde 25 und 26 sind deine Vorgaben vom 01.12.2026. Befunde 27 bis 34 stammen aus der letzten Prüfung vom 01.12.2026.
 
 | Nr | Befund | Geregelt in | Phase | Status |
 |---|---|---|---|---|
@@ -854,21 +884,25 @@ Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4
 | 20 | Prozesslebenszyklus und Wiederanlauf | 5.6 | 0, 6, 7 | festgelegt |
 | 21 | DarkBot-Abhängigkeiten im Referenzcode | 5.6, 4.7 B7 | 0 | festgelegt |
 | 22 | Keine Gesamtprüfung aller Schichten | Phase 7 | 7, 8 | festgelegt |
-| 23 | Revisionen und veraltete Ausgaben | 4.4, E11 | 1, 5 | Stand der Ausgaben festgelegt. Neue Revision als Kopie: offen, wartet auf dein Ja zu E11. |
+| 23 | Revisionen und veraltete Ausgaben | 4.4, E11 | 1, 5 | festgelegt |
 | 24 | Regeländerungen während CAD Lock | 5.4 Schritte 2 und 6 | 4 | festgelegt |
 | 25 | CAD Lock war über MCP erlaubt. Keine KI darf CAD Lock auslösen. | E6, 5.1, 5.3 | 1, 2, 5 | festgelegt |
 | 26 | Konstrukteur und Prüfer sind getrennte Agenten. Der Prüfer prüft das tatsächliche Modell gegen alle Regeln. | 5.1, 5.7 | 2, 4, 5, 6 | festgelegt |
+| 27 | Globale FreeCAD-Sperre gegen gleichzeitige Werkzeugaufrufe und Projektwechsel | 4.5 | 2 | festgelegt |
+| 28 | Anfrage-ID samt Befehlsinhalt eindeutig prüfen | 4.5 | 1 | festgelegt |
+| 29 | Agentenrollen verbindlich durch DarkCAD vergeben | 5.1 | 2, 6 | festgelegt |
+| 30 | Lesende geometrische Messwerkzeuge für den Prüfer | 5.7 | 4 | festgelegt |
+| 31 | Unveränderlicher geprüfter Modellstand bei CAD Lock | 5.4 Schritt 1 | 4 | festgelegt |
+| 32 | Aktualität und Unversehrtheit der Outputs anhand von Modell, Regeln, Inputs und Ausgabedateien | 4.4 | 1, 5 | festgelegt |
+| 33 | DXF-Ausgaben geometrisch prüfen | 5.4 Schritt 5 | 4 | festgelegt |
+| 34 | Grenzen des App-Geheimnisses gegenüber uneingeschränktem Python | Abschnitt 9, 5.3 | 1 | festgelegt. Die Grenze ist benannt. |
 
 ---
 
 ## 12. Stand
 
-Stand 01.12.2026. E2 hast du selbst bestätigt. E3, E4 und E6 hast du neu vorgegeben: KI-Fenster nach deinem Darkma-AI-Terminal, Aufbau nach der DarkBot-Architektur, zwei Agenten und Freigabe nur durch dich.
+Stand 01.12.2026. Du hast den Plan freigegeben. Alle Entscheidungen E1 bis E11 sind getroffen. Alle 34 Befunde stehen im Register.
 
-Offen sind drei Dinge:
+Gebaut wird zuerst vollständig im Repo und getestet bei GitHub, mit einer Übungsablage. Die echte Ablage auf deinem Mac kommt mit der Installation in Phase 7. Das Gerüst in Phase 0 entsteht aus der Auswahl des Architektur-Kits im Repo, ohne Teile von DarkBot.
 
-1. **E11:** Soll eine neue Revision als Kopie der letzten entstehen?
-2. Der genaue Ort von `11_DarkCAD/` auf deinem Mac, zum Beispiel `Schreibtisch/11_DarkCAD`. Er wird in Phase 1 fest ins Programm eingetragen.
-3. Das Gerüst für Phase 0. Es kann aus dem Kit hier im Repo entstehen oder als fertiges Grundgerüst aus dem DarkBot-Projekt kommen.
-
-Vor dem Bau fehlt dein Ja zu diesem Plan. Danach beginnt Phase 0, dann Phase 1.
+Die Phasen laufen der Reihe nach. Jede endet mit ihren Tests und dem Durchgang zum Vereinfachen. Am Ende steht das Gesamt-Gate.
