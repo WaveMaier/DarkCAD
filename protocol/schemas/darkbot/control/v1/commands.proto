@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package darkbot.control.v1;
+
+import "darkbot/control/v1/topics.proto";
+
+// Befehle laufen nicht über den WebSocket:
+//   POST /api/v1/command   Content-Type: application/x-protobuf   Body: CommandRequest
+//   Antwort                Content-Type: application/x-protobuf   Body: CommandResponse
+//   Header: X-CSRF-Token, Session-Cookie HttpOnly/SameSite=Strict.
+// Das Gateway prüft Sitzung, Herkunft, Host, CSRF und Erlaubnisliste und ruft den Kern mit festen
+// Argumenten auf. Nur der Kern entscheidet und schreibt die Quittung.
+
+// Compare-and-Swap-Vorbedingung: die Version, die der Aufrufer zuletzt gesehen hat.
+// In DarkCAD ist sie aus dem Inhalt berechnet (SHA-256, hexadezimal).
+message ExpectedVersion {
+  string content_version = 1;
+}
+
+message CommandRequest {
+  ProjectId project = 1;
+  // Anfrage-ID, vom Client erzeugt (UUIDv4), je Nutzeraktion genau eine. Gleiche ID mit gleichem
+  // Inhalt ergibt dieselbe Quittung und keine zweite Ausführung; gleiche ID mit anderem Inhalt
+  // wird abgelehnt.
+  string request_id = 2;
+  // Fester Name aus der Erlaubnisliste des Gateways, z. B. "darkcad.rule.add".
+  string action = 3;
+  // Ziel der Aktion. Leer, wenn die Aktion keines hat.
+  string resource_id = 4;
+  ExpectedVersion expected = 5;
+  // Serialisierte typisierte Parameter; der Nachrichtentyp ist durch action festgelegt.
+  bytes params = 6;
+  // Zeit der Nutzeraktion (Unix-ns), ohne fachliche Bedeutung. Das Gateway nimmt einen Befehl nur
+  // in einem begrenzten Zeitfenster um seine Empfangszeit an.
+  int64 issued_at_unix_ns = 7;
+}
+
+enum CommandStatus {
+  COMMAND_STATUS_UNSPECIFIED = 0;
+  COMMAND_STATUS_ACCEPTED = 1;
+  COMMAND_STATUS_REJECTED = 2;
+  COMMAND_STATUS_NOT_IMPLEMENTED = 3;
+}
+
+enum CommandRejectReason {
+  COMMAND_REJECT_REASON_UNSPECIFIED = 0;
+  COMMAND_REJECT_REASON_IDEMPOTENCY_CONFLICT = 1;   // Anfrage-ID bekannt, Inhalt anders
+  COMMAND_REJECT_REASON_VERSION_CONFLICT = 2;       // erwartete Version stimmt nicht mehr
+  COMMAND_REJECT_REASON_GATE_BLOCKED = 3;           // eine Regel des Kerns lässt es nicht zu
+  COMMAND_REJECT_REASON_FORBIDDEN = 4;
+  COMMAND_REJECT_REASON_INVALID_PARAMS = 5;
+  COMMAND_REJECT_REASON_RESOURCE_UNKNOWN = 6;
+  COMMAND_REJECT_REASON_ENGINE_UNAVAILABLE = 7;
+}
+
+message CommandResponse {
+  CommandStatus status = 1;
+  // Vom Kern vergebene ID der Quittung. Nur bei ACCEPTED.
+  string command_id = 2;
+  // Echo der Anfrage-ID.
+  string request_id = 3;
+  CommandRejectReason reject_reason = 4;
+  // Klartext für den Nutzer.
+  string detail = 5;
+  // Version nach der Annahme, für den nächsten Befehl. Nur bei ACCEPTED.
+  ExpectedVersion persisted = 6;
+  CommandPhase phase = 7;
+}
+
+// Einmalige gezielte Nachfrage bei verlorener Antwort:
+//   GET /api/v1/command?project=<id>&request_id=<uuid>   -> CommandLookupResponse
+// Kein Polling.
+enum CommandPhase {
+  COMMAND_PHASE_UNSPECIFIED = 0;
+  COMMAND_PHASE_PENDING = 1;
+  COMMAND_PHASE_COMPLETED = 2;
+  COMMAND_PHASE_FAILED = 3;
+  COMMAND_PHASE_UNKNOWN = 4;
+  COMMAND_PHASE_PENDING_RECONCILE = 5;
+}
+
+message CommandLookupResponse {
+  bool found = 1;
+  string command_id = 2;
+  CommandPhase phase = 3;
+  string detail = 4;
+}

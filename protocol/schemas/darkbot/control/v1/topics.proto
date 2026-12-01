@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package darkbot.control.v1;
+
+// Transportvertrag aus dem DarkBot-Architektur-Kit. Die Nummern 1 bis 4 gehören den Projekten
+// von DarkBot und bleiben reserviert, damit beide Verträge nie dieselbe Nummer verschieden deuten.
+enum ProjectId {
+  PROJECT_ID_UNSPECIFIED = 0;
+  reserved 1 to 4;
+  PROJECT_ID_DARKCAD = 5;
+}
+
+// STATE: vollständiger kleiner Topic-Wert, last-value-wins, Ordnung (generation, seq).
+// EVENT: durables Journal-Ereignis, Ordnung (journal_epoch, durable_cursor), at-least-once.
+enum TopicClass {
+  TOPIC_CLASS_UNSPECIFIED = 0;
+  TOPIC_CLASS_STATE = 1;
+  TOPIC_CLASS_EVENT = 2;
+}
+
+// Nummernräume: 1 bis 89 gehören DarkBot und bleiben reserviert, 90 bis 109 gehören DarkCAD.
+// Eine Nummer wird nie wiederverwendet. Dieselbe Tabelle steht an drei Stellen und muss
+// übereinstimmen: hier, in gateway/src/topics.rs und in frontend/src/core/realtime/topicTable.ts.
+enum TopicId {
+  TOPIC_ID_UNSPECIFIED = 0;
+  reserved 1 to 89;
+
+  // darkcad.status                 STATE   Zustand des Kerns; darkcad.v1.CoreStatus
+  TOPIC_ID_DARKCAD_STATUS = 90;
+}
+
+// Statische Bindung Topic -> Payload-Typ. Das Gateway sendet die Tabelle im Welcome;
+// der Client vergleicht sie mit seiner Compile-Time-Tabelle (core/realtime/topicTable.ts).
+// Abweichung => SCHEMA_INVALID, Topic nicht abonnieren. Das ersetzt google.protobuf.Any.
+message TopicDescriptor {
+  TopicId topic = 1;
+  TopicClass class = 2;
+  ProjectId project = 3;
+  // z. B. "darkcad.status" (nur Anzeige/Logging, nie Routing-Schlüssel)
+  string wire_name = 4;
+  // Voll qualifizierter Proto-Messagename des Payloads, z. B. "darkcad.v1.CoreStatus".
+  string payload_type = 5;
+  // false => Subscribe wird mit TOPIC_UNAVAILABLE abgelehnt.
+  bool available = 6;
+}

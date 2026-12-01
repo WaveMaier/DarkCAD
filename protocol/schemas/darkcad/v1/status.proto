@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package darkcad.v1;
+
+// Ob der Kern seine Ablage (Rules/, Projects/) erreicht.
+enum StorageState {
+  STORAGE_STATE_UNSPECIFIED = 0;
+  // Die Ablage ist da und lesbar.
+  STORAGE_STATE_OK = 1;
+  // Der Ordner der Ablage fehlt.
+  STORAGE_STATE_MISSING = 2;
+  // Der Ordner ist da, lässt sich aber nicht lesen.
+  STORAGE_STATE_UNREADABLE = 3;
+}
+
+// Thema darkcad.status: der Zustand des Kerns.
+message CoreStatus {
+  // Version des Kerns, z. B. "0.1.0".
+  string core_version = 1;
+  // Zustand der Ablage.
+  StorageState storage_state = 2;
+}
