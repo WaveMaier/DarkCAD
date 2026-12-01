@@ -2,7 +2,7 @@
 
 Stand: 01.12.2026. Ersetzt `phasenplan_v1.md`.
 
-Grundlage: die Design-Vorlage `DarkCAD.html` (eingefroren am 01.12.2026), der Plan v1 und der Quelltext der Robust MCP Bridge (`spkane/freecad-addon-robust-mcp-server`, Stand 25.11.2026, Server und Workbench 0.8.0). Die Quellen von `fc-mcp` und `fc-connect` lagen nicht vor.
+Grundlage: die Design-Vorlage `DarkCAD.html` (eingefroren am 01.12.2026), der Plan v1 und der Quelltext der Robust MCP Bridge (`spkane/freecad-addon-robust-mcp-server`, Stand 25.11.2026, Server und Workbench 0.8.0) und die Quellen der heutigen FreeCAD KI (`referenz/freecad-ki/`, Stand 28.11.2026: `fc-mcp`, `fc-connect`, App „FreeCAD KI“).
 
 ---
 
@@ -45,24 +45,32 @@ Aus den Dateien im Repo:
 | T12 | In der Vorlage sind die Regeln „Zeichnungen“ frei änderbar. CAD Lock erzeugt aber fest 8 Dateien. | E7. |
 | T13 | Für das Fenster einer Tauri-App gibt es auf macOS keine Testfernsteuerung. | Der Klicktest läuft gegen die Oberfläche mit echtem Kern, nicht gegen die fertige App. Die App bekommt einen eigenen Starttest. |
 
+Aus den Quellen der FreeCAD KI:
+
+| Nr | Tatsache | Folge |
+|---|---|---|
+| T14 | Der Server der Bridge beendet sich, wenn FreeCAD zu ist. `fc-mcp` fängt das ab: Es startet sofort, hält die Werkzeugliste vor, startet FreeCAD bei Bedarf und verbindet nach einem Neustart neu. | DarkCAD-MCP übernimmt genau dieses Verhalten, siehe 4.6. |
+| T15 | `fc-connect` kennt Ort und Format der Einträge aller fünf KIs und ist an Kopien der echten Konfigurationen getestet. Die App „FreeCAD KI“ trägt `freecad` bei jedem Start wieder ein. | DarkCAD übernimmt Orte und Formate unverändert. „FreeCAD KI“ darf neben DarkCAD nicht mehr gestartet werden. |
+| T16 | Laut Anleitung laufen bei dir FreeCAD 1.1.4, Server 0.8.0 und Werkbank 0.8.0. Kopplung und Auto-Start der Bridge sind eingerichtet. Der Betrieb mit den echten KI-Apps ist bisher nicht getestet. | Die Versionen im Plan passen dazu. Der Test mit den echten KIs steht in Phase 3. |
+
 ---
 
 ## 3. Entscheidungen
 
-E1, E3 und E4 stehen wie in v1. E2 ist neu gefasst und von dir entschieden. E5 bis E10 sind neu. Wo du nichts anderes sagst, gilt die Empfehlung.
+Alle Entscheidungen sind getroffen (Stand 01.12.2026). E1, E3 und E4 stehen wie in v1. E2 ist neu gefasst. E5 bis E10 sind neu.
 
-| Nr | Frage | Empfehlung |
+| Nr | Frage | Entscheidung |
 |---|---|---|
-| E1 | Wo liegt die Ablage? | In `11_DarkCAD/`, darin nur `Rules/` und `Projects/`. Den Ordner wählst du beim ersten Start einmal aus. Die Ablage soll nicht in einem Cloud-Ordner liegen (iCloud, Dropbox, OneDrive), weil Schreibschutz und Sperren dort nicht verlässlich sind. Kundendaten kommen nie ins Repo. |
+| E1 | Wo liegt die Ablage? | In `11_DarkCAD/` auf deinem Mac, lokal, nicht in einem Cloud-Ordner. Darin liegen nur `Rules/` und `Projects/`. Den Ordner wählst du beim ersten Start einmal aus. Kundendaten kommen nie ins Repo. |
 | E2 | Wie gibt die Bridge frei? | **Entschieden: beide Prüfungen aus, kein Klick in FreeCAD.** Du nimmst in FreeCAD einmal zwei Haken heraus (Einstellungen der Robust MCP Bridge, Gruppe „Local review“: „Review supported MCP Python requests in FreeCAD“ und „Review supported MCP file operations in FreeCAD“) und startest die Bridge neu. Danach fragt FreeCAD nie wieder nach, auch nicht nach einem Neustart. DarkCAD prüft beide Haken beim Verbinden und sagt, wenn einer wieder gesetzt ist. DarkCAD ändert die Einstellungen der Bridge nicht selbst. Folge: Python der KI läuft ohne Rückfrage mit den Rechten deines Benutzers, wie bei Claude Code im Terminal. Die Sicherung liegt deshalb bei DarkCAD: Erlaubnisliste, Nachprüfung nach jedem Python-Aufruf, Wortlaut in der Historie. |
 | E3 | Claude-Terminal in DarkCAD? | Jetzt nicht. Entscheidung nach Phase 6, wie in v1. |
-| E4 | Technik | App: Tauri 2 mit der Oberfläche der Vorlage. Kern, Tür und Anschluss: Python. Python bleibt, weil der Server der Bridge und die FreeCAD-Skripte ohnehin Python sind. Alles Python steckt in einem Programm `darkcad`, das die App mitbringt. Auf dem Mac ist kein eigenes Python nötig. |
+| E4 | Technik | App: Tauri 2 mit der Oberfläche der Vorlage. Kern, Tür und Anschluss: Python, wie heute `fc-mcp`. Python bleibt, weil der Server der Bridge und die FreeCAD-Skripte ohnehin Python sind. Alles Python steckt in einem Programm `darkcad`, das die App mitbringt, samt dem Server der Bridge in fester Version (0.8.0). Ein eigenes Python und `uv tool install freecad-robust-mcp` sind dann nicht mehr nötig. Die Werkbank in FreeCAD und die Kopplung bleiben Voraussetzung. DarkCAD prüft beide beim Verbinden. |
 | E5 | Wie entsteht die Explosionszeichnung bei beliebigen Modellen? | Feste Regel, siehe Abschnitt 5.4: Jeder sichtbare Körper ist ein Teil. Die Explosion läuft entlang Z. Das Material steht am Teil im Modell. Vorgabeteile aus `Inputs/` erscheinen in der Explosionszeichnung, aber nicht in STEP und DXF. So zeigt es dein Beispiel. |
 | E6 | Darf CAD Lock aus der App ohne KI laufen? | Ja. Der Knopf erzeugt die Ausgaben und sperrt. In der Historie steht dann „CAD Lock durch Nutzer, ohne Regelbestätigung der KI“. Über die KI geht CAD Lock nur mit Bestätigung jeder einzelnen Regel. |
 | E7 | Regeln „Zeichnungen“ | Die drei Zeilen der Vorlage (STEP, Explosionszeichnung, DXF 2D von allen Seiten) sind fest und zeigen, was CAD Lock erzeugt. Sie haben keine Knöpfe zum Ändern und Löschen. Weitere Zeilen kannst du ergänzen. Sie gelten wie jede andere Regel. |
 | E8 | Namen mit Umlaut | Ordner und Regeldatei heißen genau wie die Rubrik in der Vorlage: `Projects/Abschirmkäfig/` und `Rules/Abschirmkäfig.md`. v1 schrieb `Abschirmkaefig.md`. DarkCAD schreibt Namen immer in derselben Unicode-Form (NFC) und vergleicht unabhängig davon. |
-| E9 | Signieren der Mac-App | Mit Apple Developer ID signieren und beglaubigen lassen. Ohne Developer ID blockiert macOS die App beim ersten Start, und du musst sie einmal in den Systemeinstellungen freigeben. |
-| E10 | Repo öffentlich oder privat? | Deine Entscheidung. Öffentlich: Die Mac-Tests bei GitHub sind kostenlos, aber Quelltext und DarkBot-Stylesheet sind für jeden sichtbar. Privat: Die freien Minuten bei GitHub sind begrenzt, und Mac-Minuten zählen dabei ein Vielfaches. |
+| E9 | Signieren der Mac-App | Ohne Apple Developer ID, wie heute bei „FreeCAD KI“. Installiert wird mit einem Befehl: Er lädt die Version von GitHub, prüft die Prüfsumme und legt die App nach `/Applications`. So fragt macOS nicht nach. Wer stattdessen die DMG im Browser lädt, muss die App je Version einmal in den Systemeinstellungen freigeben. Eine Developer ID lässt sich später ohne Umbau ergänzen. |
+| E10 | Repo öffentlich oder privat? | Öffentlich. Die Mac-Tests bei GitHub sind damit kostenlos. Quelltext und DarkBot-Stylesheet sind für jeden sichtbar. Ins Repo kommen deshalb nie Kundendaten, Schlüssel oder Passwörter. |
 
 ---
 
@@ -121,6 +129,7 @@ DarkCAD/
 ├── phasenplan_v2.md
 ├── DarkCAD.html                 Design-Vorlage, eingefroren
 ├── design/                      Quelle der Vorlage, Stylesheet, Beispiele, Klicktests (eingefroren)
+├── referenz/freecad-ki/         Quellen der heutigen FreeCAD KI, nur zum Nachlesen
 ├── core/                        Python-Paket „darkcad“
 │   ├── pyproject.toml, uv.lock
 │   ├── src/darkcad/             domain, store, state, gate, connectors, services, mcp, appapi, cli
@@ -155,13 +164,27 @@ Fachlogik steht nur in `core/`. In Rust und JavaScript steht keine. Einzige Ausn
 - **Namen:** Es gelten die Namensregeln der Vorlage (`cleanName`, `cleanRev`, laufende Nummer, kein doppelter Name mit gleicher Revision). Die Nummer zählt Ordner. Eine neue Revision ist ein neuer Ordner mit neuer Nummer. DarkCAD löscht nie ein Projekt.
 - **Geändert:** Das Datum in der Projektliste kommt aus den Dateien des Projekts, nicht aus einer eigenen Liste.
 
-App-Daten liegen außerhalb der Ablage in `~/Library/Application Support/DarkCAD/`: Einstellungen (Ort der Ablage, Ort von FreeCAD), der Hash des Passworts, die Sitzungen der KIs, Sicherungskopien der KI-Einträge und das Protokoll.
+App-Daten liegen außerhalb der Ablage in `~/Library/Application Support/DarkCAD/`: Einstellungen (Ort der Ablage, Ort von FreeCAD), der Hash des Passworts, die Sitzungen der KIs und das Protokoll.
 
 ### 4.5 Gemeinsamer Zustand
 
 - **Sitzung:** Jedes `darkcad mcp` schreibt eine kleine Datei: welche KI (`clientInfo`), seit wann, letzter Aufruf, offenes Projekt. Die App liest diese Dateien für „Verbunden“. Endet der Prozess, gilt die Sitzung als beendet.
 - **Aktives Projekt:** In FreeCAD ist immer höchstens ein Projekt aktiv. Öffnet eine zweite KI ein anderes Projekt, lehnt DarkCAD ab und sagt, wer gerade woran arbeitet. Du hast in der App immer Vorrang: „In FreeCAD öffnen“ übernimmt. Die KI erfährt es beim nächsten Aufruf.
 - **Nummern und Schreiben:** Neue Projektnummern vergibt DarkCAD unter einer Dateisperre. So bekommen zwei gleichzeitige Anlagen nie dieselbe Nummer.
+
+### 4.6 Was DarkCAD von der FreeCAD KI übernimmt
+
+| Heute | In DarkCAD |
+|---|---|
+| `fc-mcp` startet sofort und stürzt nicht ab, auch wenn FreeCAD zu ist. | gleich |
+| Die Werkzeugliste kommt bei geschlossenem FreeCAD aus einem Zwischenspeicher. | Die Liste liegt DarkCAD bei, erzeugt aus der eingebauten Server-Version. Ein Zwischenspeicher ist nicht nötig. |
+| FreeCAD startet erst beim ersten Werkzeug-Aufruf. | FreeCAD startet bei `darkcad_projekt_oeffnen` oder bei „MCP verbinden“, nicht schon beim Start der KI. |
+| Nach einem Neustart von FreeCAD verbindet `fc-mcp` neu. | gleich. DarkCAD öffnet dazu das Projekt wieder. |
+| „Verbunden“ heißt: Der Port der Bridge ist offen. | echte Prüfung in fünf Schritten, siehe Phase 3 |
+| `fc-connect` trägt `freecad` bei fünf KIs ein, mit Sicherungskopie neben der Datei, bei Claude Code über `claude mcp add`. | gleiche Orte, gleiche Formate, gleiche Sicherung. Eingetragen wird `darkcad`, entfernt wird `freecad`. |
+| Die KIs starten eine Kopie in `~/.local/bin`, keinen Verweis. | gleich, siehe Phase 6 |
+| Regel in der Anleitung: immer nur eine KI gleichzeitig. | DarkCAD setzt das durch, siehe 4.5. |
+| FreeCAD fragt vor jedem Python nach. | keine Nachfrage mehr, siehe E2 |
 
 ---
 
@@ -238,7 +261,8 @@ Erlaubte Abweichungen vom Klickdummy:
 |---|---|---|
 | Daten | Beispielprojekte | die echte Ablage |
 | Settings, Zeile „Vermittler“ | `~/.local/bin/fc-mcp` | „DarkCAD-MCP“ mit seinem Ort |
-| Settings, KI-Liste | „Eingetragen“ oder „Fehlt“ | zusätzlich „Verbunden“ mit Uhrzeit. „Eingetragen“ heißt: `darkcad` steht drin und `freecad` nicht. |
+| Settings, Zeile „MCP-Server“ | `~/.local/bin/freecad-mcp` | der eingebaute Server mit Version |
+| Settings, KI-Liste | „Eingetragen“ oder „Fehlt“ | zusätzlich „Verbunden“ mit Uhrzeit. „Eingetragen“ heißt: `darkcad` steht drin und `freecad` nicht. Ist eine KI nicht installiert, steht dort „Nicht installiert“ ohne Knopf. |
 | Regeln, Zeichnungen | alle Zeilen änderbar | die drei festen Zeilen ohne Knöpfe (E7) |
 | Hinweise „Klickdummy“ | vorhanden | entfallen |
 | Erster Start | – | einmal den Ordner der Ablage wählen, mit dem Dateidialog von macOS |
@@ -280,10 +304,10 @@ Die Verpackung läuft ab Phase 2 im CI mit, nicht erst in Phase 6. So zeigen sic
 
 ### Phase 0 – Grundlage
 - Repo in der Struktur aus 4.3, mit CI-Gerüst (Prüfen und Mac laufen, noch ohne Inhalt).
-- Entscheidungen E1 bis E10.
-- Die Quellen von `fc-mcp` und `fc-connect` liegen als Referenz vor, ohne Schlüssel und Passwörter.
+- Entscheidungen E1 bis E10 (erledigt am 01.12.2026).
+- Die Quellen der FreeCAD KI liegen in `referenz/freecad-ki/` (erledigt am 01.12.2026).
 - **Test [CI]:** Beide Läufe sind grün.
-- **Abnahme:** Du hast den Plan v2 und die Entscheidungen bestätigt.
+- **Abnahme:** Du hast den Plan v2 bestätigt.
 
 ### Phase 1 – Kern
 Die Ablage, ohne FreeCAD und ohne KI.
@@ -303,9 +327,12 @@ Die Ablage, ohne FreeCAD und ohne KI.
 DarkCAD-MCP mit dem Anschluss FreeCAD, getestet gegen ein nachgestelltes FreeCAD.
 - `gate`, `connectors/base`, `connectors/freecad` (Durchreichung und Erlaubnisliste), `mcp`.
 - Die sieben Werkzeuge von DarkCAD.
+- Das Verhalten von `fc-mcp` nach 4.6: startet sofort, stürzt nie ab, liefert die Werkzeugliste auch bei geschlossenem FreeCAD.
 - Sitzungen und aktives Projekt.
 - `darkcad` wird im CI als Programm für Apple Silicon gebaut.
 - **Test [CI]** mit einem nachgestellten MCP-Client und einem nachgestellten FreeCAD:
+  - FreeCAD zu: Verbinden und Werkzeugliste gehen sofort, ohne FreeCAD zu starten.
+  - Der Server der Bridge beendet sich mitten in der Sitzung: DarkCAD-MCP läuft weiter und meldet es im Klartext.
   - Ohne Projekt wird jedes FreeCAD-Werkzeug abgelehnt, mit Klartext.
   - Mit Projekt kommen die Regeln im Wortlaut.
   - Ein fremder Dokumentname wird abgelehnt.
@@ -322,16 +349,16 @@ DarkCAD-MCP mit dem Anschluss FreeCAD, getestet gegen ein nachgestelltes FreeCAD
 Verbindung, Öffnen, Speichern, kein Klick in FreeCAD, KI-Liste.
 - **Verbinden** startet FreeCAD und prüft Schritt für Schritt, jeder Schritt mit eigener Meldung:
   1. FreeCAD läuft, Version passt.
-  2. Die Bridge antwortet mit Kopplungsschlüssel.
-  3. Eine Abfrage kommt zurück.
+  2. Die Bridge antwortet mit Kopplungsschlüssel. Ist die Bridge aus oder fehlt der Schlüssel, sagt DarkCAD, was zu tun ist. Einen vorhandenen Schlüssel ersetzt DarkCAD nie.
+  3. Eine Abfrage kommt zurück, und die Werkbank in FreeCAD passt zum eingebauten Server.
   4. Das Projektmodell ist offen, und nur dieses.
   5. Beide Prüfungen der Bridge sind aus (E2). Wenn nicht: Hinweis, welcher Haken wo herauszunehmen ist.
 - **Modell anlegen:** `freecadcmd` legt die leere Modelldatei an, ohne Bridge.
 - **Öffnen:** über macOS („Öffnen mit FreeCAD“), ohne Nachfrage der Bridge. Klappt das nicht verlässlich, öffnet DarkCAD über die Bridge. Mit E2 fragt auch das nicht nach.
 - **Speichern:** über die Bridge an den festen Ort. DarkCAD prüft danach, dass die Datei wirklich neu geschrieben wurde.
 - **Neustart:** Beendet jemand FreeCAD, startet der nächste Aufruf es wieder und öffnet das Projekt.
-- **KI-Liste:** trägt bei Claude Code, Claude Chat, Codex, Cursor und VS Code `darkcad` ein und entfernt `freecad`. Sie ändert nur diese beiden Einträge, mit Sicherungskopie, und kann die Sicherung zurückspielen. Ist eine Datei nicht lesbar, schreibt DarkCAD nichts und meldet es.
-- **Test [CI]:** Die KI-Liste an nachgestellten Konfigurationsdateien aller fünf KIs: eintragen, andere Einträge bleiben unberührt, Sicherung zurückspielen, kaputte Datei bleibt unangetastet.
+- **KI-Liste:** trägt bei Claude Code, Claude Chat, Codex, Cursor und VS Code `darkcad` ein und entfernt `freecad`. Orte und Formate sind die von `fc-connect`. Sie ändert nur diese beiden Einträge, legt vorher eine Sicherungskopie neben die Datei und kann sie zurückspielen. Ein zweiter Lauf ändert nichts. Ist eine Datei nicht lesbar, schreibt DarkCAD nichts und meldet es.
+- **Test [CI]:** Die KI-Liste an nachgestellten Konfigurationsdateien aller fünf KIs: eintragen, andere Einträge bleiben unberührt, zweiter Lauf ändert nichts, Sicherung zurückspielen, kaputte Datei bleibt unangetastet.
 - **Test [Mac]:**
   - Verbinden bei geschlossenem FreeCAD: alle fünf Schritte grün.
   - Projekt öffnen, einen Körper modellieren, Python ausführen, speichern: kein einziger Klick in FreeCAD. Dasselbe nach einem Neustart von FreeCAD.
@@ -365,10 +392,10 @@ Verbindung, Öffnen, Speichern, kein Klick in FreeCAD, KI-Liste.
 - **Test [Mac]:** PDF-Vorschau und 3D-Vorschau im echten App-Fenster.
 
 ### Phase 6 – Mac-App fertig
-- `DarkCAD.app` und DMG für Apple Silicon, Installation nach `/Applications`, Signatur nach E9.
-- Die KI-Einträge zeigen auf einen festen Ort außerhalb der App. Ein Update der App ändert ihn nicht.
-- Ablösung der App „FreeCAD KI“: Die `freecad`-Einträge sind ersetzt, die Sicherungen liegen in den App-Daten, „FreeCAD KI“ wird entfernt.
-- **Test [CI]:** Die DMG entsteht, die App darin startet.
+- `DarkCAD.app` und DMG für Apple Silicon als Version bei GitHub. Installation nach `/Applications` mit einem Befehl, nach E9.
+- Die KI-Einträge zeigen auf einen festen Ort außerhalb der App. Dort liegt eine Kopie, kein Verweis. Ein Update der App ändert den Ort nicht.
+- Ablösung der App „FreeCAD KI“: Die `freecad`-Einträge sind ersetzt, die Sicherungskopien liegen neben den Dateien. „FreeCAD KI“, `fc-mcp`, `fc-connect` und der Zwischenspeicher von `fc-mcp` werden entfernt.
+- **Test [CI]:** Die DMG entsteht, die App darin startet. Der Installationsbefehl legt die App auf dem Mac-Runner nach `/Applications`, und sie startet ohne Nachfrage von macOS.
 - **Test [Mac]:** ein ganzer Ablauf mit Claude Code und einem echten Projekt, von „Neues Projekt“ bis CAD Lock und Entsperren. Danach ein Update der App: Die KIs bleiben verbunden.
 
 ### Phase 7 – Windows
@@ -414,7 +441,7 @@ Verbindung, Öffnen, Speichern, kein Klick in FreeCAD, KI-Liste.
 | Verpackung und Signatur für Apple Silicon machen Ärger. | Bau ab Phase 2 im CI. |
 | FreeCAD mit Fenster läuft im CI nicht stabil. | Diese Tests zählen auf deinem Mac. |
 | Workflow-Dateien lassen sich aus dieser Session nicht pushen. | Dann legst du die eine Datei einmal selbst bei GitHub an. |
-| `fc-mcp` und `fc-connect` liegen nicht vor. | Ohne sie baue ich Start und KI-Einträge nach der Doku der KIs. Eigenheiten deiner jetzigen Einrichtung fallen dann erst auf dem Mac auf. |
+| Ohne Developer ID blockiert macOS eine im Browser geladene App. | Installation per Befehl nach E9. Eine Developer ID lässt sich später ergänzen. |
 
 ---
 
@@ -437,15 +464,14 @@ Verbindung, Öffnen, Speichern, kein Klick in FreeCAD, KI-Liste.
 | Phasen 1 bis 6 | Kern, Tür, FreeCAD echt, CAD Lock, App, Mac fertig | Jede Phase ist für sich testbar. CAD Lock kommt vor der App, weil es das größte technische Risiko ist. |
 | Bau der Mac-App in Phase 6 | Bau im CI ab Phase 2 | Probleme früh sehen |
 | Server-Anweisung wird bei fünf KIs nachgewiesen | Ablehnung mit Klartext ist die verlässliche Anweisung | hängt nicht mehr an der KI |
+| `fc-mcp` und `fc-connect` ersetzen | ihr Verhalten, ihre Orte und Formate werden übernommen, siehe 4.6 | bewährt und getestet |
 | – | Kern und Anschluss getrennt | KiCad, Qucs und Altium später ohne Umbau |
 | – | gemeinsamer Zustand, aktives Projekt, Vorrang des Nutzers | mehrere KIs und die App gleichzeitig |
 
 ---
 
-## 12. Offen bei dir
+## 12. Stand
 
-1. **E5:** Passt die Regel für die Explosionszeichnung?
-2. **E9:** Hast du eine Apple Developer ID?
-3. **E10:** Bleibt das Repo öffentlich?
-4. **E1:** Liegt `11_DarkCAD/` in einem Cloud-Ordner?
-5. **Quellen:** Lädst du `fc-mcp` und `fc-connect` ins Repo, ohne Schlüssel und Passwörter?
+Alle Entscheidungen E1 bis E10 sind getroffen. Offen ist nichts mehr.
+
+Vor dem Bau fehlt nur dein Ja zu diesem Plan. Danach beginnt Phase 0 mit dem Gerüst im Repo und den beiden Läufen bei GitHub, dann Phase 1.

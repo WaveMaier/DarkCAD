@@ -4,6 +4,7 @@ Die Schnittstelle zwischen KI (Claude und andere) und FreeCAD: Die KI arbeitet n
 
 - **Plan:** [phasenplan_v2.md](phasenplan_v2.md). Der erste Plan liegt zum Nachlesen in [phasenplan_v1.md](phasenplan_v1.md).
 - **Design-Vorlage:** [DarkCAD.html](DarkCAD.html) ist ein Klickdummy mit Beispielprojekten. Er wurde am 01.12.2026 eingefroren. Zum Ansehen die Datei im Browser öffnen. Die 3D-Vorschau lädt three.js und OpenCascade aus dem Internet.
+- **Vorgänger:** [referenz/freecad-ki/](referenz/freecad-ki/) enthält die Quellen der heutigen FreeCAD KI (`fc-mcp`, `fc-connect`). Sie liegen nur zum Nachlesen dort. DarkCAD löst sie ab.
 
 ## Vorlage bauen
 

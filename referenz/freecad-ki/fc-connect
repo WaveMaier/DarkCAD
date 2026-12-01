@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""fc-connect: trägt den FreeCAD-Vermittler (fc-mcp → freecad-mcp) bei KI-Clients ein.
+
+  fc-connect status              zeigt nur an, ändert nichts
+  fc-connect <ki> [<ki> ...]     claude-code | claude-chat | claude | codex | cursor | vscode | all
+  --dialog                       Ausgabe für das Fenster der App
+  --brief                        nur Änderungen und Fehler ausgeben (für „FreeCAD KI“)
+
+Ändert nur den Eintrag "freecad", nie die ganze Datei; vorher eine Sicherungskopie
+(<datei>.bak-<zeit>). Installiert, repariert und startet nichts.
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HOME = Path.home()
+SERVER = HOME / ".local/bin/freecad-mcp"
+PROXY = HOME / ".local/bin/fc-mcp"  # Vermittler: startet FreeCAD bei Bedarf, stürzt nicht ab
+NAME = "freecad"
+ENV = {"FREECAD_ALLOW_UNSAFE_CODE": "true"}
+ENTRY = {"command": str(PROXY), "env": ENV}
+DIALOG = "--dialog" in sys.argv
+BRIEF = "--brief" in sys.argv
+
+
+class Fail(Exception):
+    pass
+
+
+def row(name, mark, text=""):
+    if DIALOG:
+        print(f"{mark}  {name}" + (f": {text}" if text else ""))
+    else:
+        print(f"{name:<17} {mark}" + (f" {text}" if text else ""))
+
+
+def backup(p):
+    b = p.with_name(f"{p.name}.bak-{time.strftime('%Y%m%d-%H%M%S')}")
+    shutil.copy2(p, b)
+
+
+def write_atomic(p, text):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=f".{p.name}.")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    if p.exists():
+        shutil.copymode(p, tmp)
+    os.replace(tmp, p)
+
+
+# --- JSON-Clients (Claude Chat, Cursor, VS Code) ----------------------------
+
+class JsonClient:
+    def __init__(self, label, path, key, want, apps, hint):
+        self.label, self.path, self.key, self.want = label, path, key, want
+        self.apps, self.hint = apps, hint
+
+    def installed(self):
+        return self.path.exists() or any(Path(a).exists() for a in self.apps)
+
+    def _load(self):
+        if not self.path.exists():
+            return {}
+        try:
+            d = json.loads(self.path.read_text(encoding="utf-8") or "{}")
+        except ValueError:
+            raise Fail(f"{self.path} ist kein reines JSON (z. B. Kommentare) – bitte von Hand eintragen")
+        if not isinstance(d, dict) or not isinstance(d.get(self.key, {}), dict):
+            raise Fail(f"{self.path}: unerwarteter Aufbau – bitte von Hand eintragen")
+        return d
+
+    def state(self):
+        cur = self._load().get(self.key, {}).get(NAME)
+        return "missing" if cur is None else ("ok" if cur == self.want else "differs")
+
+    def connect(self):
+        st = self.state()
+        if st == "ok":
+            return st
+        d = self._load()
+        d.setdefault(self.key, {})[NAME] = self.want
+        if self.path.exists():
+            backup(self.path)
+        write_atomic(self.path, json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+        return st
+
+
+# --- Codex (TOML) -------------------------------------------------------------
+
+CODEX = HOME / ".codex/config.toml"
+FC_HDR = re.compile(r'^\s*\[\s*mcp_servers\.(?:freecad|"freecad")\s*[\].]')
+ANY_HDR = re.compile(r"^\s*\[")
+
+
+def codex_block():
+    env = ", ".join(f'{k} = "{v}"' for k, v in ENV.items())
+    return f'[mcp_servers.{NAME}]\ncommand = "{PROXY}"\nenv = {{ {env} }}\n'
+
+
+def codex_parts():
+    text = CODEX.read_text(encoding="utf-8") if CODEX.exists() else ""
+    keep, block, at, in_fc = [], [], None, False
+    for line in text.splitlines(keepends=True):
+        if ANY_HDR.match(line):
+            in_fc = bool(FC_HDR.match(line))
+            if in_fc and at is None:
+                at = len(keep)
+        (block if in_fc else keep).append(line)
+    return keep, block, at
+
+
+class CodexClient:
+    label, hint = "Codex", "neue Codex-Sitzung öffnen"
+
+    def installed(self):
+        return (HOME / ".codex").is_dir() or bool(shutil.which("codex"))
+
+    def state(self):
+        _, block, _ = codex_parts()
+        if not block:
+            return "missing"
+        return "ok" if "".join(block).strip() == codex_block().strip() else "differs"
+
+    def connect(self):
+        st = self.state()
+        if st == "ok":
+            return st
+        keep, _, at = codex_parts()
+        ours = codex_block()
+        if at is None:
+            text = "".join(keep)
+            if text and not text.endswith("\n"):
+                text += "\n"
+            text += ("\n" if text else "") + ours
+        else:
+            rest = keep[at:]
+            sep = "\n" if rest and rest[0].strip() else ""
+            text = "".join(keep[:at]) + ours + sep + "".join(rest)
+        if CODEX.exists():
+            backup(CODEX)
+        write_atomic(CODEX, text)
+        return st
+
+
+# --- Claude Code (über dessen eigenes "mcp add") ------------------------------
+
+CLAUDE_JSON = HOME / ".claude.json"
+
+
+def claude_bin():
+    if os.environ.get("FC_CONNECT_CLAUDE"):
+        return os.environ["FC_CONNECT_CLAUDE"]
+    found = shutil.which("claude")
+    if found:
+        return found
+
+    def version(p):
+        m = re.search(r"claude-code/([\d.]+)/", p)
+        return tuple(int(x) for x in m.group(1).split(".") if x) if m else ()
+
+    cands = glob.glob(str(HOME / "Library/Application Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude"))
+    cands += [str(p) for p in (HOME / ".claude/local/claude", Path("/opt/homebrew/bin/claude")) if p.exists()]
+    cands = [c for c in cands if os.access(c, os.X_OK)]
+    return max(cands, key=version) if cands else None
+
+
+class ClaudeCodeClient:
+    label, hint = "Claude Code", "neue Claude-Code-Sitzung öffnen"
+
+    def installed(self):
+        return claude_bin() is not None
+
+    def state(self):
+        if not CLAUDE_JSON.exists():
+            return "missing"
+        try:
+            cur = (json.loads(CLAUDE_JSON.read_text(encoding="utf-8")).get("mcpServers") or {}).get(NAME)
+        except ValueError:
+            raise Fail(f"{CLAUDE_JSON} nicht lesbar")
+        if not cur:
+            return "missing"
+        same = cur.get("command") == str(PROXY) and (cur.get("env") or {}) == ENV and not cur.get("args")
+        return "ok" if same else "differs"
+
+    def connect(self):
+        st = self.state()
+        if st == "ok":
+            return st
+        exe = claude_bin()
+        if CLAUDE_JSON.exists():
+            backup(CLAUDE_JSON)
+        if st == "differs":
+            subprocess.run([exe, "mcp", "remove", NAME, "--scope", "user"], capture_output=True, text=True)
+        cmd = [exe, "mcp", "add", NAME, "--scope", "user", "--transport", "stdio"]
+        for k, v in ENV.items():
+            cmd += ["-e", f"{k}={v}"]
+        r = subprocess.run(cmd + ["--", str(PROXY)], capture_output=True, text=True)
+        if r.returncode != 0 or self.state() != "ok":
+            msg = (r.stderr or r.stdout).strip().splitlines()
+            raise Fail("claude mcp add fehlgeschlagen" + (f": {msg[-1]}" if msg else ""))
+        return st
+
+
+CLIENTS = {
+    "claude-code": ClaudeCodeClient(),
+    "claude-chat": JsonClient(
+        "Claude Chat", HOME / "Library/Application Support/Claude/claude_desktop_config.json",
+        "mcpServers", ENTRY, ["/Applications/Claude.app"],
+        "Claude-App mit ⌘Q beenden, neu öffnen, neuen Chat starten"),
+    "codex": CodexClient(),
+    "cursor": JsonClient(
+        "Cursor", HOME / ".cursor/mcp.json", "mcpServers", ENTRY,
+        ["/Applications/Cursor.app"], "Cursor neu starten"),
+    "vscode": JsonClient(
+        "VS Code", HOME / "Library/Application Support/Code/User/mcp.json", "servers",
+        dict(type="stdio", **ENTRY), ["/Applications/Visual Studio Code.app"], "VS Code neu starten"),
+}
+GROUPS = {"claude": ["claude-code", "claude-chat"], "all": list(CLIENTS)}
+
+
+def bridge_row():
+    if not SERVER.exists():
+        return row("Bridge", "✗", f"{SERVER} fehlt")
+    try:
+        r = subprocess.run([str(SERVER), "--check"], capture_output=True, text=True, timeout=30)
+        m = re.search(r"FreeCAD version:\s*(\S+)", r.stdout)
+        if r.returncode == 0 and m:
+            return row("Bridge", "✓", f"FreeCAD {m.group(1)}")
+    except subprocess.TimeoutExpired:
+        pass
+    row("Bridge", "✗", "nicht erreichbar – FreeCAD öffnen und Bridge starten")
+
+
+def status():
+    row("FreeCAD MCP", "✓" if SERVER.exists() else "✗", str(SERVER))
+    row("Vermittler", "✓" if PROXY.exists() else "✗", str(PROXY))
+    bridge_row()
+    print()
+    rc = 0
+    for c in CLIENTS.values():
+        if not c.installed():
+            row(c.label, "–")
+            continue
+        try:
+            st = c.state()
+        except Fail as e:
+            row(c.label, "✗", str(e))
+            rc = 1
+            continue
+        row(c.label, *{"ok": ("✓", ""), "missing": ("✗", "nicht eingetragen"), "differs": ("✗", "Eintrag weicht ab")}[st])
+    return rc
+
+
+def connect(names):
+    rc, hints = 0, []
+    for n in names:
+        c = CLIENTS[n]
+        if not c.installed():
+            if not BRIEF:
+                row(c.label, "–", "nicht installiert")
+            continue
+        try:
+            st = c.connect()
+            if st != "ok" or not BRIEF:
+                row(c.label, "✓", {"ok": "schon eingetragen", "missing": "neu eingetragen", "differs": "aktualisiert"}[st])
+            if st != "ok":
+                hints.append(c.hint)
+        except Fail as e:
+            row(c.label, "✗", str(e))
+            rc = 1
+    if not BRIEF:
+        print()
+        bridge_row()
+    if hints:
+        print("\nJetzt noch:")
+        for h in hints:
+            print(f"  • {h}")
+    return rc
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a not in ("--dialog", "--brief")]
+    if args == ["status"]:
+        return status()
+    names = []
+    for a in args:
+        if a not in CLIENTS and a not in GROUPS:
+            args = []
+            break
+        for n in GROUPS.get(a, [a]):
+            if n not in names:
+                names.append(n)
+    if not args:
+        print(__doc__.strip())
+        return 2
+    return connect(names)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

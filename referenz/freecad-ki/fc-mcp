@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""fc-mcp: Vermittler zwischen KI und freecad-mcp.
+
+Startet sofort und stürzt nicht ab, auch wenn FreeCAD zu ist. Die Werkzeugliste
+kommt dann aus dem Zwischenspeicher. Erst wenn die KI FreeCAD wirklich braucht
+(Werkzeug-Aufruf), startet fc-mcp FreeCAD (die Bridge startet dort per Auto-Start),
+wartet auf die Bridge und reicht alles an freecad-mcp durch.
+
+  fc-mcp                   MCP-Server über stdio (so tragen ihn die KIs ein)
+  fc-mcp --start-freecad   FreeCAD starten und auf die Bridge warten (für die App)
+"""
+import json
+import os
+import socket
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+HOME = Path.home()
+SERVER = HOME / ".local/bin/freecad-mcp"
+CACHE = HOME / ".local/share/fc-mcp/cache.json"
+FREECAD_APP = "/Applications/FreeCAD.app"
+FREECAD_PROC = FREECAD_APP + "/Contents/Resources/bin/freecad"
+PORT = int(os.environ.get("FREECAD_SOCKET_PORT", "9876"))
+START_WAIT = 90
+DEFAULT_INIT = {"protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": {"name": "fc-mcp", "version": "1"}}
+
+
+def log(msg):
+    print(f"[fc-mcp] {msg}", file=sys.stderr, flush=True)
+
+
+def bridge_up():
+    try:
+        with socket.create_connection(("127.0.0.1", PORT), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def wait_bridge(seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if bridge_up():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def start_freecad():
+    """Bridge erreichbar machen; gibt (ok, grund) zurück."""
+    if bridge_up():
+        return True, ""
+    running = subprocess.run(["pgrep", "-f", FREECAD_PROC], capture_output=True).returncode == 0
+    if not running:
+        log("FreeCAD ist zu – starte FreeCAD")
+        subprocess.run(["open", "-a", FREECAD_APP], capture_output=True)
+    if wait_bridge(START_WAIT if not running else 15):
+        return True, ""
+    return False, ("FreeCAD läuft, aber die Bridge ist aus. In FreeCAD in der Werkbank "
+                   "„Robust MCP Bridge“ auf Start (erstes Symbol) klicken und es erneut versuchen.")
+
+
+def load_cache():
+    try:
+        return json.loads(CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def save_cache(data):
+    try:
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = CACHE.with_name(f".cache.{os.getpid()}.tmp")  # eigener Name je Prozess: mehrere KIs gleichzeitig
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, CACHE)
+    except OSError as e:
+        log(f"Zwischenspeicher nicht geschrieben: {e}")
+
+
+class Proxy:
+    def __init__(self):
+        self.out_lock = threading.Lock()
+        self.in_lock = threading.Lock()
+        self.start_lock = threading.Lock()
+        self.child = None
+        self.ready = False
+        self.client_init = None
+        self.client_ready = False
+        self.pending = {}      # interne id -> (Event, [antwort])
+        self.inflight = set()  # an freecad-mcp weitergereichte Anfragen der KI
+        self.counter = 0
+        self.cache = load_cache()
+
+    # --- Senden --------------------------------------------------------------
+
+    def to_client(self, msg):
+        data = (json.dumps(msg, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+        with self.out_lock:
+            sys.stdout.buffer.write(data)
+            sys.stdout.buffer.flush()
+
+    def to_child(self, msg):
+        data = (json.dumps(msg, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+        with self.in_lock:
+            self.child.stdin.write(data)
+            self.child.stdin.flush()
+
+    def error(self, mid, text, tool_call=False):
+        if tool_call:
+            self.to_client({"jsonrpc": "2.0", "id": mid,
+                            "result": {"content": [{"type": "text", "text": text}], "isError": True}})
+        else:
+            self.to_client({"jsonrpc": "2.0", "id": mid, "error": {"code": -32000, "message": text}})
+
+    # --- freecad-mcp ------------------------------------------------------------
+
+    def child_reader(self, proc):
+        for raw in proc.stdout:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                log(f"unlesbare Zeile von freecad-mcp: {line[:200]}")
+                continue
+            mid = msg.get("id")
+            if "method" not in msg and mid in self.pending:
+                event, box = self.pending.pop(mid)
+                box.append(msg)
+                event.set()
+                continue
+            if "method" not in msg:
+                self.inflight.discard(mid)
+            self.to_client(msg)
+        self.child_gone(proc)
+
+    def child_gone(self, proc):
+        with self.in_lock:
+            if self.child is not proc:
+                return
+            self.child, self.ready = None, False
+        log("Verbindung zu freecad-mcp beendet")
+        for mid in list(self.inflight):
+            self.error(mid, "Verbindung zu FreeCAD verloren – bitte erneut versuchen.")
+        self.inflight.clear()
+        for event, _ in list(self.pending.values()):
+            event.set()
+        self.pending.clear()
+
+    def reset_child(self):
+        """FreeCAD ist weg: alten freecad-mcp beenden, beim nächsten Bedarf neu verbinden."""
+        with self.in_lock:
+            proc, self.child, self.ready = self.child, None, False
+        log("Bridge nicht mehr erreichbar – verbinde neu")
+        for mid in list(self.inflight):
+            self.error(mid, "Verbindung zu FreeCAD verloren – bitte erneut versuchen.")
+        self.inflight.clear()
+        if proc:
+            proc.kill()
+
+    def child_request(self, method, params, timeout=60):
+        self.counter += 1
+        mid = f"fc-mcp-{self.counter}"
+        event, box = threading.Event(), []
+        self.pending[mid] = (event, box)
+        self.to_child({"jsonrpc": "2.0", "id": mid, "method": method, "params": params})
+        if not event.wait(timeout) or not box:
+            self.pending.pop(mid, None)
+            raise RuntimeError(f"{method}: keine Antwort")
+        if "error" in box[0]:
+            raise RuntimeError(f"{method}: {box[0]['error'].get('message')}")
+        return box[0].get("result") or {}
+
+    def ensure_child(self, launch=True):
+        with self.start_lock:
+            if self.ready:
+                return True, ""
+            if not launch and not bridge_up():
+                return False, ""
+            ok, why = start_freecad()
+            if not ok:
+                return False, why
+            try:
+                proc = subprocess.Popen([str(SERVER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            except OSError as e:
+                return False, f"freecad-mcp lässt sich nicht starten: {e}"
+            self.child = proc
+            threading.Thread(target=self.child_reader, args=(proc,), daemon=True).start()
+            try:
+                init = self.child_request("initialize", self.client_init or DEFAULT_INIT)
+                self.to_child({"jsonrpc": "2.0", "method": "notifications/initialized"})
+                tools, cursor = [], None
+                while True:
+                    page = self.child_request("tools/list", {"cursor": cursor} if cursor else {})
+                    tools += page.get("tools", [])
+                    cursor = page.get("nextCursor")
+                    if not cursor:
+                        break
+            except (RuntimeError, OSError) as e:
+                proc.kill()
+                self.child = None
+                return False, f"freecad-mcp antwortet nicht ({e}). Läuft die Bridge in FreeCAD?"
+            self.ready = True
+            changed = tools != (self.cache or {}).get("tools")
+            self.cache = {"init": init, "tools": tools}
+            save_cache(self.cache)
+            if changed and self.client_ready:
+                self.to_client({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+            log(f"mit FreeCAD verbunden ({len(tools)} Werkzeuge)")
+            return True, ""
+
+    # --- Nachrichten der KI ---------------------------------------------------
+
+    def init_result(self):
+        base = (self.cache or {}).get("init") or {}
+        caps = dict(base.get("capabilities") or {})
+        caps["tools"] = dict(caps.get("tools") or {}, listChanged=True)
+        result = {
+            "protocolVersion": (self.client_init or {}).get("protocolVersion")
+            or base.get("protocolVersion") or DEFAULT_INIT["protocolVersion"],
+            "capabilities": caps,
+            "serverInfo": base.get("serverInfo") or {"name": "freecad", "version": "fc-mcp"},
+        }
+        if base.get("instructions"):
+            result["instructions"] = base["instructions"]
+        return result
+
+    def forward(self, msg):
+        ok, why = self.ensure_child()
+        if not ok:
+            self.error(msg["id"], why, msg.get("method") == "tools/call")
+            return
+        self.inflight.add(msg["id"])
+        try:
+            self.to_child(msg)
+        except (OSError, AttributeError):
+            self.inflight.discard(msg["id"])
+            self.error(msg["id"], "Verbindung zu FreeCAD verloren – bitte erneut versuchen.",
+                       msg.get("method") == "tools/call")
+
+    def handle(self, msg):
+        method, mid = msg.get("method"), msg.get("id")
+        if method is None:  # Antwort der KI auf eine Anfrage von freecad-mcp
+            if self.ready:
+                self.to_child(msg)
+            return
+        if method == "initialize":
+            self.client_init = msg.get("params") or {}
+            self.to_client({"jsonrpc": "2.0", "id": mid, "result": self.init_result()})
+            return
+        if method == "notifications/initialized":
+            self.client_ready = True
+            threading.Thread(target=self.ensure_child, kwargs={"launch": False}, daemon=True).start()
+            return
+        if method == "ping" and mid is not None:
+            self.to_client({"jsonrpc": "2.0", "id": mid, "result": {}})
+            return
+        if self.ready and not bridge_up():
+            self.reset_child()
+        if method == "tools/list" and not self.ready and self.cache and mid is not None:
+            self.to_client({"jsonrpc": "2.0", "id": mid, "result": {"tools": self.cache["tools"]}})
+            return
+        if mid is None:  # sonstige Benachrichtigung
+            if self.ready:
+                self.to_child(msg)
+            return
+        if self.ready:
+            self.forward(msg)
+        else:
+            threading.Thread(target=self.forward, args=(msg,), daemon=True).start()
+
+    def run(self):
+        for raw in sys.stdin.buffer:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                continue
+            for item in msg if isinstance(msg, list) else [msg]:
+                if isinstance(item, dict):
+                    try:
+                        self.handle(item)
+                    except Exception as e:  # nie abstürzen
+                        log(f"Fehler bei {item.get('method')}: {e}")
+        if self.child:
+            self.child.terminate()
+
+
+def main():
+    if "--start-freecad" in sys.argv:
+        ok, why = start_freecad()
+        if not ok:
+            print(f"✗ {why}")
+            return 1
+        r = subprocess.run([str(SERVER), "--check"], capture_output=True, text=True)
+        version = next((l.split(":", 1)[1].strip() for l in r.stdout.splitlines() if "FreeCAD version" in l), "")
+        print("✓ FreeCAD läuft, Bridge bereit" + (f" (FreeCAD {version})" if version else ""))
+        return 0
+    Proxy().run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
