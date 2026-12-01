@@ -156,8 +156,8 @@ Entscheidung nach Phase 6.
 DarkCAD/
 ├── README.md
 ├── phasenplan_v1.md          dieser Plan
+├── DarkCAD.html              Design-Vorlage (Klickdummy), eingefroren 01.12.2026
 └── design/
-    ├── DarkCAD.html          Design-Vorlage (Klickdummy), eingefroren 01.12.2026
     ├── vorlage.html          Quelle der Vorlage
     ├── bauen.py              baut DarkCAD.html (Stylesheet + Beispiele)
     ├── stylesheet/           DarkBot Graphite: tokens.css, v8.css
