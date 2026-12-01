@@ -1,0 +1,422 @@
+/* DarkBot unified design (FRONTEND_PHASENPLAN "Verbindliches einheitliches DarkBot-Design",
+   operator 20.11.2026): the generic building blocks of the approved BSC V8 reference
+   (frontend/design/reference/bsc_graphite_v8_approved.html) for Project_0 and the global overview,
+   scoped to .v8-app. Colours only as the --v8-* tokens of tokens.css. BSC keeps its own sheet
+   (features/bsc/bsc.css) unchanged; this file is the one sheet the other surfaces call up. */
+@import "./tokens.css";
+.v8-app *{box-sizing:border-box}
+.v8-app{scroll-behavior:smooth}
+.v8-app{margin:0;background:var(--v8-bg);color:var(--v8-text);font:14px/1.45 var(--v8-font);-webkit-font-smoothing:antialiased}
+.v8-app button,.v8-app input,.v8-app select{font:inherit}
+.v8-app button{cursor:pointer}
+.v8-app button:focus-visible,.v8-app input:focus-visible,.v8-app select:focus-visible,.v8-app [tabindex]:focus-visible{outline:2px solid var(--v8-mint);outline-offset:3px}
+.v8-app button:disabled{opacity:.35;cursor:not-allowed}
+.v8-app svg{max-width:100%}
+.v8-app h1,.v8-app h2,.v8-app h3,.v8-app p{margin-top:0}
+.v8-app h1{font-size:30px;font-weight:650;letter-spacing:-1.25px;margin-bottom:6px}
+.v8-app h2{font-size:16px;font-weight:630;letter-spacing:-.35px;margin-bottom:0}
+.v8-app h3{font-size:13px;font-weight:620;margin-bottom:9px}
+.v8-app p{color:var(--v8-muted)}
+.v8-app .hide{display:none!important}
+.v8-app .muted{color:var(--v8-muted)}
+.v8-app .faint{color:var(--v8-faint)}
+.v8-app .up{color:var(--v8-mint)}
+.v8-app .down{color:var(--v8-red)}
+.v8-app .mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.v8-app .caps{font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:var(--v8-faint)}
+.v8-app .small{font-size:12px;color:var(--v8-muted)}
+.v8-app .tiny{font-size:11px;color:var(--v8-faint)}
+.v8-app .nowrap{white-space:nowrap}
+.v8-app .icon{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.v8-app .icon.s{width:16px;height:16px}
+.v8-app .icon.l{width:23px;height:23px}
+.v8-app .layout{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+.v8-app .sidebar{position:sticky;top:0;height:100vh;background:var(--v8-side);border-right:1px solid var(--v8-edge2);padding:26px 13px 18px;display:flex;flex-direction:column;gap:35px}
+.v8-app .brand{display:flex;gap:12px;align-items:center;padding:0 12px}
+.v8-app .brandmark{width:34px;height:34px;border-radius:10px;background:var(--v8-brandmark-bg);color:var(--v8-brandmark-fg);font-weight:850;letter-spacing:-2px;font-size:21px;display:grid;place-items:center}
+.v8-app .brand strong{display:block;font-size:16px;letter-spacing:-.4px}
+.v8-app .brand span{display:block;color:var(--v8-faint);font-size:11px}
+.v8-app .nav{display:flex;flex-direction:column;gap:5px}
+.v8-app .nav button{border:1px solid transparent;background:transparent;color:var(--v8-nav-button-fg);border-radius:10px;display:flex;align-items:center;gap:12px;text-align:left;padding:13px 13px;font-size:13px;font-weight:570}
+.v8-app .nav button:hover{background:var(--v8-button-hover-bg);color:var(--v8-text)}
+.v8-app .nav button.selected{background:var(--v8-button-selected-bg);border-color:var(--v8-button-selected-line);color:var(--v8-button-selected-fg)}
+.v8-app .nav .icon{width:18px;height:18px}
+.v8-app .sidebar-bottom{margin-top:auto}
+.v8-app .help{border:0;color:var(--v8-help-fg);background:none;margin:12px 10px 0;display:flex;align-items:center;gap:9px;font-size:12px}
+.v8-app .help:hover{color:var(--v8-help-hover-fg)}
+.v8-app .main{min-width:0}
+.v8-app .top{height:70px;border-bottom:1px solid var(--v8-edge2);display:flex;align-items:center;justify-content:space-between;padding:0 38px;gap:16px}
+.v8-app .path{color:var(--v8-path-fg);font-size:12px;display:flex;align-items:center;gap:9px}
+.v8-app .path strong{color:var(--v8-path-strong-fg);font-weight:600}
+.v8-app .path .icon{width:13px;height:13px}
+.v8-app .top-right{display:flex;align-items:center;gap:13px}
+.v8-app .round{display:grid;place-items:center;background:transparent;border:1px solid var(--v8-edge);border-radius:9px;width:36px;height:36px;color:var(--v8-round-fg)}
+.v8-app .round:hover{background:var(--v8-round-hover-bg)}
+.v8-app .wrap{max-width:1360px;margin:0 auto;padding:38px 42px 72px}
+.v8-app .heading{display:flex;align-items:start;justify-content:space-between;gap:20px;margin-bottom:26px}
+.v8-app .heading p{font-size:13px;margin:0}
+.v8-app .actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.v8-app .btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;background:var(--v8-btn-bg);border:1px solid var(--v8-btn-line);color:var(--v8-btn-fg);border-radius:9px;padding:10px 14px;white-space:nowrap;font-size:12px;font-weight:610;min-height:38px}
+.v8-app .btn:hover{background:var(--v8-btn-hover-bg)}
+.v8-app .btn.primary{background:var(--v8-mint);border-color:var(--v8-mint);color:var(--v8-btn-primary-fg)}
+.v8-app .btn.primary:hover{background:var(--v8-primary-hover-bg)}
+.v8-app .btn.quiet{background:transparent;border-color:var(--v8-edge);color:var(--v8-btn-quiet-fg)}
+.v8-app .btn.quiet:hover{background:var(--v8-quiet-hover-bg)}
+.v8-app .btn.danger{background:var(--v8-btn-danger-bg);color:var(--v8-btn-danger-fg);border-color:var(--v8-btn-danger-line)}
+.v8-app .btn.sm{padding:7px 10px;min-height:32px;font-size:11.5px}
+.v8-app .btn.text{border:0;background:none;color:var(--v8-mint);padding:7px 0;min-height:0}
+.v8-app .btn.text:hover{text-decoration:underline}
+.v8-app .link{border:0;background:none;color:var(--v8-mint);padding:2px 0;font-weight:610;font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.v8-app .link:hover{text-decoration:underline}
+.v8-app .badge{display:inline-flex;align-items:center;gap:7px;padding:5px 9px;border-radius:6px;background:var(--v8-badge-bg);color:var(--v8-badge-fg);font-size:11px;font-weight:610;white-space:nowrap}
+.v8-app .badge.good{background:var(--v8-mintbg);color:var(--v8-mint)}
+.v8-app .badge.bad{background:var(--v8-redbg);color:var(--v8-red)}
+.v8-app .badge.warn{background:var(--v8-amberbg);color:var(--v8-amber)}
+.v8-app .badge.blue{background:var(--v8-bluebg);color:var(--v8-blue)}
+.v8-app .grid{display:grid;gap:16px}
+.v8-app .cols4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.v8-app .cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.v8-app .cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v8-app .wideleft{grid-template-columns:minmax(0,1.5fr) minmax(310px,1fr)}
+.v8-app .wideright{grid-template-columns:minmax(280px,.9fr) minmax(0,1.5fr)}
+.v8-app .mt{margin-top:16px}
+.v8-app .mtl{margin-top:25px}
+.v8-app .card{min-width:0;background:var(--v8-panel);border:1px solid var(--v8-edge);border-radius:var(--v8-rad)}
+.v8-app .pad{padding:22px 24px}
+.v8-app .stat{padding:20px 21px;min-height:123px;display:flex;flex-direction:column}
+.v8-app .stat span.label{color:var(--v8-span-label-fg);font-size:12px}
+.v8-app .stat b{font-size:28px;letter-spacing:-1px;font-weight:650;margin:11px 0 5px}
+.v8-app .stat small{font-size:11px;color:var(--v8-faint);margin-top:auto}
+.v8-app .topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.v8-app .topline h2{margin:0}
+.v8-app .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v8-app .start{display:flex;align-items:center;gap:12px;min-width:0}
+.v8-app .grow{min-width:0;flex:1}
+.v8-app .empty{color:var(--v8-muted);padding:42px 20px;text-align:center}
+.v8-app .notice{background:var(--v8-notice-bg);border:1px solid var(--v8-notice-line);color:var(--v8-notice-fg);border-radius:11px;padding:15px 17px;display:flex;align-items:start;gap:11px;font-size:12px}
+.v8-app .notice p{font-size:12px;margin:5px 0 0;color:var(--v8-notice-p-fg)}
+.v8-app .segment{display:inline-flex;gap:2px;border-radius:9px;background:var(--v8-segment-bg);padding:4px;border:1px solid var(--v8-edge)}
+.v8-app .segment button{border:0;background:transparent;color:var(--v8-segment-button-fg);border-radius:6px;padding:7px 11px;font-size:11.5px;font-weight:600}
+.v8-app .segment button.active{color:var(--v8-button-active-fg-2);background:var(--v8-button-active-bg)}
+.v8-app .subcard{background:var(--v8-panel2);border:1px solid var(--v8-subcard-line);border-radius:11px;padding:15px}
+.v8-app .legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--v8-legend-fg)}
+.v8-app .legend:before{content:"";width:9px;height:9px;background:var(--v8-mint);border-radius:3px}
+.v8-app .tile{display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid var(--v8-edge2)}
+.v8-app .tile:last-child{border:0;padding-bottom:0}
+.v8-app .table-wrap{width:100%;overflow:auto}
+.v8-app table{width:100%;border-collapse:collapse;font-size:12.5px}
+.v8-app th{text-align:left;padding:13px 16px;border-bottom:1px solid var(--v8-edge);font-size:11px;color:var(--v8-th-fg);font-weight:550;white-space:nowrap}
+.v8-app td{padding:15px 16px;border-bottom:1px solid var(--v8-edge2);color:var(--v8-td-fg);font-variant-numeric:tabular-nums}
+.v8-app tr:last-child td{border:0}
+.v8-app tr[data-open]{cursor:pointer}
+.v8-app tr[data-open]:hover{background:var(--v8-tr-hover-bg)}
+.v8-app .right{text-align:right}
+.v8-app .toolbar{padding:14px 16px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-bottom:1px solid var(--v8-edge)}
+.v8-app .input,.v8-app .select{background:var(--v8-input-bg);border:1px solid var(--v8-input-line);border-radius:8px;color:var(--v8-input-fg);padding:9px 11px;font-size:12px;min-height:37px;min-width:0}
+.v8-app .input::placeholder{color:var(--v8-input-placeholder-fg)}
+.v8-app .input:focus,.v8-app .select:focus{border-color:var(--v8-input-focus-line);outline:none}
+.v8-app .field{display:flex;flex-direction:column;gap:7px}
+.v8-app .field label{font-size:12px;color:var(--v8-field-label-fg)}
+.v8-app .field .input,.v8-app .field .select{width:100%}
+.v8-app .field small{color:var(--v8-field-small-fg);font-size:11px}
+.v8-app .field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.v8-app .spacer{flex:1}
+.v8-app .pills{display:flex;gap:7px;flex-wrap:wrap}
+.v8-app .drawer-area{position:fixed;inset:0;z-index:100;display:flex;justify-content:flex-end}
+.v8-app .backdrop{position:absolute;inset:0;border:0;background:var(--v8-backdrop-bg);cursor:default}
+.v8-app .drawer{position:relative;z-index:1;width:min(520px,100%);height:100%;background:var(--v8-drawer-bg);border-left:1px solid var(--v8-drawer-line);box-shadow:-22px 0 60px var(--v8-drawer-shadow);display:flex;flex-direction:column}
+.v8-app .drawer.wide{width:min(630px,100%)}
+.v8-app .drawer-head{padding:25px 28px 19px;border-bottom:1px solid var(--v8-edge);display:flex;align-items:start;justify-content:space-between;gap:16px}
+.v8-app .drawer-head h2{font-size:22px;letter-spacing:-.6px;margin-top:5px}
+.v8-app .drawer-content{padding:25px 28px;overflow:auto;flex:1}
+.v8-app .drawer-foot{padding:16px 28px;border-top:1px solid var(--v8-edge);display:flex;justify-content:flex-end;gap:8px}
+.v8-app .detail-line{padding:14px 0;border-bottom:1px solid var(--v8-edge2);display:flex;justify-content:space-between;gap:14px;font-size:12px}
+.v8-app .detail-line strong{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.v8-app .accordion{border-top:1px solid var(--v8-edge2);margin-top:15px}
+.v8-app .accordion summary{padding:15px 0;cursor:pointer;font-weight:610;font-size:12px;color:var(--v8-accordion-summary-fg)}
+.v8-app .accordion p,.v8-app .accordion div{font-size:12px}
+.v8-app .align-end{display:flex;justify-content:flex-end}
+@media(max-width:1150px){.v8-app .cols4{grid-template-columns:repeat(2,minmax(0,1fr))}.v8-app .wideleft,.v8-app .wideright{grid-template-columns:1fr}.v8-app .wrap{padding:30px 27px 60px}.v8-app .top{padding:0 27px}}
+@media(max-width:760px){.v8-app .grid.cols3{grid-template-columns:repeat(2,minmax(0,1fr))}.v8-app .grid.cols3>.stat:last-child:nth-child(odd){grid-column:1/-1}.v8-app .grid.cols3 .stat{min-height:100px}.v8-app .grid.cols3 .stat b{font-size:21px}.v8-app .layout{display:block;padding-bottom:66px}.v8-app .sidebar{position:fixed;z-index:30;inset:auto 0 0;height:65px;width:100%;padding:6px 8px;background:var(--v8-sidebar-bg);border-right:0;border-top:1px solid var(--v8-sidebar-line);display:block}.v8-app .sidebar .brand,.v8-app .sidebar-bottom{display:none}.v8-app .nav{flex-direction:row;justify-content:space-around;gap:3px}.v8-app .nav button{flex-direction:column;gap:3px;flex:1;padding:6px 3px;font-size:10px;border-radius:8px}.v8-app .nav .icon{width:19px;height:19px}.v8-app .top{padding:0 17px;height:60px}.v8-app .wrap{padding:24px 16px 40px}.v8-app .heading{display:block}.v8-app .heading .actions{margin-top:15px}.v8-app .heading h1{font-size:26px}.v8-app .cols3,.v8-app .cols2{grid-template-columns:1fr}.v8-app .pad{padding:18px}.v8-app .stat{min-height:113px;padding:17px}.v8-app .stat b{font-size:24px}.v8-app .table-wrap{overflow-x:auto}.v8-app .drawer-head{padding:19px}.v8-app .drawer-content{padding:19px}.v8-app .drawer-foot{padding:12px 19px}}
+@media(max-width:390px){.v8-app .cols4{grid-template-columns:1fr}.v8-app .field-row{grid-template-columns:1fr}.v8-app .path>span:first-child{display:none}.v8-app .heading h1{font-size:25px}}
+.v8-app .system-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0 8px}
+.v8-app .system-metric{padding:18px 17px;min-width:0;border-right:1px solid var(--v8-edge2)}
+.v8-app .system-metric:last-child{border-right:0}
+.v8-app .system-metric .name{display:block;color:var(--v8-muted);font-size:11px;min-height:29px}
+.v8-app .system-metric strong{display:block;font-size:21px;font-weight:640;letter-spacing:-.5px;margin-top:5px}
+.v8-app .system-metric .unit{font-size:12px;color:var(--v8-muted);font-weight:500}
+.v8-app .slim-details{border:1px solid var(--v8-edge);border-radius:var(--v8-rad);background:var(--v8-panel);overflow:hidden}
+.v8-app .slim-details>summary{padding:18px 22px;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:630}
+.v8-app .slim-details>summary::-webkit-details-marker{display:none}
+.v8-app .slim-details>summary:after{content:'+';font-size:20px;font-weight:400;color:var(--v8-muted)}
+.v8-app .slim-details[open]>summary:after{content:'−'}
+.v8-app .slim-details>div{padding:2px 22px 21px}
+@media(max-width:1050px){.v8-app .system-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.v8-app .system-metric:nth-child(3){border-right:0}.v8-app .system-metric:nth-child(n+4){border-top:1px solid var(--v8-edge2)}}
+@media(max-width:660px){.v8-app .system-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.v8-app .system-metric:nth-child(3){border-right:1px solid var(--v8-edge2)}.v8-app .system-metric:nth-child(2n){border-right:0}.v8-app .system-metric:nth-child(n+3){border-top:1px solid var(--v8-edge2)}}
+@media(max-width:660px){.v8-app .system-metric:last-child{grid-column:span 2}.v8-app .topline{flex-wrap:wrap}.v8-app .segment button{white-space:nowrap;padding:7px 9px}}
+.v8-app .health-pill{display:inline-flex;align-items:center;gap:8px;background:var(--v8-health-pill-bg);border:1px solid var(--v8-edge);border-radius:30px;padding:8px 12px;font-size:11px;color:var(--v8-text);cursor:pointer}
+.v8-app .health-pill .status-lamp{width:8px;height:8px;border-radius:50%;background:var(--v8-mint);display:inline-block}
+.v8-app .health-pill.critical .status-lamp{background:var(--v8-critical-status-lamp-bg);box-shadow:0 0 0 3px var(--v8-critical-status-lamp-shadow)}
+.v8-app .health-pill.warn .status-lamp{background:var(--v8-amber)}
+.v8-app .health-rows{display:grid;gap:2px}
+.v8-app .health-entry{display:grid;grid-template-columns:minmax(110px,1fr) minmax(115px,1fr);gap:8px;padding:13px 2px;border-bottom:1px solid var(--v8-edge2);align-items:center}
+.v8-app .health-entry .health-name{display:flex;align-items:center;gap:9px;font-weight:590}
+.v8-app .health-entry small{display:block;color:var(--v8-muted);font-weight:400;margin-top:3px;font-size:11px}
+.v8-app .status-lamp{display:inline-block;width:9px;height:9px;background:var(--v8-mint);border-radius:50%;flex-shrink:0}
+.v8-app .status-lamp.down,.v8-app .status-lamp.update{background:var(--v8-critical-status-lamp-bg)}
+.v8-app .status-lamp.warn{background:var(--v8-amber)}
+.v8-app .health-entry .health-val{text-align:right;font-size:12px}
+@media(max-width:700px){.v8-app .health-pill{padding:8px}.v8-app .health-pill .health-caption{display:none}}
+@media(max-width:540px){.v8-app .health-pill{font-size:10px}}
+.v8-app .health-group{min-width:0}
+.v8-app .health-group h3{font-size:12px;margin:0;padding:9px 0;color:var(--v8-muted);border-bottom:1px solid var(--v8-edge)}
+.v8-app .health-entry-rich{grid-template-columns:minmax(0,1fr) auto;padding:10px 0;min-height:56px;gap:10px}
+.v8-app .health-entry-rich .health-name{min-width:0;font-size:12px}
+.v8-app .health-entry-rich .health-name>div{min-width:0}
+.v8-app .health-entry-rich .health-name strong{font-weight:600}
+.v8-app .health-entry-rich .health-val{font-size:11px;white-space:nowrap;color:var(--v8-mint)}
+.v8-app .health-entry-rich .health-val.down{color:var(--v8-red)}
+.v8-app .health-entry-rich .health-val.warn-text{color:var(--v8-amber)}
+.v8-app .health-entry-rich .status-lamp.off{background:var(--v8-status-lamp-off-bg)}
+.v8-app .health-entry-rich .status-lamp.down,.v8-app .health-entry-rich .status-lamp.update{box-shadow:0 0 0 3px var(--v8-status-lamp-down-shadow)}
+.v8-app #live-monitoring{scroll-margin-top:24px}
+@media(max-width:1200px){.v8-app .health-group:last-child{grid-column:1/-1}}
+@media(max-width:850px){.v8-app .health-group:last-child{grid-column:auto}}
+@media(max-width:560px){.v8-app .health-entry-rich .health-name strong{font-size:11px}.v8-app .health-entry-rich .health-val{font-size:10px}.v8-app .health-entry-rich .health-name small{font-size:10px}}
+.v8-app .health-pill{white-space:nowrap;min-height:31px;padding:6px 11px;font-size:10.5px;border:1px solid var(--v8-health-pill-line);background:var(--v8-health-pill-bg-2)}
+.v8-app .health-pill:hover{background:var(--v8-health-pill-hover-bg);border-color:var(--v8-health-pill-hover-line)}
+.v8-app .health-pill .icon{width:12px;height:12px;color:var(--v8-health-pill-icon-fg)}
+.v8-app .health-overlay{align-items:center;justify-content:center;padding:22px}
+.v8-app .health-window{position:relative;z-index:1;width:min(930px,100%);max-height:min(850px,calc(100dvh - 44px));display:flex;flex-direction:column;background:var(--v8-health-window-bg);border:1px solid var(--v8-health-window-line);box-shadow:0 26px 90px var(--v8-health-window-shadow);border-radius:14px;overflow:hidden}
+.v8-app .health-window-head{padding:24px 28px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:1px solid var(--v8-edge)}
+.v8-app .health-window-head h2{font-size:20px;letter-spacing:-.5px;font-weight:630;margin:7px 0 6px}
+.v8-app .health-window-actions{display:flex;gap:12px;align-items:center;flex-shrink:0}
+.v8-app .health-window-body{overflow-y:auto;overscroll-behavior:contain;padding:20px 28px 26px;min-height:0}
+.v8-app .health-window-note{font-size:11px;color:var(--v8-faint);margin:0 0 14px}
+.v8-app .health-window-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.v8-app .health-window-grid .health-group{border:1px solid var(--v8-health-window-grid-health-group-line);border-radius:10px;background:var(--v8-health-window-grid-health-group-bg);padding:13px 17px 4px}
+.v8-app .health-window-grid .health-group h3{padding:0 0 11px;color:var(--v8-health-group-h3-fg);font-size:12px}
+.v8-app .health-window-grid .health-entry-rich{min-height:53px}
+.v8-app .health-window-grid .health-entry:last-child{border-bottom:0}
+.v8-app .health-window-foot{padding:13px 27px;border-top:1px solid var(--v8-edge);display:flex;justify-content:space-between;align-items:center;gap:15px}
+.v8-app .health-window-foot span{color:var(--v8-faint);font-size:10.5px}
+@media(max-width:680px){.v8-app .health-overlay{padding:8px}.v8-app .health-window{max-height:calc(100dvh - 16px)}.v8-app .health-window-head{padding:18px 17px 15px}.v8-app .health-window-body{padding:16px 17px}.v8-app .health-window-grid{grid-template-columns:1fr;gap:12px}.v8-app .health-window-grid .health-group{padding:12px 13px 3px}.v8-app .health-window-foot{padding:10px 17px}.v8-app .health-window-foot span{max-width:210px}.v8-app .health-window-head h2{font-size:17px}}
+@media(max-width:400px){.v8-app .health-window-actions .badge{display:none}.v8-app .health-pill .health-caption{display:none}.v8-app .health-pill{gap:5px}}
+@media(max-width:540px){.v8-app .top{padding:0 10px;gap:6px}.v8-app .path{flex:1;min-width:0;gap:5px;overflow:hidden;white-space:nowrap}.v8-app .path strong{min-width:0;overflow:hidden;text-overflow:ellipsis}.v8-app .top-right{flex:0 0 auto;gap:6px}.v8-app .top-right .round{width:32px;height:32px}.v8-app .top-right .health-pill{padding:6px 8px;max-width:154px}.v8-app .top-right .health-pill strong{font-size:10px}}
+/* React additions: the surface fills the app's main area; the sprite's knob fill and the brand dot
+   are tokens; round buttons keep the reference's padding; the breadcrumb's links; a drawer stacks
+   its form rows; a field label wraps its control. */
+.v8-app { min-height: 100%; }
+.v8-app .v8-icon-knob { fill: var(--v8-settings-knob-fill); }
+.v8-app .v8-brand-dot { color: var(--v8-brand-dot-fg); }
+.v8-app .v8-unavailable { color: var(--v8-amber); }
+.v8-app .health-entry-rich .health-val.v8-health-grey { color: var(--v8-muted); }
+.v8-app .round { padding: 1px 6px; }
+.v8-app .path .path-link { border: 0; background: none; padding: 0; font: inherit; color: var(--v8-path-fg); cursor: pointer; text-decoration: none; }
+.v8-app .path .path-link:hover { color: var(--v8-text); text-decoration: underline; }
+.v8-app .path .path-link.current { color: var(--v8-path-strong-fg); font-weight: 600; }
+.v8-app .drawer .grid.wideleft, .v8-app .drawer .field-row, .v8-app .drawer .grid.cols2 { grid-template-columns: minmax(0, 1fr); }
+.v8-app label.field { font-size: 12px; color: var(--v8-field-label-fg); }
+/* Wallets (BSC Wallets V8 final, design/reference/bsc_wallets_v8_final_approved.html): section labels, the
+   two account cards, the action tiles, the Monday-first UTC month, the drawer histories. */
+.v8-app .wallet-section-label { font-size: 10px; color: var(--v8-muted); font-weight: 700; letter-spacing: 1.35px; margin: 20px 0 9px; text-transform: uppercase; }
+.v8-app .wallet-accounts, .v8-app .wallet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.v8-app .wallet-account, .v8-app .wallet-action { color: var(--v8-text); text-align: left; min-width: 0; cursor: pointer; font: inherit; }
+.v8-app .wallet-account { padding: 18px; min-height: 145px; display: flex; flex-direction: column; align-items: flex-start; }
+.v8-app .wallet-action:hover { background: var(--v8-panel2); border-color: var(--v8-mint2); }
+.v8-app .wallet-acc-reason { color: var(--v8-muted); font-size: 11px; margin-top: 8px; overflow-wrap: anywhere; }
+.v8-app .wallet-action { padding: 18px; display: flex; align-items: center; gap: 14px; min-height: 82px; }
+.v8-app .wallet-action-icon { font-size: 25px; color: var(--v8-mint); }
+.v8-app .wallet-action strong { display: block; font-size: 15px; }
+.v8-app .wallet-action small { display: block; color: var(--v8-muted); font-size: 12px; }
+.v8-app .wallet-performance { margin-top: 20px; overflow: hidden; }
+.v8-app .wallet-panel-head { padding: 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-bottom: 1px solid var(--v8-edge); }
+.v8-app .wallet-month-total { font-size: 12px; color: var(--v8-muted); margin-left: 12px; }
+.v8-app .wallet-month-total b { color: var(--v8-text); }
+.v8-app .wallet-month-nav { display: flex; align-items: center; gap: 10px; }
+.v8-app .wallet-month-nav span { min-width: 110px; text-align: center; font-weight: 600; }
+.v8-app .wallet-month-reason { margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--v8-edge2); }
+.v8-app .wallet-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.v8-app .wallet-weekday { text-align: center; color: var(--v8-muted); font-size: 10px; padding: 8px 0; border-bottom: 1px solid var(--v8-edge); }
+.v8-app .wallet-day { display: flex; flex-direction: column; justify-content: space-between; min-height: 66px; min-width: 0; background: var(--v8-panel); border: 0; border-bottom: 1px solid var(--v8-edge2); border-right: 1px solid var(--v8-edge2); color: var(--v8-text); text-align: left; padding: 8px; font: inherit; cursor: pointer; }
+.v8-app .wallet-day:hover { background: var(--v8-panel2); }
+.v8-app .wallet-day.out { background: var(--v8-bg); color: var(--v8-faint); }
+.v8-app .wallet-day.selected { outline: 2px solid var(--v8-mint); outline-offset: -2px; }
+.v8-app .wallet-day small { color: var(--v8-faint); font-size: 11px; overflow-wrap: anywhere; }
+.v8-app .wallet-modes { display: flex; width: 100%; }
+.v8-app .wallet-modes button { flex: 1; }
+.v8-app .wallet-history { border-top: 1px solid var(--v8-edge); margin-top: 22px; padding-top: 17px; }
+.v8-app .wallet-history h3 { margin: 0 0 12px; font-size: 14px; }
+@media (max-width: 550px) {
+  .v8-app .wallet-accounts, .v8-app .wallet-actions { grid-template-columns: 1fr; }
+  .v8-app .wallet-day { min-height: 52px; padding: 5px; }
+  .v8-app .wallet-month-total { margin-left: 5px; }
+  .v8-app .wallet-panel-head { padding: 10px; }
+  .v8-app .wallet-chart { padding: 10px; }
+}
+.v8-app .wallet-address{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;word-break:break-all}
+/* Code, scopes and addresses wrap in a monospaced face. */
+.v8-app .v8-code { font: 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The Trading/Liquidation card's two budgets side by side; an account card's name opens its drawer. */
+.v8-app .wallet-budgets { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--v8-edge2); }
+.v8-app .wallet-budget { min-width: 0; }
+.v8-app .wallet-budget > label { display: block; margin-bottom: 6px; color: var(--v8-muted); }
+.v8-app .wallet-budget-row { display: flex; align-items: center; gap: 6px; }
+.v8-app .wallet-budget-row .wallet-amount-field { flex: 1 1 auto; height: 30px; }
+.v8-app .wallet-budget-row .wallet-amount-field .input { min-height: 28px; height: 28px; padding: 0 10px; font-size: 11px; }
+.v8-app .wallet-budget-row .btn { min-height: 30px; height: 30px; padding: 0 11px; font-size: 11px; border-radius: 6px; }
+@media (max-width: 650px) { .v8-app .wallet-budgets { grid-template-columns: 1fr; } }
+.v8-app .wallet-acc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.v8-app .wallet-acc-name { border: 0; background: none; color: var(--v8-text); font: inherit; font-weight: 650; padding: 0; display: inline-flex; align-items: center; gap: 4px; }
+.v8-app .wallet-acc-name:hover { color: var(--v8-mint); }
+.v8-app .wallet-day small.up { color: var(--v8-mint); }
+.v8-app .wallet-day small.down { color: var(--v8-red); }
+/* The P&L & Fees chart of one UTC month: X the day, Y the amount; net solid, fees dashed. */
+.v8-app .plot { width: 100%; height: 175px; }
+.v8-app .plot-legend svg { display: inline-block; vertical-align: middle; margin: 0 4px 0 10px; }
+.v8-app .plot-grid path { fill: none; stroke: var(--v8-edge2); }
+.v8-app .plot-grid .plot-axis { stroke: var(--v8-muted); }
+.v8-app .plot-grid .plot-zero { stroke: var(--v8-edge); }
+.v8-app .plot-text text { fill: var(--v8-muted); font-size: 11px; }
+.v8-app .plot-pnl { fill: none; stroke: var(--v8-mint); stroke-width: 2; }
+.v8-app .plot-fees { fill: none; stroke: var(--v8-blue); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.v8-app .plot-dot-pnl { fill: var(--v8-mint); }
+.v8-app .plot-cross { stroke: var(--v8-muted); stroke-dasharray: 2 3; }
+.v8-app .plot-hit { fill: transparent; }
+/* A long Health state shortens inside the pill on a phone (the window shows it whole). */
+.v8-app .top-right { flex: 0 1 auto; min-width: 0; }
+.v8-app .health-pill { min-width: 0; max-width: 100%; }
+.v8-app .health-pill strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Live area (BSC V8 Live trading, FRONTEND_PHASENPLAN "Project_0 im BSC-Aufbau"): runtime strip,
+   strategy card, monitoring sources; the reference's rules under .v8-app, BSC keeps its own. */
+.v8-app .symbol{width:37px;height:37px;background:var(--v8-symbol-bg);color:var(--v8-symbol-fg);display:grid;place-items:center;border-radius:11px;font-weight:680;font-size:13px;flex:0 0 auto}
+.v8-app .symbol.warn{background:var(--v8-symbol-warn-bg);color:var(--v8-amber)}
+.v8-app .symbol.red{background:var(--v8-symbol-red-bg);color:var(--v8-symbol-red-fg)}
+.v8-app .live-strip{padding:15px 19px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.v8-app .live-strip .start{gap:10px}
+.v8-app .live-strip strong{font-size:13px}
+.v8-app .live-strip small{font-size:11px;color:var(--v8-live-strip-small-fg);display:block;margin-top:3px}
+.v8-app .editor-card{padding:20px 22px}
+.v8-app .editor-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.v8-app .editor-heading h2{margin:0;font-size:16px}
+.v8-app .editor-heading p{margin:5px 0 0}
+.v8-app .editor-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--v8-edge2);padding-top:16px;margin-top:16px;flex-wrap:wrap}
+.v8-app .editor-actions{display:flex;gap:8px;flex-wrap:wrap}
+.v8-app .source-table-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
+.v8-app .source-table-head h3{margin:0}
+.v8-app .source-pill{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--v8-muted);font-size:11px}
+.v8-app .source-led{width:7px;height:7px;background:var(--v8-mint2);border-radius:50%;display:inline-block}
+.v8-app .source-pill.down .source-led{background:var(--v8-red)}
+.v8-app .source-pill.off .source-led{background:var(--v8-off-source-led-bg)}
+.v8-app .tdmuted{display:block;font-size:10.5px;color:var(--v8-tdmuted-fg);margin-top:4px}
+/* Wallets V9 (BSC §13A.3a) for Project_0: asset tiles per account (one column per asset), the
+   switch as one dot (Training circle), the Settings drawer's account blocks. */
+.v8-app .wallet-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;width:100%;margin-top:14px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.v8-app .wallet-tiles:hover .wallet-tile{border-color:var(--v8-mint2)}
+.v8-app .wallet-tile{border:1px solid var(--v8-edge);border-radius:10px;padding:10px 11px;min-width:0}
+.v8-app .wallet-tile .caps{display:block}
+.v8-app .wallet-tile b{display:block;font-size:17px;font-weight:700;margin:6px 0 3px;overflow-wrap:anywhere}
+.v8-app .wallet-tile small{display:block;font-size:10.5px;color:var(--v8-faint)}
+.v8-app .train-circle{width:16px;height:16px;min-width:16px;flex:none;border-radius:50%;border:1.5px solid var(--v8-faint);background:var(--v8-panel2);padding:0}
+.v8-app .train-circle.on{border-color:var(--v8-mint2);background:var(--v8-mint)}
+.v8-app .train-circle.off{border-color:var(--v8-red);background:var(--v8-red)}
+.v8-app .train-circle:disabled{cursor:default;opacity:.7}
+.v8-app .train-circle:not(:disabled){cursor:pointer}
+.v8-app .wallet-actions.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.v8-app .wallet-section-first{margin-top:0}
+.v8-app .wallet-set{margin-top:12px}
+.v8-app .wallet-set-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.v8-app .wallet-set-head h3{margin:0;font-size:14px}
+@media(max-width:760px){.v8-app .wallet-actions.three{grid-template-columns:1fr}}
+@media(max-width:520px){.v8-app .wallet-tile{padding:8px}.v8-app .wallet-tile b{font-size:14px}}
+/* An area heading as the first item of the area grid keeps the reference spacing (26 px). */
+.v8-app .grid>.heading:first-child{margin-bottom:10px}
+/* Training (BSC V8 Training, FRONTEND_PHASENPLAN "Project_0 im BSC-Aufbau"): module list, active runs,
+   test modes and forms; the reference's rules under .v8-app, BSC keeps its own. */
+.v8-app .train-tag{display: inline-flex; align-items: center; background: var(--v8-badge-bg); color: var(--v8-badge-fg); padding: 4px 7px; border-radius: 5px; font-size: 10px; white-space: nowrap;}
+.v8-app .train-tag.native{background: var(--v8-mintbg); color: var(--v8-mint);}
+.v8-app .train-tag.planned{background: var(--v8-amberbg); color: var(--v8-amber);}
+.v8-app .train-tag.rev{background: var(--v8-bluebg); color: var(--v8-blue);}
+.v8-app .train-section-head{display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 15px;}
+.v8-app .train-section-head p{margin: 4px 0 0; font-size: 11px;}
+.v8-app .train-chooser{display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px;}
+.v8-app .train-checkopt{display: flex; align-items: center; gap: 7px; border: 1px solid var(--v8-edge); border-radius: 8px; padding: 7px 9px; background: var(--v8-panel); color: var(--v8-text); font-size: 11px;}
+.v8-app .train-checkopt input, .v8-app .train-filter-title input{accent-color: var(--v8-mint);}
+.v8-app .train-progress{display: flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--v8-text);}
+.v8-app .train-progress-bar{position: relative; flex: 1 1 160px; max-width: 320px; height: 6px; border-radius: 3px; background: var(--v8-edge); overflow: hidden;}
+.v8-app .train-progress-bar > span{position: absolute; inset: 0 auto 0 0; background: var(--v8-mint); border-radius: 3px; transition: width 0.9s linear;}
+.v8-app .train-progress-bar.indeterminate > span{width: 30%; animation: train-slide 1.4s ease-in-out infinite;}
+.v8-app .train-spinner{display: inline-block; flex: none; width: 12px; height: 12px; border: 2px solid var(--v8-edge); border-top-color: var(--v8-mint); border-radius: 50%; animation: train-spin 0.8s linear infinite;}
+@keyframes train-spin{ to { transform: rotate(360deg); } }
+@keyframes train-slide{ 0% { left: -30%; } 100% { left: 100%; } }
+@media (prefers-reduced-motion: reduce){.v8-app .train-spinner, .v8-app .train-progress-bar.indeterminate > span{ animation: none; }.v8-app .train-progress-bar > span{ transition: none; }}
+.v8-app .train-section{margin-top: 24px;}
+.v8-app .train-active-run{display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--v8-edge2);}
+.v8-app .train-active-run:last-of-type{border-bottom: 0;}
+.v8-app .train-active-main{display: flex; flex-direction: column; gap: 3px; min-width: 0;}
+.v8-app .train-active-main b{font-size: 12px; display: inline-flex; align-items: center; gap: 7px; overflow-wrap: anywhere;}
+.v8-app .train-active-dot{width: 8px; height: 8px; border-radius: 50%; background: var(--v8-faint); flex: none;}
+.v8-app .train-active-dot.good{background: var(--v8-mint);}
+.v8-app .train-active-dot.warn{background: var(--v8-amber);}
+.v8-app .train-head{display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;}
+.v8-app .train-head h2{font-size: 16px; font-weight: 650; margin: 0; letter-spacing: -.3px;}
+.v8-app .train-panel{padding: 14px; border-radius: 9px;}
+.v8-app .train-section .btn, .v8-app .train-modules .btn, .v8-app .train-section .input, .v8-app .train-section .select{min-height: 30px; height: 30px; padding: 0 11px; font-size: 11px; border-radius: 6px;}
+.v8-app .train-section .field{min-width: 0;}
+.v8-app .train-section .field label{display: block; font-size: 10px; color: var(--v8-muted); margin-bottom: 5px;}
+.v8-app .train-section .field .input, .v8-app .train-section .field .select{width: 100%;}
+.v8-app .train-actions{display: flex; align-items: center; gap: 6px; flex-wrap: wrap;}
+.v8-app .train-module-row{display: flex; align-items: center; gap: 10px; min-height: 53px; padding: 8px 1px; border-bottom: 1px solid var(--v8-edge2);}
+.v8-app .train-module-row:last-child{border-bottom: 0;}
+.v8-app .train-module-more{padding: 9px 1px 2px;}
+.v8-app .train-mark{width: 30px; height: 30px; flex: none; display: grid; place-items: center; background: var(--v8-mintbg); color: var(--v8-mint); border-radius: 7px; font-weight: 700;}
+.v8-app .train-module-name{flex: 1; min-width: 0; font-size: 12px; overflow-wrap: anywhere;}
+.v8-app .train-modules .btn{min-height: 30px; height: 30px; padding: 0 11px; font-size: 11px; border-radius: 6px;}
+.v8-app .train-modebar{display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 15px; border-bottom: 1px solid var(--v8-edge);}
+.v8-app .train-modeitem{display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px; height: 37px; background: var(--v8-panel2); border-radius: 6px 6px 0 0; border-bottom: 2px solid transparent;}
+.v8-app .train-modeitem.active{border-bottom-color: var(--v8-mint); background: var(--v8-panel);}
+.v8-app .train-openmode{flex: 1; height: 32px; text-align: left; border: 0; background: transparent; color: var(--v8-muted); font-size: 11px; font-weight: 630; padding: 0; min-width: 0;}
+.v8-app .train-modeitem.active .train-openmode{color: var(--v8-text);}
+.v8-app .train-form{border: 1px solid var(--v8-edge); border-top: 0; background: var(--v8-panel); border-radius: 0 0 8px 8px; padding: 13px;}
+.v8-app .train-form-head{display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;}
+.v8-app .train-form-head h3{font-size: 12px; margin: 0;}
+.v8-app .train-fields{display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;}
+.v8-app .train-fields .span2{grid-column: span 2;}
+.v8-app .train-fields small.v8-unavailable{display: block; font-size: 10px; margin-top: 3px;}
+.v8-app .train-subhead{font-size: 11px; font-weight: 650; color: var(--v8-text); margin: 12px 0 7px;}
+.v8-app .train-checkgrid{display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;}
+.v8-app .train-check{display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 6px 8px; background: var(--v8-panel2); border: 1px solid var(--v8-edge); border-radius: 6px; cursor: pointer; min-width: 0;}
+.v8-app .train-check input{width: 14px; height: 14px; flex: none; margin: 0; accent-color: var(--v8-mint);}
+.v8-app .train-check span{font-size: 11px; min-width: 0; overflow-wrap: anywhere;}
+.v8-app .train-check small{display: block; color: var(--v8-muted); font-size: 9px; margin-top: 2px;}
+.v8-app .train-check.off{opacity: .6; cursor: not-allowed;}
+.v8-app .train-formfoot{display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px;}
+.v8-app .train-formstate{min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere;}
+.v8-app .train-section .select.train-runselect{display: block; height: 28px; min-height: 28px; font-size: 10px; padding: 0 5px; margin-top: 6px; width: 100%;}
+@media (max-width: 650px){.v8-app .train-fields, .v8-app .train-checkgrid, .v8-app .train-costgrid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }.v8-app .train-modeitem{ padding: 0 6px; }.v8-app .train-openmode{ font-size: 10px; }}
+/* The module editor (BSC V8 TrainingEditor): parameter cards, field grid, hard-limits line, back link. */
+.v8-app .workspace-back{border:0;background:transparent;color:var(--v8-muted);padding:5px 0 12px;display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.v8-app .workspace-back:hover{color:var(--v8-text)}
+.v8-app .train-fieldgrid{display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px;}
+.v8-app .train-core-grid{display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 13px;}
+.v8-app .train-param{border: 1px solid var(--v8-edge2); border-radius: 9px; padding: 11px; background: var(--v8-panel2); min-width: 0;}
+.v8-app .train-param-head{display: flex; justify-content: space-between; align-items: center; gap: 7px;}
+.v8-app .train-param-head label{font-weight: 570; font-size: 11.5px;}
+.v8-app .train-param-tools{display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: flex-end;}
+.v8-app .train-param-value{display: flex; align-items: center; gap: 7px; margin-top: 8px;}
+.v8-app .train-param-value .input{flex: 1; min-width: 0;}
+.v8-app .train-unit{font-size: 10px; color: var(--v8-muted); flex-shrink: 0;}
+.v8-app .train-description{font-size: 10px; color: var(--v8-faint); margin-top: 5px; overflow-wrap: anywhere;}
+.v8-app .train-param.pick, .v8-app .train-filterrow.pick{cursor: pointer; transition: background 0.12s, border-color 0.12s;}
+.v8-app .train-param.pick:hover, .v8-app .train-filterrow.pick:hover{border-color: var(--v8-pick-hover);}
+.v8-app .train-param.pick.sel, .v8-app .train-filterrow.pick.sel{background: var(--v8-pick-selbg); border-color: var(--v8-pick-seledge);}
+.v8-app .train-param.nopick{cursor: default;}
+.v8-app .train-param.nopick .train-param-head label{color: var(--v8-nopick-fg);}
+.v8-app .train-hard{background: var(--v8-amberbg); padding: 8px 10px; border: 1px solid var(--v8-edge); border-radius: 8px; color: var(--v8-amber); font-size: 11px; margin-top: 13px; overflow-wrap: anywhere;}
+.v8-app .train-extended{margin-top: 25px; border-top: 1px solid var(--v8-edge2); padding-top: 18px;}
+@media (max-width: 1100px){.v8-app .train-filtergrid, .v8-app .train-core-grid, .v8-app .train-scope{ grid-template-columns: 1fr; }}
+@media (max-width: 720px){.v8-app .train-fieldgrid, .v8-app .train-catalog, .v8-app .train-run-chooser{ grid-template-columns: 1fr; }}
+/* Training: the test series row and the inline name binding (BSC V8 Training). */
+.v8-app .train-series-row{display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: end; gap: 7px;}
+.v8-app .train-module-bind{display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 7px; margin-top: 11px;}
+@media (max-width: 650px){.v8-app .train-series-row{ gap: 4px; }.v8-app .train-series-row .btn{ padding: 0 6px; font-size: 10px; }}

@@ -1,0 +1,45 @@
+[package]
+name = "darkcad-gateway"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "DarkCAD gateway: pushes the state of the background service to the app window and takes its commands. Transport only, no domain logic."
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "darkcad-gateway"
+path = "src/main.rs"
+
+[dependencies]
+# HTTP server, routing and the WebSocket endpoint.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws"] }
+# Runtime, child process, timers, Ctrl-C.
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "signal", "process", "io-util"] }
+# One latest-value stream per subscribed topic (WatchStream, StreamMap).
+tokio-stream = { version = "0.1", default-features = false, features = ["sync"] }
+# Calls the static file service for one request (ServiceExt::oneshot).
+tower = { version = "0.5", default-features = false, features = ["util"] }
+# Static files of the built frontend and the security response headers.
+tower-http = { version = "0.7", default-features = false, features = ["fs", "set-header"] }
+# Protobuf runtime of the generated contract types.
+prost = "0.14"
+bytes = "1"
+# Random session and CSRF tokens from the operating system.
+getrandom = "0.3"
+# Constant-time comparison of the app secret and the CSRF token.
+subtle = "2"
+thiserror = "2"
+tracing = "0.1"
+# Log output of the binary (stderr).
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+
+[build-dependencies]
+prost-build = { version = "0.14", default-features = false }
+protox = "0.10"
+
+[dev-dependencies]
+# WebSocket client of the integration tests.
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }

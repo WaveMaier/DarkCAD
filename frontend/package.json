@@ -1,0 +1,43 @@
+{
+  "name": "darkcad-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run type-check && vite build",
+    "type-check": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "lint": "eslint .",
+    "lint:boundaries": "eslint --config eslint.boundaries.js src",
+    "lint:generic": "node scripts/check-generic.mjs",
+    "lint:css": "node scripts/check-graphite-css.mjs",
+    "test": "vitest run",
+    "gen": "node scripts/gen-proto.mjs",
+    "gen:check": "node scripts/gen-proto.mjs --check"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "1.75.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "happy-dom": "21.0.4",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

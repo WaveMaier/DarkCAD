@@ -1,0 +1,12 @@
+# TypeScript for the frontend. Run through the frontend: `npm run gen` and `npm run gen:check`
+# (frontend/scripts/gen-proto.mjs). The plugin is the local @bufbuild/protoc-gen-es from the
+# frontend's node_modules, so generating needs no network. Paths are relative to this folder.
+version: v2
+clean: true
+plugins:
+  - local: ["node", "../frontend/node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es"]
+    out: ../frontend/src/core/generated
+    opt:
+      - target=ts
+inputs:
+  - directory: schemas

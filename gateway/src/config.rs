@@ -1,0 +1,350 @@
+//! Configuration of the gateway.
+//!
+//! Every setting is a field of [`GatewayConfig`]. Its environment variable is the product prefix
+//! followed by the field name in upper case (`port` is read from `<prefix>PORT`). The environment
+//! is read in one place, [`GatewayConfig::from_env`]; a program that links the library fills the
+//! fields itself.
+
+use std::env::VarError;
+use std::path::PathBuf;
+use std::str::FromStr;
+use std::time::Duration;
+
+use thiserror::Error;
+
+use crate::darkcad::ENV_PREFIX;
+
+#[derive(Clone)]
+pub struct GatewayConfig {
+    /// Required. The program started as the background service. The gateway reads its frames
+    /// from the program's stdout and keeps its stdin open; a closed stdin tells it to exit.
+    pub service_program: PathBuf,
+    /// The arguments of the service program. In the environment: one argument per line.
+    /// Default: none.
+    pub service_args: Vec<String>,
+    /// Required. The secret the app gives only to its own window. `GET /api/v1/session` answers
+    /// only a request that carries it; without it nobody gets a session.
+    pub app_secret: String,
+    /// TCP port on the loopback interface. 0 lets the system pick a free one. Default 0.
+    pub port: u16,
+    /// Directory of the built frontend, served with a fallback to its `index.html`.
+    /// Default: none, the gateway serves no static files.
+    pub static_dir: Option<PathBuf>,
+    /// Largest payload of one state in bytes. A larger one is reported to its subscribers as too
+    /// large instead of being sent or cut. Sent to the client in the Welcome. Default 262144.
+    pub max_state_full_bytes: u32,
+    /// Milliseconds between two heartbeats to a client. Sent to the client in the Welcome.
+    /// Default 15000.
+    pub heartbeat_interval_ms: u32,
+    /// Heartbeats a client may leave unanswered before its connection is closed. Together with
+    /// the interval this is the liveness window, which also bounds how long one send to a client
+    /// may block. Sent to the client in the Welcome. Default 2.
+    pub stale_after_missed_heartbeats: u32,
+    /// Milliseconds the client waits before it unsubscribes a topic nobody shows any more.
+    /// Only sent to the client in the Welcome. Default 2000.
+    pub unsubscribe_grace_ms: u32,
+    /// Milliseconds a new WebSocket connection has for its Hello. Default 5000.
+    pub handshake_timeout_ms: u64,
+    /// WebSocket connections served at the same time. Default 16.
+    pub max_clients: usize,
+    /// Largest message a client may send in bytes: one WebSocket message or one command body.
+    /// Default 4096.
+    pub max_client_frame_bytes: usize,
+    /// Accepted distance in milliseconds between a command's `issued_at_unix_ns` and the time
+    /// the gateway receives it. Default 30000, the default liveness window.
+    pub command_time_window_ms: u64,
+    /// Sessions kept at the same time; a further one replaces the oldest. Default 64.
+    pub max_sessions: usize,
+    /// Milliseconds a session stays valid after its last use. Default 43200000 (12 hours).
+    pub session_ttl_ms: u64,
+    /// Milliseconds a started service has for its Hello. Default 10000.
+    pub service_hello_timeout_ms: u64,
+    /// Milliseconds before a lost service is started again, multiplied by the number of its
+    /// failures within `service_failure_window_ms`. Default 500.
+    pub service_restart_backoff_ms: u64,
+    /// Failures of the service within `service_failure_window_ms` after which the gateway stops
+    /// restarting it and keeps the reason. Default 5.
+    pub service_max_failures: usize,
+    /// Milliseconds in which the failures of the service are counted. Default 60000.
+    pub service_failure_window_ms: u64,
+    /// Milliseconds the service gets to exit after its stdin was closed, before it is killed.
+    /// Default 2000.
+    pub service_shutdown_grace_ms: u64,
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum ConfigError {
+    #[error("{0} is required")]
+    Missing(String),
+    #[error("invalid {key}: {value}")]
+    Invalid { key: String, value: String },
+}
+
+/// The environment variable of a setting.
+fn var_name(setting: &str) -> String {
+    format!("{ENV_PREFIX}{}", setting.to_ascii_uppercase())
+}
+
+/// The environment variable of the app secret; the gateway keeps it away from the service.
+pub fn app_secret_var() -> String {
+    var_name("app_secret")
+}
+
+/// Reads the settings named after the given fields; a missing variable keeps the field's value.
+macro_rules! read {
+    ($env:expr => $config:ident: $($field:ident),+ $(,)?) => {
+        $( $config.$field = $env.parsed(stringify!($field), $config.$field)?; )+
+    };
+}
+
+/// The first of the given fields that is zero, as its setting name.
+macro_rules! first_zero {
+    ($config:ident: $($field:ident),+ $(,)?) => {
+        [$( (stringify!($field), $config.$field == 0) ),+]
+            .into_iter()
+            .find_map(|(setting, zero)| zero.then_some(setting))
+    };
+}
+
+impl GatewayConfig {
+    /// A configuration with every default; the three arguments have none.
+    pub fn new(service_program: PathBuf, service_args: Vec<String>, app_secret: String) -> Self {
+        Self {
+            service_program,
+            service_args,
+            app_secret,
+            port: 0,
+            static_dir: None,
+            max_state_full_bytes: 262_144,
+            heartbeat_interval_ms: 15_000,
+            stale_after_missed_heartbeats: 2,
+            unsubscribe_grace_ms: 2_000,
+            handshake_timeout_ms: 5_000,
+            max_clients: 16,
+            max_client_frame_bytes: 4_096,
+            command_time_window_ms: 30_000,
+            max_sessions: 64,
+            session_ttl_ms: 12 * 3600 * 1000,
+            service_hello_timeout_ms: 10_000,
+            service_restart_backoff_ms: 500,
+            service_max_failures: 5,
+            service_failure_window_ms: 60_000,
+            service_shutdown_grace_ms: 2_000,
+        }
+    }
+
+    /// Reads the configuration from the environment and checks it.
+    pub fn from_env() -> Result<Self, ConfigError> {
+        Self::from_lookup(|name| std::env::var(name))
+    }
+
+    fn from_lookup(
+        lookup: impl Fn(&str) -> Result<String, VarError>,
+    ) -> Result<Self, ConfigError> {
+        let env = Env(lookup);
+        let service_args = env.text("service_args")?.unwrap_or_default();
+        let mut config = Self::new(
+            PathBuf::from(env.required("service_program")?),
+            service_args.lines().map(str::to_owned).collect(),
+            env.required("app_secret")?,
+        );
+        config.static_dir = env.text("static_dir")?.map(PathBuf::from);
+        read!(env => config:
+            port,
+            max_state_full_bytes,
+            heartbeat_interval_ms,
+            stale_after_missed_heartbeats,
+            unsubscribe_grace_ms,
+            handshake_timeout_ms,
+            max_clients,
+            max_client_frame_bytes,
+            command_time_window_ms,
+            max_sessions,
+            session_ttl_ms,
+            service_hello_timeout_ms,
+            service_restart_backoff_ms,
+            service_max_failures,
+            service_failure_window_ms,
+            service_shutdown_grace_ms,
+        );
+        config.validate()?;
+        Ok(config)
+    }
+
+    /// Refuses a configuration the gateway cannot run with: a missing service program or app
+    /// secret, or a zero where zero would switch a bound off.
+    pub fn validate(&self) -> Result<(), ConfigError> {
+        if self.service_program.as_os_str().is_empty() {
+            return Err(ConfigError::Missing(var_name("service_program")));
+        }
+        if self.app_secret.is_empty() {
+            return Err(ConfigError::Missing(app_secret_var()));
+        }
+        let zero = first_zero!(self:
+            max_state_full_bytes,
+            heartbeat_interval_ms,
+            stale_after_missed_heartbeats,
+            handshake_timeout_ms,
+            max_clients,
+            max_client_frame_bytes,
+            command_time_window_ms,
+            max_sessions,
+            session_ttl_ms,
+            service_hello_timeout_ms,
+            service_max_failures,
+            service_failure_window_ms,
+        );
+        match zero {
+            Some(setting) => Err(ConfigError::Invalid {
+                key: var_name(setting),
+                value: "0".to_owned(),
+            }),
+            None => Ok(()),
+        }
+    }
+
+    pub fn heartbeat_interval(&self) -> Duration {
+        Duration::from_millis(u64::from(self.heartbeat_interval_ms))
+    }
+
+    /// How long a client may leave heartbeats unanswered and how long one send to it may block:
+    /// the heartbeat interval times the missed heartbeats.
+    pub fn liveness_window(&self) -> Duration {
+        self.heartbeat_interval() * self.stale_after_missed_heartbeats
+    }
+}
+
+/// The environment behind a lookup function, so the parsing can be tested without touching the
+/// process environment.
+struct Env<F>(F);
+
+impl<F: Fn(&str) -> Result<String, VarError>> Env<F> {
+    fn text(&self, setting: &str) -> Result<Option<String>, ConfigError> {
+        let key = var_name(setting);
+        match (self.0)(&key) {
+            Ok(value) => Ok(Some(value)),
+            Err(VarError::NotPresent) => Ok(None),
+            Err(VarError::NotUnicode(_)) => Err(ConfigError::Invalid {
+                key,
+                value: "not valid unicode".to_owned(),
+            }),
+        }
+    }
+
+    fn required(&self, setting: &str) -> Result<String, ConfigError> {
+        self.text(setting)?
+            .ok_or_else(|| ConfigError::Missing(var_name(setting)))
+    }
+
+    fn parsed<T: FromStr>(&self, setting: &str, default: T) -> Result<T, ConfigError> {
+        match self.text(setting)? {
+            None => Ok(default),
+            Some(value) => value.trim().parse().map_err(|_| ConfigError::Invalid {
+                key: var_name(setting),
+                value,
+            }),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn from(vars: &[(&str, &str)]) -> Result<GatewayConfig, ConfigError> {
+        let vars: HashMap<String, String> = vars
+            .iter()
+            .map(|(setting, value)| (var_name(setting), (*value).to_owned()))
+            .collect();
+        GatewayConfig::from_lookup(|name| vars.get(name).cloned().ok_or(VarError::NotPresent))
+    }
+
+    const REQUIRED: [(&str, &str); 2] = [("service_program", "/opt/service"), ("app_secret", "s")];
+
+    #[test]
+    fn the_required_settings_alone_give_the_defaults() {
+        let config = from(&REQUIRED).unwrap();
+        assert_eq!(config.service_program, PathBuf::from("/opt/service"));
+        assert!(config.service_args.is_empty() && config.static_dir.is_none());
+        assert_eq!(config.port, 0);
+        assert_eq!(config.max_state_full_bytes, 262_144);
+        assert_eq!(config.liveness_window(), Duration::from_secs(30));
+        assert_eq!(config.command_time_window_ms, 30_000);
+    }
+
+    #[test]
+    fn every_setting_is_read_from_its_variable() {
+        let mut vars = REQUIRED.to_vec();
+        vars.extend([
+            ("service_args", "reporter\n--root\n/with space/dir"),
+            ("static_dir", "/srv/app"),
+            ("port", "8123"),
+            ("heartbeat_interval_ms", "250"),
+            ("service_max_failures", "3"),
+        ]);
+        let config = from(&vars).unwrap();
+        assert_eq!(
+            config.service_args,
+            ["reporter", "--root", "/with space/dir"]
+        );
+        assert_eq!(config.static_dir, Some(PathBuf::from("/srv/app")));
+        assert_eq!(
+            (
+                config.port,
+                config.heartbeat_interval_ms,
+                config.service_max_failures
+            ),
+            (8123, 250, 3)
+        );
+    }
+
+    #[test]
+    fn missing_invalid_and_zero_settings_are_refused() {
+        let missing = |setting| Err(ConfigError::Missing(var_name(setting)));
+        assert_eq!(
+            from(&[("app_secret", "s")]).err(),
+            missing("service_program").err()
+        );
+        assert_eq!(
+            from(&[("service_program", "p")]).err(),
+            missing("app_secret").err()
+        );
+        let with = |setting, value| {
+            let mut vars = REQUIRED.to_vec();
+            vars.push((setting, value));
+            from(&vars).err()
+        };
+        // An empty secret would match a request without the header.
+        assert_eq!(
+            with("app_secret", ""),
+            Some(ConfigError::Missing(app_secret_var()))
+        );
+        let invalid = |setting, value: &str| {
+            Some(ConfigError::Invalid {
+                key: var_name(setting),
+                value: value.to_owned(),
+            })
+        };
+        assert_eq!(with("port", "70000"), invalid("port", "70000"));
+        assert_eq!(with("max_clients", "many"), invalid("max_clients", "many"));
+        for setting in [
+            "heartbeat_interval_ms",
+            "stale_after_missed_heartbeats",
+            "max_state_full_bytes",
+            "service_max_failures",
+            "session_ttl_ms",
+        ] {
+            assert_eq!(with(setting, "0"), invalid(setting, "0"), "{setting}");
+        }
+        // Zero is a value where it switches nothing off.
+        for setting in ["port", "unsubscribe_grace_ms", "service_restart_backoff_ms"] {
+            assert_eq!(with(setting, "0"), None, "{setting}");
+        }
+    }
+
+    #[test]
+    fn the_variables_carry_the_product_prefix() {
+        assert_eq!(var_name("port"), format!("{ENV_PREFIX}PORT"));
+    }
+}
