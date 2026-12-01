@@ -28,7 +28,7 @@ Diese Punkte sind am Quelltext der Bridge belegt. Sie ändern den Plan gegenübe
 |---|---|---|
 | T1 | Die Bridge fragt bei drei Aktionsarten nach: Python, Makro, Dateizugriff. Öffnen, Speichern, Import und Export zählen als Dateizugriff. Speichern fragt immer nach, auch ohne neuen Pfad. | Die Nachfrage käme schon beim Öffnen und Speichern, nicht erst bei Python. |
 | T2 | In den Einstellungen der Bridge gibt es drei Schalter: Python-Prüfung, Datei-Prüfung, Zeitfreigabe erlauben. Für Makros gibt es keinen Schalter, nur die Freigabe einer genauen Version. | E2 wird neu gefasst. |
-| T3 | Die Zeitfreigabe gilt pro Aktionsart, höchstens 8 Stunden. Der Dialog schlägt 15 Minuten vor. Sie endet, wenn FreeCAD oder die Bridge neu startet. | Ein Klick pro Aktionsart und FreeCAD-Sitzung, nicht ein Klick insgesamt. |
+| T3 | Die Zeitfreigabe gilt pro Aktionsart, höchstens 8 Stunden. Der Dialog schlägt 15 Minuten vor. Sie endet, wenn FreeCAD oder die Bridge neu startet. | Die Zeitfreigabe wäre ein Klick pro Aktionsart und FreeCAD-Sitzung. Sie wird nicht benutzt, siehe E2. |
 | T4 | `execute_python` und die Makro-Werkzeuge gibt es nur, wenn der Server mit dem Profil „unsafe“ startet. | DarkCAD startet den Server passend zu E2. |
 | T5 | Python läuft in FreeCAD ohne Sandbox, mit allen Rechten deines Benutzers. | „Ein Modell pro Projekt“ lässt sich bei Python nur nachprüfen, nicht vorab erzwingen. |
 | T6 | Der Server hat 175 Werkzeuge, darunter 23 für CAM, 10 für Tabellen und 6 für Makros. Viele davon schreiben Dateien. | Die Tür braucht eine Erlaubnisliste. Unbekannte Werkzeuge sind gesperrt. |
@@ -49,12 +49,12 @@ Aus den Dateien im Repo:
 
 ## 3. Entscheidungen
 
-E1, E3 und E4 stehen wie in v1. E2 ist neu gefasst. E5 bis E10 sind neu. Wo du nichts anderes sagst, gilt die Empfehlung.
+E1, E3 und E4 stehen wie in v1. E2 ist neu gefasst und von dir entschieden. E5 bis E10 sind neu. Wo du nichts anderes sagst, gilt die Empfehlung.
 
 | Nr | Frage | Empfehlung |
 |---|---|---|
 | E1 | Wo liegt die Ablage? | In `11_DarkCAD/`, darin nur `Rules/` und `Projects/`. Den Ordner wählst du beim ersten Start einmal aus. Die Ablage soll nicht in einem Cloud-Ordner liegen (iCloud, Dropbox, OneDrive), weil Schreibschutz und Sperren dort nicht verlässlich sind. Kundendaten kommen nie ins Repo. |
-| E2 | Wie gibt die Bridge frei? | **Datei-Prüfung aus, Python mit Zeitfreigabe.** DarkCAD braucht die Bridge nur noch für zwei geprüfte Dinge: Speichern und Python der KI. Speichern ist ungefährlich, weil DarkCAD nur das Projektmodell an seinen festen Ort speichern lässt. Für Python klickst du einmal pro FreeCAD-Sitzung und stellst im Dialog die Dauer ein. Du stellst beide Schalter einmal in FreeCAD ein. DarkCAD prüft sie beim Verbinden und sagt, was fehlt. DarkCAD ändert die Sicherheitseinstellungen der Bridge nicht selbst. Alternative: Python ganz aus. Dann gehen nur die normalen Werkzeuge. Das ist strenger, reicht aber für Blechteile voraussichtlich nicht. |
+| E2 | Wie gibt die Bridge frei? | **Entschieden: beide Prüfungen aus, kein Klick in FreeCAD.** Du nimmst in FreeCAD einmal zwei Haken heraus (Einstellungen der Robust MCP Bridge, Gruppe „Local review“: „Review supported MCP Python requests in FreeCAD“ und „Review supported MCP file operations in FreeCAD“) und startest die Bridge neu. Danach fragt FreeCAD nie wieder nach, auch nicht nach einem Neustart. DarkCAD prüft beide Haken beim Verbinden und sagt, wenn einer wieder gesetzt ist. DarkCAD ändert die Einstellungen der Bridge nicht selbst. Folge: Python der KI läuft ohne Rückfrage mit den Rechten deines Benutzers, wie bei Claude Code im Terminal. Die Sicherung liegt deshalb bei DarkCAD: Erlaubnisliste, Nachprüfung nach jedem Python-Aufruf, Wortlaut in der Historie. |
 | E3 | Claude-Terminal in DarkCAD? | Jetzt nicht. Entscheidung nach Phase 6, wie in v1. |
 | E4 | Technik | App: Tauri 2 mit der Oberfläche der Vorlage. Kern, Tür und Anschluss: Python. Python bleibt, weil der Server der Bridge und die FreeCAD-Skripte ohnehin Python sind. Alles Python steckt in einem Programm `darkcad`, das die App mitbringt. Auf dem Mac ist kein eigenes Python nötig. |
 | E5 | Wie entsteht die Explosionszeichnung bei beliebigen Modellen? | Feste Regel, siehe Abschnitt 5.4: Jeder sichtbare Körper ist ein Teil. Die Explosion läuft entlang Z. Das Material steht am Teil im Modell. Vorgabeteile aus `Inputs/` erscheinen in der Explosionszeichnung, aber nicht in STEP und DXF. So zeigt es dein Beispiel. |
@@ -319,13 +319,13 @@ DarkCAD-MCP mit dem Anschluss FreeCAD, getestet gegen ein nachgestelltes FreeCAD
   - Das gebaute Programm startet auf dem Mac-Runner und beantwortet eine MCP-Anfrage.
 
 ### Phase 3 – FreeCAD echt
-Verbindung, Öffnen, Speichern, keine Klicks, KI-Liste.
+Verbindung, Öffnen, Speichern, kein Klick in FreeCAD, KI-Liste.
 - **Verbinden** startet FreeCAD und prüft Schritt für Schritt, jeder Schritt mit eigener Meldung:
   1. FreeCAD läuft, Version passt.
   2. Die Bridge antwortet mit Kopplungsschlüssel.
   3. Eine Abfrage kommt zurück.
   4. Das Projektmodell ist offen, und nur dieses.
-  5. Die Schalter der Bridge passen zu E2. Wenn nicht: Hinweis, welcher Schalter wo zu setzen ist.
+  5. Beide Prüfungen der Bridge sind aus (E2). Wenn nicht: Hinweis, welcher Haken wo herauszunehmen ist.
 - **Modell anlegen:** `freecadcmd` legt die leere Modelldatei an, ohne Bridge.
 - **Öffnen:** über macOS („Öffnen mit FreeCAD“), ohne Nachfrage der Bridge. Klappt das nicht verlässlich, öffnet DarkCAD über die Bridge. Mit E2 fragt auch das nicht nach.
 - **Speichern:** über die Bridge an den festen Ort. DarkCAD prüft danach, dass die Datei wirklich neu geschrieben wurde.
@@ -334,7 +334,7 @@ Verbindung, Öffnen, Speichern, keine Klicks, KI-Liste.
 - **Test [CI]:** Die KI-Liste an nachgestellten Konfigurationsdateien aller fünf KIs: eintragen, andere Einträge bleiben unberührt, Sicherung zurückspielen, kaputte Datei bleibt unangetastet.
 - **Test [Mac]:**
   - Verbinden bei geschlossenem FreeCAD: alle fünf Schritte grün.
-  - Projekt öffnen, einen Körper modellieren, speichern: kein Klick in FreeCAD außer dem einen für Python.
+  - Projekt öffnen, einen Körper modellieren, Python ausführen, speichern: kein einziger Klick in FreeCAD. Dasselbe nach einem Neustart von FreeCAD.
   - FreeCAD während der Arbeit beenden: Der nächste Aufruf startet es neu.
   - Mit jeder der fünf KIs ein Werkzeug aufrufen. Die Sitzung erscheint mit Uhrzeit.
   - Ein fremdes Dokument in FreeCAD öffnen: DarkCAD lehnt Änderungen ab und nennt es.
@@ -422,7 +422,7 @@ Verbindung, Öffnen, Speichern, keine Klicks, KI-Liste.
 
 | v1 | v2 | Grund |
 |---|---|---|
-| E2: ein Klick pro Sitzung | Datei-Prüfung aus, ein Klick für Python | T1 bis T3 |
+| E2: ein Klick pro Sitzung | beide Prüfungen aus, kein Klick | T1 bis T3. Die Zeitfreigabe wäre ein Klick pro Aktionsart und Sitzung gewesen. |
 | DarkCAD-Schritte als freigegebene Makros | entfällt. Anlegen und Ausgaben ohne Fenster, Öffnen über macOS. | einfacher, kein Klick, im CI testbar |
 | Zeile „Makros freigegeben“ in Settings | entfällt | keine Makros mehr |
 | Durchreichung aller Werkzeuge mit Regeln | Erlaubnisliste, Unbekanntes gesperrt | T6 |
@@ -444,9 +444,8 @@ Verbindung, Öffnen, Speichern, keine Klicks, KI-Liste.
 
 ## 12. Offen bei dir
 
-1. **E2:** Datei-Prüfung aus und Python mit Zeitfreigabe?
-2. **E5:** Passt die Regel für die Explosionszeichnung?
-3. **E9:** Hast du eine Apple Developer ID?
-4. **E10:** Bleibt das Repo öffentlich?
-5. **E1:** Liegt `11_DarkCAD/` in einem Cloud-Ordner?
-6. **Quellen:** Lädst du `fc-mcp` und `fc-connect` ins Repo, ohne Schlüssel und Passwörter?
+1. **E5:** Passt die Regel für die Explosionszeichnung?
+2. **E9:** Hast du eine Apple Developer ID?
+3. **E10:** Bleibt das Repo öffentlich?
+4. **E1:** Liegt `11_DarkCAD/` in einem Cloud-Ordner?
+5. **Quellen:** Lädst du `fc-mcp` und `fc-connect` ins Repo, ohne Schlüssel und Passwörter?
