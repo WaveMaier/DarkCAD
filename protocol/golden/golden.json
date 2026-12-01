@@ -1,0 +1,38 @@
+{
+  "engine_hello.bin": {
+    "message": "darkbot.control.v1.EngineFrame",
+    "hello": {
+      "project": 5,
+      "schema_id": "golden-schema",
+      "source_id": "darkcad-core-1",
+      "generation": 7,
+      "topics": [90]
+    }
+  },
+  "state_full_core_status.bin": {
+    "message": "darkbot.control.v1.EngineFrame",
+    "state": {
+      "topic": 90,
+      "generation": 7,
+      "seq": 3,
+      "source_timestamp_unix_ns": 1700000000000000000,
+      "quality": 1,
+      "source_id": "darkcad-core-1",
+      "payload": {
+        "message": "darkcad.v1.CoreStatus",
+        "core_version": "0.1.0",
+        "storage_state": 1
+      }
+    }
+  },
+  "command_request.bin": {
+    "message": "darkbot.control.v1.CommandRequest",
+    "project": 5,
+    "request_id": "6f1c2a6e-3f1b-4c1e-9a53-0d6a1f0c7b11",
+    "action": "darkcad.rule.add",
+    "resource_id": "Blech",
+    "expected_content_version": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "params_hex": "0a0b496d6d6572204d657373696e67",
+    "issued_at_unix_ns": 1700000000123456789
+  }
+}

@@ -188,7 +188,7 @@ DarkCAD/
 │   ├── pyproject.toml, uv.lock
 │   ├── src/darkcad/             domain, store, state, gate, connectors, agents, services, mcp, cli, reporter
 │   └── tests/                   unit, vertrag, tuer, freecad
-├── protocol/                    Protobuf-Vertrag: Transport aus dem Kit und das Paket darkcad/v1
+├── protocol/                    Protobuf-Vertrag: Transport aus dem Kit, das Paket darkcad/v1 und feste Beispiel-Bytes
 ├── gateway/                     Rust, aus dem Kit, ohne DarkBot-Teile, mit den Aktionen von DarkCAD
 ├── frontend/                    React-Oberfläche nach dem Kit
 │   ├── src/core/realtime/       Echtzeitschicht aus dem Kit
@@ -197,6 +197,7 @@ DarkCAD/
 │   ├── src/features/ai/         KI-Fenster aus dem Darkma-AI-Terminal
 │   └── tests/                   Klicktests und Bildvergleich mit der Vorlage
 ├── app/                         Tauri: Fenster, Start von Gateway und Hintergrunddienst. Keine Fachlogik.
+├── checks/                      maschinelle Prüfung der Bauregeln, mit Selbsttest
 ├── packaging/                   Bau von darkcad als Programm, DMG, Signatur
 ├── docs/                        architektur.md, tuer.md, entscheidungen/
 └── .github/workflows/           ci.yml, release.yml
