@@ -18,6 +18,8 @@ DarkCAD ist die einzige Tür zwischen KI und Konstruktionsprogramm. Die KI arbei
 6. **Jede Phase endet mit einem Test.** Die nächste Phase beginnt erst, wenn der Test grün ist.
 7. **Ehrlich bleiben.** Was DarkCAD technisch erzwingt und was nur die KI befolgt, steht getrennt in Abschnitt 9.
 8. **Gebaut wie DarkBot.** Protobuf ist der einzige Vertrag zwischen Kern und Oberfläche. Zustand kommt per Push, die Oberfläche fragt nie auf einen Timer. Die Oberfläche rechnet nichts selbst. Jeder Knopf ist ein fester Aufruf der Kommandozeile. Einzelheiten in Abschnitt 4.
+9. **Sauber und schlank.** Backend und Oberfläche sind strikt getrennt, die einzige Übergabe ist Protobuf. Jeder Teil hat eine Aufgabe und lässt sich herauslösen. Nichts ist verschachtelt, nichts ist auf Vorrat gebaut. Die Regeln dazu stehen in 4.7 und werden im CI geprüft.
+10. **Mac zuerst, Windows vorbereitet.** Die erste Version läuft auf dem Mac mit Apple Silicon (M4). Danach wird dasselbe Programm auf einem Windows-Rechner zu einer `.exe` übersetzt. Das soll ein Übersetzen sein und kein Umbau, siehe 4.8.
 
 ---
 
@@ -72,7 +74,7 @@ Aus dem DarkBot-Architektur-Kit:
 | T23 | Die Vorlage `DarkCAD.html` benutzt schon dasselbe Stylesheet wie die Bausteine des Kits (`tokens.css`, `v8.css`, Klasse `.v8-app`). | Die Seiten lassen sich mit den Bausteinen genau nach der Vorlage bauen. |
 | T24 | Das Gateway liefert die Oberfläche selbst über HTTP aus. | Klicktests laufen im normalen Browser gegen echtes Gateway und echten Kern. Das löst T13. |
 | T25 | Dein AI-Terminal hängt an genau dieser Echtzeitschicht. | Mit derselben Schicht in DarkCAD wird das KI-Fenster mit weniger Änderungen übernommen. Die ganze App hat dann eine Technik. |
-| T26 | Das Kit ist für macOS gebaut: Unix-Sockets und Prozesszustand über launchd. | Für Windows braucht die Verbindung zwischen Gateway und Kern eine eigene Lösung, siehe Phase 8. |
+| T26 | Das Kit ist für macOS gebaut: Unix-Sockets und Prozesszustand über launchd. | DarkCAD benutzt beides nicht, damit Windows später kein Umbau wird, siehe 4.8. |
 
 ---
 
@@ -102,7 +104,7 @@ Alle Entscheidungen sind getroffen (Stand 01.12.2026). E1 steht wie in v1. E2, E
 Die Oberfläche und der Kern, nach der DarkBot-Architektur:
 
 ```
-Oberfläche (React) ◀─ Zustand per Push, eine WebSocket-Verbindung ─ Gateway (Rust) ◀─ Unix-Socket ─ Reporter im Hintergrunddienst
+Oberfläche (React) ◀─ Zustand per Push, eine WebSocket-Verbindung ─ Gateway (Rust) ◀─ Rahmen ─ Reporter im Hintergrunddienst
       │                                                                 │                             liest Ablage und Zustand,
       ├─ Befehl: ein POST mit Protobuf, Antwort ist eine Quittung ─────▶├─ fester Aufruf: darkcad …   sendet nur bei Änderung
       └─ Abfrage: nur bei Bedienung oder neuer Version ────────────────▶└─ darkcad … --query
@@ -137,7 +139,7 @@ Knopf „✦ AI“ ──▶ KI-Fenster ──▶ Gateway ──▶ Hintergrundd
 - **Jede Änderung ist ein Befehl** mit Anfrage-ID, erwarteter Version und Quittung. Dieselbe Anfrage-ID noch einmal liefert dieselbe Quittung und keine zweite Ausführung.
 - **Kein Polling.** Der Reporter überwacht Ablage und Zustand und sendet nur bei Änderung. So erscheint auch die Arbeit der KI ohne Neuladen.
 - **Geheimnisse** wie das Passwort zum Entsperren gehen nur über die Standardeingabe an `darkcad`, nie als Argument und nie in den Browser zurück.
-- **Der Hintergrunddienst** ist ein Prozess von `darkcad` mit zwei getrennten Teilen: dem Reporter, der nur liest, und den Läufen des KI-Fensters. Die App startet und beendet ihn zusammen mit dem Gateway.
+- **Der Hintergrunddienst** ist ein Prozess von `darkcad` mit zwei getrennten Teilen: dem Reporter, der nur liest, und den Läufen des KI-Fensters. Die App startet ihn als Kindprozess und beendet ihn mit sich. Seine Rahmen liest das Gateway von seiner Standardausgabe. Das Format der Rahmen ist das aus dem Kit.
 - Jede KI startet ihr eigenes `darkcad mcp`. Die KI braucht die App nicht. Die Tür arbeitet auch, wenn die App zu ist.
 - Claude im KI-Fenster geht durch dieselbe Tür wie jede KI von außen. Es gibt keinen zweiten Weg zu FreeCAD.
 
@@ -216,7 +218,7 @@ Fachlogik steht nur in `core/`. Im Gateway und in der Oberfläche steht keine. D
 ```
 
 - **Regeldatei:** eine Regel pro Zeile, UTF-8. Die Reihenfolge der Zeilen ist die Nummer der Regel.
-- **Namen:** Es gelten die Namensregeln der Vorlage (`cleanName`, `cleanRev`, laufende Nummer, kein doppelter Name mit gleicher Revision). Die Nummer zählt Ordner. Eine neue Revision ist ein neuer Ordner mit neuer Nummer. DarkCAD löscht nie ein Projekt.
+- **Namen:** Es gelten die Namensregeln der Vorlage (`cleanName`, `cleanRev`, laufende Nummer, kein doppelter Name mit gleicher Revision). Die Nummer zählt Ordner. Eine neue Revision ist ein neuer Ordner mit neuer Nummer. DarkCAD löscht nie ein Projekt. Der Kern lehnt zusätzlich Namen ab, die unter Windows nicht gehen. So lässt sich eine Ablage vom Mac später unverändert unter Windows benutzen.
 - **Geändert:** Das Datum in der Projektliste kommt aus den Dateien des Projekts, nicht aus einer eigenen Liste.
 
 App-Daten liegen außerhalb der Ablage in `~/Library/Application Support/DarkCAD/`: Einstellungen (Ort von FreeCAD), der Hash des Passworts, die Sitzungen der KIs, das Protokoll sowie für das KI-Fenster der eigene Konfigurationsordner und die feste Version von Claude Code.
@@ -241,6 +243,63 @@ App-Daten liegen außerhalb der Ablage in `~/Library/Application Support/DarkCAD
 | Die KIs starten eine Kopie in `~/.local/bin`, keinen Verweis. | gleich, siehe Phase 7 |
 | Regel in der Anleitung: immer nur eine KI gleichzeitig. | DarkCAD setzt das durch, siehe 4.5. |
 | FreeCAD fragt vor jedem Python nach. | keine Nachfrage mehr, siehe E2 |
+
+### 4.7 Bauregeln
+
+Das Programm soll so gebaut sein, wie es ein sehr guter Programmierer von Hand bauen würde: klar getrennt, flach, ohne Ballast. Jede Regel hat eine Prüfung. Wo die Prüfung im CI läuft, bricht ein Verstoß den Stand ab.
+
+**Trennung von Backend und Oberfläche**
+
+| Nr | Regel | Prüfung |
+|---|---|---|
+| B1 | Drei Teile, drei Ordner: `core/` ist das Backend, `gateway/` die Übergabe, `frontend/` die Oberfläche. Kein Teil benutzt Quelltext eines anderen. Gemeinsam ist nur `protocol/`. | CI: Importregeln in allen drei Sprachen |
+| B2 | Die einzige Übergabe zwischen Backend und Oberfläche ist Protobuf. Es gibt kein JSON auf diesem Weg, keinen zweiten Weg und keine gemeinsam benutzte Datei. | CI: Erzeugte Typen stehen in der Oberfläche nur in Echtzeitschicht und Adapter, im Kern nur in `cli` und `reporter`. |
+| B3 | Fachlogik steht nur im Kern. Das Gateway entscheidet nichts Fachliches. Die Oberfläche rechnet nichts und zeigt nur an, was der Kern liefert. | Durchsicht am Ende jeder Phase, dazu die Tests aus B2 |
+| B4 | Kein Polling. In der Oberfläche holt kein Timer Daten. Der Reporter baut nichts auf Verdacht neu und sendet nur bei Änderung. | CI: Regel gegen Timer für Daten in der Oberfläche. Test: Ohne Bedienung und ohne Änderung fließt keine Anfrage und kein Rahmen. |
+
+**Aufbau des Codes**
+
+| Nr | Regel | Prüfung |
+|---|---|---|
+| B5 | Abhängigkeiten zeigen nur in eine Richtung, nach der Tabelle in 4.2. Es gibt keine Kreise. | CI: Schichtenregel |
+| B6 | Jeder Teil hat eine Aufgabe und eine kleine öffentliche Schnittstelle. Alles andere ist privat. | Durchsicht, dazu B5 |
+| B7 | Jeder Teil lässt sich herauslösen. Der Kern läuft ohne Oberfläche, über Kommandozeile und Tür. Die Tür läuft ohne App. Der Anschluss FreeCAD lässt sich gegen einen anderen tauschen. Gateway, Echtzeitschicht und Bausteine bleiben frei von DarkCAD: Alles, was nur DarkCAD betrifft, steht an einer Stelle je Teil. | CI: Die allgemeinen Ordner enthalten keinen Bezug auf DarkCAD. Tests von Kern und Tür laufen ohne Gateway und Oberfläche. |
+| B8 | Flach statt verschachtelt. Keine Schicht, die nur weiterreicht. Keine Vererbungsketten. Keine Sammelordner wie „utils“ oder „helpers“. Im Quelltext liegen höchstens drei Ordnerebenen. | CI: Tiefe und verbotene Ordnernamen. Durchsicht |
+| B9 | Keine Abstraktion für nur einen Fall. Zwei Ausnahmen sind geplant und begründet: die Schnittstelle der Anschlüsse (weitere Programme folgen) und die Schnittstellen für Plattform-Teile (4.8). | Durchsicht |
+| B10 | Nichts auf Vorrat. Es gibt keine Funktion, keinen Schalter und keine Einstellung ohne Bedarf aus diesem Plan. Kein toter und kein auskommentierter Code. | CI: Prüfung auf unbenutzten Code. Durchsicht |
+| B11 | Kleine Einheiten. Eine Funktion tut eine Sache. Ihre Verzweigungen sind begrenzt. | CI: Komplexitätsgrenze in allen drei Sprachen |
+| B12 | Ein Wert hat genau eine Quelle. Grenzen, Orte und Versionen stehen an einer Stelle und nie als feste Zahl im Code verstreut. Die Themen-Tabelle steht an drei Stellen und wird auf Gleichheit geprüft. | CI: Vergleich der Themen-Tabellen. Durchsicht |
+| B13 | Ein Begriff hat genau eine Bedeutung, in Plan, Vertrag, Code und Oberfläche: Projekt, Rubrik, Regel, Revision, Sperre. | Begriffsliste in `docs/`. Durchsicht |
+| B14 | Fehler sind Teil der Schnittstelle. Jede Ablehnung hat einen festen Code und einen Klartext. Kein Fehler wird stumm verschluckt. | Tests je Ablehnung |
+| B15 | Wenige, feste Abhängigkeiten. Jede hat einen Grund und eine festgelegte Version. | CI: festgelegte Versionen. Durchsicht bei jeder neuen |
+| B16 | Kommentare erklären das Warum. Jede öffentliche Schnittstelle hat eine kurze Beschreibung. | Durchsicht |
+
+**Arbeitsweise**
+
+- **Vereinfachen ist ein eigener Schritt.** Jede Phase endet mit einem Durchgang, der nur aufräumt: Was ohne Verlust wegkann, kommt weg. Erst danach gilt die Phase als fertig.
+- **Geschwindigkeit wird gemessen, nicht geschätzt.** Pflicht ist: Im Leerlauf arbeitet nichts, es fließt keine Anfrage und kein Rahmen. Start der App, Antwort auf einen Befehl und Öffnen eines Projekts werden in Phase 5 auf dem Mac gemessen und als feste Grenzen in die Tests übernommen.
+- **„Durchsicht“** heißt: Die Regel lässt sich nicht maschinell prüfen. Sie wird am Ende jeder Phase Punkt für Punkt durchgegangen, und das Ergebnis steht im Abschlussbericht der Phase.
+
+### 4.8 Mac zuerst, Windows vorbereitet
+
+Die erste Version läuft auf dem Mac mit Apple Silicon (M4). Danach wird dasselbe Programm auf einem Windows-Rechner zu `DarkCAD.exe` übersetzt. Damit das ein Übersetzen bleibt, gelten von Anfang an vier Regeln.
+
+1. **Kein Teil hängt am Mac, wo es nicht sein muss.** DarkCAD benutzt keine Unix-Sockets und kein launchd. Die App startet den Hintergrunddienst als Kindprozess und liest seine Rahmen von der Standardausgabe. Das geht auf beiden Systemen gleich. Das ist eine bewusste Abweichung vom Kit.
+2. **Was am System hängt, steht an genau einer Stelle** hinter einer kleinen Schnittstelle. Für Windows wird nur diese Stelle ausgefüllt.
+3. **Die Ablage ist auf beiden Systemen gleich.** Namen, die unter Windows nicht gehen, lehnt der Kern schon auf dem Mac ab.
+4. **Windows wird von Anfang an mitübersetzt.** Ab Phase 0 läuft im CI ein dritter Lauf auf Windows. Er übersetzt Gateway, Kern und Oberfläche und fährt alle Tests, die kein FreeCAD und keinen Mac brauchen. So schleicht sich kein Code ein, der nur auf dem Mac geht.
+
+| Teil, der am System hängt | Mac | Windows | Stelle |
+|---|---|---|---|
+| Schreibschutz der Sperre | Dateirechte | Zugriffsrechte | `store`, eine Datei |
+| Orte von Ablage und App-Daten | Ordner des Benutzers | Ordner des Benutzers | `state`, eine Datei |
+| FreeCAD finden, starten, Datei öffnen | über macOS | über den Programmpfad | `connectors/freecad`, eine Datei |
+| Orte der KI-Einträge | wie `fc-connect` | Orte unter Windows | eine Tabelle in `services` |
+| Claude Code für das KI-Fenster | Programm für Apple Silicon | Programm für Windows | `agents/claude_code`, eine Datei |
+| Fenster | Tauri mit WebKit | Tauri mit WebView2 | `app/`, von Tauri erledigt |
+| Verpackung | `.app` und DMG | `.exe` | `packaging/` |
+
+Die Oberfläche wird im CI in beiden Browser-Techniken getestet: WebKit für den Mac, Chromium für Windows. Die Dateiüberwachung des Reporters benutzt eine Bibliothek, die beide Systeme kann.
 
 ---
 
@@ -405,12 +464,15 @@ Die Zeile „Makros freigegeben“ aus v1 entfällt, weil DarkCAD keine Makros m
 | Lizenzen | Die Lizenzhinweise der mitgelieferten Teile liegen der App bei (Server der Bridge, three.js, OpenCascade). Wird in Phase 5 geprüft. Mit dem KI-Fenster kommt React dazu. |
 | Daten | Tests benutzen nur künstliche Beispiele. Im Repo liegt nie eine Ablage. |
 
+Die Bauregeln aus 4.7 gehören zu jedem dieser Läufe.
+
 **CI bei GitHub**, bei jedem Stand:
 
 | Lauf | Rechner | Inhalt |
 |---|---|---|
 | Prüfen | Linux | Stil, Typen, Schichtenregel, Tests von Kern und Tür. Dazu Vertrag prüfen, Gateway bauen und testen, Oberfläche prüfen und testen. |
 | Mac | macOS mit Apple Silicon | dieselben Tests, dazu ab Phase 2 der Bau von `darkcad` als Programm, ab Phase 4 Tests mit echtem FreeCAD, ab Phase 5 Bau der App und Starttest, ab Phase 6 Tests des KI-Fensters mit nachgestelltem Claude Code |
+| Windows | Windows | übersetzt Gateway, Kern und Oberfläche und fährt alle Tests, die kein FreeCAD und keinen Mac brauchen (4.8) |
 | Release | macOS mit Apple Silicon | bei einem Versions-Tag: `DarkCAD.app` und DMG als Download |
 
 Die Verpackung läuft ab Phase 2 im CI mit, nicht erst in Phase 7. So zeigen sich Probleme mit Apple Silicon früh.
@@ -426,7 +488,8 @@ Die Verpackung läuft ab Phase 2 im CI mit, nicht erst in Phase 7. So zeigen sic
 - Gerüst nach dem Kit: Transportvertrag, Gateway ohne DarkBot-Teile, Frontend-Rahmen mit einem Beispielthema. Es übersetzt und läuft im CI.
 - Entscheidungen E1 bis E10 (erledigt am 01.12.2026).
 - Die Quellen der FreeCAD KI liegen in `referenz/freecad-ki/` (erledigt am 01.12.2026).
-- **Test [CI]:** Beide Läufe sind grün. Das Gateway startet, die Oberfläche verbindet sich und zeigt das Beispielthema per Push.
+- Die Prüfungen der Bauregeln aus 4.7 sind eingerichtet.
+- **Test [CI]:** Alle drei Läufe sind grün: Linux, Mac und Windows. Das Gateway startet, die Oberfläche verbindet sich und zeigt das Beispielthema per Push. Ein absichtlicher Verstoß gegen jede maschinell geprüfte Bauregel bricht den Lauf ab.
 - **Abnahme:** Du hast den Plan v2 bestätigt.
 
 ### Phase 1 – Kern
@@ -552,11 +615,11 @@ Der Knopf „✦ AI“ und das Fenster nach 5.5.
 - **Test [Mac]:** ein ganzer Ablauf mit einem echten Projekt, von „Neues Projekt“ bis CAD Lock und Entsperren, einmal im KI-Fenster und einmal mit Claude Code von außen. Danach ein Update der App: Die KIs bleiben verbunden, und das KI-Fenster bleibt angemeldet.
 
 ### Phase 8 – Windows
-- `DarkCAD.exe`, `darkcad` als Windows-Programm, Pfade und Konfigurationsorte der KIs unter Windows.
-- Der Schreibschutz braucht unter Windows eine eigene Umsetzung über Zugriffsrechte, weil das Schreibschutz-Merkmal bei Ordnern dort nicht reicht.
-- Das KI-Fenster mit Claude Code für Windows.
-- Die Verbindung zwischen Gateway und Hintergrunddienst ohne Unix-Socket und ohne launchd.
-- **Test:** derselbe Ablauf wie in Phase 7 auf einem Windows-Rechner.
+Das Programm wird auf einem Windows-Rechner zu `DarkCAD.exe` übersetzt. Durch 4.8 ist das kein Umbau.
+- Die Stellen aus der Tabelle in 4.8 für Windows ausfüllen: Schreibschutz über Zugriffsrechte, Orte, FreeCAD starten, Orte der KI-Einträge, Claude Code für Windows.
+- Verpackung als `.exe`, `darkcad` als Windows-Programm.
+- **Test [CI]:** Der Windows-Lauf baut die `.exe`, und sie startet.
+- **Test auf dem Windows-Rechner:** derselbe Ablauf wie in Phase 7, mit echtem FreeCAD und einer KI.
 
 ### Danach
 - Für das KI-Fenster: der Weg mit API-Key und Ollama, falls DarkCAD ohne Abo oder für andere Personen laufen soll.
@@ -597,6 +660,7 @@ Der Knopf „✦ AI“ und das Fenster nach 5.5.
 | Verpackung und Signatur für Apple Silicon machen Ärger. | Bau ab Phase 2 im CI. |
 | FreeCAD mit Fenster läuft im CI nicht stabil. | Diese Tests zählen auf deinem Mac. |
 | Das Kit übersetzt nicht ohne Anpassung. | Gerüst ohne DarkBot-Teile in Phase 0, im CI gebaut und getestet. |
+| Die Verbindung zum Hintergrunddienst weicht vom Kit ab (Standardausgabe statt Unix-Socket). | In Phase 0 gebaut und in allen drei Läufen getestet. Das Format der Rahmen bleibt das aus dem Kit. |
 | Mehr Teile als zuvor: Gateway, Vertrag, Reporter. | bewährter Code aus DarkBot. Jeder Teil wird ab Phase 0 im CI gebaut. |
 | Jeder Befehl und jede Abfrage startet `darkcad` neu. Das kostet Zeit. | In Phase 5 gemessen. Ausweichweg: Der laufende Hintergrunddienst beantwortet Abfragen. |
 | Eine neue Version von Claude Code ändert Schalter oder Ausgabe. | Feste Version. Ein Update ist ein eigener Schritt mit Tests. |
@@ -628,6 +692,8 @@ Der Knopf „✦ AI“ und das Fenster nach 5.5.
 | Bau der Mac-App erst am Ende | Bau im CI ab Phase 2 | Probleme früh sehen |
 | Server-Anweisung wird bei fünf KIs nachgewiesen | Ablehnung mit Klartext ist die verlässliche Anweisung | hängt nicht mehr an der KI |
 | `fc-mcp` und `fc-connect` ersetzen | ihr Verhalten, ihre Orte und Formate werden übernommen, siehe 4.6 | bewährt und getestet |
+| – | Bauregeln mit Prüfung (4.7) | saubere, schlanke Struktur, die sich nicht verfilzt |
+| Windows als eigene spätere Phase | Windows von Anfang an mitübersetzt (4.8) | später nur übersetzen, nicht umbauen |
 | – | Kern und Anschluss getrennt | KiCad, Qucs und Altium später ohne Umbau |
 | – | gemeinsamer Zustand, aktives Projekt, Vorrang des Nutzers | mehrere KIs und die App gleichzeitig |
 
