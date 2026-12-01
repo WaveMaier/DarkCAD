@@ -1,5 +1,7 @@
 # DarkCAD – Phasenplan v1
 
+> Ersetzt durch [phasenplan_v2.md](phasenplan_v2.md). Dieser Plan bleibt nur zum Nachlesen.
+
 Stand: 01.12.2026. Grundlage: die Design-Vorlage `DarkCAD.html` (eingefroren am 01.12.2026) und die bestehende FreeCAD KI (`fc-mcp`, `fc-connect`, App „FreeCAD KI“).
 
 DarkCAD ist die einzige Tür zwischen KI und FreeCAD. Die KI arbeitet nur über DarkCAD. DarkCAD gibt ihr die Regeln, lässt nur Arbeit im offenen Projekt zu und erzeugt die Zeichnungen bei CAD Lock immer nach derselben Regel.

@@ -2,7 +2,7 @@
 
 Die Schnittstelle zwischen KI (Claude und andere) und FreeCAD: Die KI arbeitet nur über DarkCAD, hält sich an die Regeln je Rubrik und Projekt und legt am Ende mit **CAD Lock** immer dieselben Zeichnungen ab (STEP, Explosionszeichnung, DXF von allen Seiten).
 
-- **Plan:** [phasenplan_v1.md](phasenplan_v1.md)
+- **Plan:** [phasenplan_v2.md](phasenplan_v2.md). Der erste Plan liegt zum Nachlesen in [phasenplan_v1.md](phasenplan_v1.md).
 - **Design-Vorlage:** [DarkCAD.html](DarkCAD.html) ist ein Klickdummy mit Beispielprojekten. Er wurde am 01.12.2026 eingefroren. Zum Ansehen die Datei im Browser öffnen. Die 3D-Vorschau lädt three.js und OpenCascade aus dem Internet.
 
 ## Vorlage bauen
