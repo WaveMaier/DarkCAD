@@ -1,0 +1,139 @@
+syntax = "proto3";
+
+package darkbot.clock.v1;
+
+// Globales Zeitmesssystem (Betreiber 23.11.2026, docs/zeit/GLOBALES_ZEITMESSSYSTEM.md).
+// Payload von TOPIC_ID_SYSTEM_CLOCK ("system.clock", STATE, ohne Projekt). Publisher: das Gateway
+// aus der letzten Messung des Messdienstes darkbot-clock (ClockHandle der Crate clock/). Der Dienst
+// misst die Rechneruhr gegen die PTB (SNTP) und stellt nie die Uhr; jedes Programm liest seine
+// UTC-Zeiten selbst von der Systemuhr am Ereignis und verweist auf eine Messung dieser Nachricht.
+// Fehlende Werte = unbekannt (nie 0); eine Abweichung steht nie ohne ihre Unsicherheit.
+// Feldnamen folgen der Sniper-Probe (MT-P01, clock/src/sntp.rs).
+
+// Bewertung der Rechneruhr in einem Feld; die GUI rechnet nichts zusammen.
+enum ClockVerdict {
+  // Nicht gesetzt (Protobuf-Standard); nie ein gültiger Zustand.
+  CLOCK_VERDICT_UNSPECIFIED = 0;
+  // Noch keine gültige Messung.
+  CLOCK_VERDICT_UNMEASURED = 1;
+  // Gültige Messung: jünger als max_age_s, kein Uhrsprung und kein Schlaf seither, Abweichung samt gealterter Unsicherheit innerhalb offset_bound_us.
+  CLOCK_VERDICT_VERIFIED = 2;
+  // Messung zu alt, oder seit der Messung lag ein Uhrsprung oder Schlaf.
+  CLOCK_VERDICT_STALE = 3;
+  // Gültige Messung, aber der Betrag von offset_us plus uncertainty_now_us liegt über offset_bound_us.
+  CLOCK_VERDICT_OFFSET_HIGH = 4;
+}
+
+// Warum das Urteil nicht VERIFIED ist (zu reason als Klartext).
+enum ClockReason {
+  // Kein Grund: VERIFIED.
+  CLOCK_REASON_UNSPECIFIED = 0;
+  // UNMEASURED: kein Record des Dienstes (Dienst nie gelaufen, Verzeichnis fehlt).
+  CLOCK_REASON_NO_RECORD = 1;
+  // UNMEASURED: Record nicht lesbar oder unbekanntes Format (fail-closed).
+  CLOCK_REASON_RECORD_REFUSED = 2;
+  // UNMEASURED: der Dienst läuft, hat aber noch keine Messung.
+  CLOCK_REASON_NO_MEASUREMENT = 3;
+  // STALE: Messung älter als max_age_s.
+  CLOCK_REASON_AGED = 4;
+  // STALE: Messung aus einer anderen Boot-Sitzung.
+  CLOCK_REASON_OTHER_BOOT = 5;
+  // STALE: der Rechner schlief seit der Messung.
+  CLOCK_REASON_SLEPT = 6;
+  // STALE: die Systemuhr sprang seit der Messung.
+  CLOCK_REASON_STEPPED = 7;
+  // STALE: die monotonen Uhren lesen hinter der Messung.
+  CLOCK_REASON_REGRESSED = 8;
+  // STALE: die Uhren des Rechners sind nicht lesbar.
+  CLOCK_REASON_NO_READINGS = 9;
+  // OFFSET_HIGH: der Betrag von offset_us plus uncertainty_now_us liegt über offset_bound_us.
+  CLOCK_REASON_OFFSET_HIGH = 10;
+}
+
+// Warum eine Messrunde eines Servers keine Messung ergab (wie Reject der Probe).
+enum ClockReject {
+  // Keine Ablehnung bzw. nicht gesetzt.
+  CLOCK_REJECT_UNSPECIFIED = 0;
+  // Keine Antwort innerhalb des Timeouts.
+  CLOCK_REJECT_TIMEOUT = 1;
+  // Laufzeit über der erlaubten Höchstlaufzeit.
+  CLOCK_REJECT_DELAY_TOO_HIGH = 2;
+  // Ungültige Antwort: Modus, Leap "unsynchronisiert", Zeitstempel oder Originate passen nicht.
+  CLOCK_REJECT_INVALID_REPLY = 3;
+  // Netzwerkfehler beim Senden oder Empfangen.
+  CLOCK_REJECT_NETWORK = 4;
+  // Die Systemuhr war nicht lesbar.
+  CLOCK_REJECT_CLOCK_UNREADABLE = 5;
+  // Kiss-of-Death des Servers (Stratum 0); er wird für die Wartezeit nicht gefragt.
+  CLOCK_REJECT_KISS_OF_DEATH = 6;
+  // Die Systemuhr sprang während der Probe oder vor ihrer Übernahme.
+  CLOCK_REJECT_CLOCK_STEPPED = 7;
+  // Der Servername ließ sich nicht auflösen.
+  CLOCK_REJECT_RESOLVE_FAILED = 8;
+}
+
+// Eine Messung: die Probe mit der kürzesten Laufzeit aus einer Messrunde.
+message ClockMeasurement {
+  // Fortlaufende Mess-ID, über Neustarts des Dienstes eindeutig.
+  uint64 measurement_id = 1;
+  // Server der Messung, z. B. "ptbtime1.ptb.de:123".
+  string server = 2;
+  // Abweichung PTB − Rechneruhr in Mikrosekunden; nur zusammen mit uncertainty_us gesetzt.
+  optional sint64 offset_us = 3;
+  // Unsicherheit der Abweichung in Mikrosekunden (½ delay_us + root_dispersion_us); nur zusammen mit offset_us gesetzt.
+  optional uint64 uncertainty_us = 4;
+  // Laufzeit hin und zurück in Mikrosekunden.
+  optional uint64 delay_us = 5;
+  // Root-Dispersion des Servers in Mikrosekunden.
+  optional uint64 root_dispersion_us = 6;
+  // Stratum des Servers.
+  optional uint32 stratum = 7;
+  // Leap-Indikator des Servers; fehlt, solange die Probe ihn nicht festhält (unbekannt).
+  optional uint32 leap = 8;
+  // Systemuhr-Ablesung bei der Messung (UTC, Nanosekunden seit Unix-Epoche).
+  optional int64 measured_unix_ns = 9;
+  // Monotoner Anker ohne Schlaf bei der Messung (mach_absolute_time, ns).
+  optional uint64 mono_ns = 10;
+  // Monotoner Anker mit Schlaf bei der Messung (mach_continuous_time, ns).
+  optional uint64 mono_continuous_ns = 11;
+  // Boot-Sitzung des Rechners; nach einem Neustart sind die monotonen Anker ungültig.
+  string boot_session = 12;
+  // Gültige Antworten der Messrunde.
+  uint32 answered = 13;
+  // Gesendete Proben der Messrunde.
+  uint32 sent = 14;
+}
+
+// Zustand des Zeitmesssystems, wie ihn das Gateway bei jeder Veröffentlichung sieht.
+message ClockState {
+  // Bewertung der Rechneruhr.
+  ClockVerdict verdict = 1;
+  // Kurzer Grund als Klartext, z. B. "measurement older than max_age_s"; leer bei VERIFIED.
+  string reason = 2;
+  // Letzte gültige Messung; fehlt, solange es keine gibt.
+  ClockMeasurement last = 3;
+  // Alter der letzten Messung beim Senden, vom Publisher gerechnet (ms); fehlt ohne Messung oder wenn unbekannt.
+  optional uint64 age_ms = 4;
+  // Höchstalter einer Messung für VERIFIED in Sekunden (Konfiguration); fehlt ohne Record des Dienstes.
+  optional uint32 max_age_s = 5;
+  // Grenze für OFFSET_HIGH in Mikrosekunden (Konfiguration); fehlt, wenn keine gesetzt ist.
+  optional uint64 offset_bound_us = 6;
+  // Erfolgreiche Messrunden seit dem Start des Dienstes; fehlt ohne Record des Dienstes.
+  optional uint64 rounds_ok = 7;
+  // Fehlgeschlagene Messrunden seit dem Start des Dienstes; fehlt ohne Record des Dienstes.
+  optional uint64 rounds_failed = 8;
+  // Grund der letzten fehlgeschlagenen Runde eines Servers; UNSPECIFIED = keine.
+  ClockReject last_failure = 9;
+  // Konfigurierte Server in Reihenfolge.
+  repeated string servers = 10;
+  // Lebenslauf des Dienstes; neu nach jedem Neustart; fehlt ohne Record des Dienstes.
+  optional uint64 epoch = 11;
+  // Version des Dienstes (Herkunft); leer ohne Record oder bei einem Record von Schritt 2a.
+  string source_version = 12;
+  // Grund des Urteils als Code; UNSPECIFIED bei VERIFIED.
+  ClockReason reason_code = 13;
+  // Gealterte Unsicherheit beim Senden (µs): uncertainty_us + Bewegung der Systemuhr gegen die Uhr mit Schlaf seit der Messung + Drift × Alter; nur zusammen mit last.offset_us gesetzt.
+  optional uint64 uncertainty_now_us = 14;
+  // Server der letzten fehlgeschlagenen Runde; leer = keine.
+  string last_failure_server = 15;
+}

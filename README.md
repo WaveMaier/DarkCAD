@@ -6,6 +6,7 @@ Die Schnittstelle zwischen KI (Claude und andere) und FreeCAD: Die KI arbeitet n
 - **Design-Vorlage:** [DarkCAD.html](DarkCAD.html) ist ein Klickdummy mit Beispielprojekten. Er wurde am 01.12.2026 eingefroren. Zum Ansehen die Datei im Browser öffnen. Die 3D-Vorschau lädt three.js und OpenCascade aus dem Internet.
 - **Vorgänger:** [referenz/freecad-ki/](referenz/freecad-ki/) enthält die Quellen der heutigen FreeCAD KI (`fc-mcp`, `fc-connect`). Sie liegen nur zum Nachlesen dort. DarkCAD löst sie ab.
 - **Vorlage KI-Fenster:** [referenz/darkma-ai-terminal/](referenz/darkma-ai-terminal/) enthält die Auswahl aus dem Darkma-AI-Terminal, nach der das KI-Fenster von DarkCAD gebaut wird.
+- **Vorlage Aufbau:** [referenz/darkbot-architektur/](referenz/darkbot-architektur/) enthält die Auswahl aus dem DarkBot-Architektur-Kit. DarkCAD wird nach dieser Architektur gebaut.
 
 ## Vorlage bauen
 

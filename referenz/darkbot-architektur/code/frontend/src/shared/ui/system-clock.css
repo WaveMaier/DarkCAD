@@ -1,0 +1,14 @@
+/* The global time measurement (shared/ui/SystemClock.tsx). Colours only as --v8-* tokens; the full form reads as the
+   key-value lines around it. */
+.sysclock { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--v8-muted); white-space: nowrap; min-width: 0; }
+.sysclock b { color: var(--v8-text); font-weight: 600; }
+.sysclock-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--v8-muted); flex-shrink: 0; }
+.sysclock-dot.good { background: var(--v8-mint); }
+.sysclock-dot.warn { background: var(--v8-amber); }
+.sysclock-dot.bad { background: var(--v8-red); }
+.sysclock.compact { height: 34px; padding: 0 12px; border: 1px solid var(--v8-edge); border-radius: 999px; background: var(--v8-panel); }
+.sysclock.full { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 10px 0; padding-bottom: 12px; font-size: 12.5px; white-space: normal; }
+.sysclock.full > span { color: var(--v8-muted); }
+.sysclock.full > b { overflow-wrap: anywhere; }
+.sysclock.full .sysclock-dot { margin-right: 7px; vertical-align: 1px; }
+@media (max-width: 520px) { .sysclock.compact .sysclock-label { display: none; } }

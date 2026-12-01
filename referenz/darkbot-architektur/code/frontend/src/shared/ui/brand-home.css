@@ -1,0 +1,3 @@
+/* The program pages' "DarkBot" (shared/ui/BrandHome.tsx): the sidebar's brand as a link to the dashboard. */
+.brand-home { display: block; color: inherit; text-decoration: none; }
+.brand-home:hover strong { opacity: .85; }

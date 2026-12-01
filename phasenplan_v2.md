@@ -2,7 +2,7 @@
 
 Stand: 01.12.2026. Ersetzt den Plan v1. Der steht im Verlauf des Repos.
 
-Grundlage: die Design-Vorlage `DarkCAD.html` (eingefroren am 01.12.2026), der Plan v1 und der Quelltext der Robust MCP Bridge (`spkane/freecad-addon-robust-mcp-server`, Stand 25.11.2026, Server und Workbench 0.8.0) und die Quellen der heutigen FreeCAD KI (`referenz/freecad-ki/`, Stand 28.11.2026: `fc-mcp`, `fc-connect`, App „FreeCAD KI“) und der Export deines Darkma-AI-Terminals aus DarkBot (Stand 01.12.2026, Auswahl in `referenz/darkma-ai-terminal/`).
+Grundlage: die Design-Vorlage `DarkCAD.html` (eingefroren am 01.12.2026), der Plan v1 und der Quelltext der Robust MCP Bridge (`spkane/freecad-addon-robust-mcp-server`, Stand 25.11.2026, Server und Workbench 0.8.0) und die Quellen der heutigen FreeCAD KI (`referenz/freecad-ki/`, Stand 28.11.2026: `fc-mcp`, `fc-connect`, App „FreeCAD KI“) und der Export deines Darkma-AI-Terminals aus DarkBot (Stand 01.12.2026, Auswahl in `referenz/darkma-ai-terminal/`) sowie das DarkBot-Architektur-Kit (Stand 01.12.2026, Auswahl in `referenz/darkbot-architektur/`).
 
 ---
 
@@ -17,6 +17,7 @@ DarkCAD ist die einzige Tür zwischen KI und Konstruktionsprogramm. Die KI arbei
 5. **Die Ablage ist die Wahrheit.** Projekte, Regeln, Historie und Sperrzustand stehen als Dateien und Ordner in der Ablage. DarkCAD führt keine zweite Liste daneben.
 6. **Jede Phase endet mit einem Test.** Die nächste Phase beginnt erst, wenn der Test grün ist.
 7. **Ehrlich bleiben.** Was DarkCAD technisch erzwingt und was nur die KI befolgt, steht getrennt in Abschnitt 9.
+8. **Gebaut wie DarkBot.** Protobuf ist der einzige Vertrag zwischen Kern und Oberfläche. Zustand kommt per Push, die Oberfläche fragt nie auf einen Timer. Die Oberfläche rechnet nichts selbst. Jeder Knopf ist ein fester Aufruf der Kommandozeile. Einzelheiten in Abschnitt 4.
 
 ---
 
@@ -62,18 +63,29 @@ Aus dem Export des Darkma-AI-Terminals und der Doku von Anthropic (gelesen am 01
 | T19 | Anthropic nimmt je Bild höchstens 10 MB nach Kodierung an, das sind rund 7,5 MB Datei, und höchstens 8000 Pixel Kantenlänge. Größere Bilder werden vor der Verarbeitung ohnehin verkleinert. | Ein Bild über dieser Grenze muss DarkCAD vor dem Senden verkleinern. |
 | T20 | Die Abo-Anmeldung ist laut Anthropic nur im unveränderten Claude-Code-Programm erlaubt, über Anthropics eigenen Ablauf. Eine fremde App darf kein eigenes Anmeldefenster haben, keine Tokens sammeln oder durchreichen und das Abo nicht für andere Personen nutzen. | DarkCAD startet das unveränderte Claude Code und meldet nie selbst an. Für andere Personen ginge nur der Weg mit API-Key. |
 
+Aus dem DarkBot-Architektur-Kit:
+
+| Nr | Tatsache | Folge |
+|---|---|---|
+| T21 | In DarkBot kommt Zustand per Push über eine einzige WebSocket-Verbindung. Ein Befehl ist ein einzelner POST mit Protobuf und Quittung. Eine Abfrage läuft nur bei Bedienung oder bei neuer Version des Besitzers. Allgemein verwendbar sind der Transportvertrag, das Gateway ohne DarkBots Aktionen, die Echtzeitschicht des Frontends sowie Stylesheet und Bausteine. | DarkCAD übernimmt diese Teile und baut nur seinen eigenen Teil, siehe Abschnitt 4. |
+| T22 | Das Kit übersetzt nicht ohne Anpassung. Im Gateway stecken DarkBots Aktionen und Schemas. | In Phase 0 entsteht daraus ein Gerüst ohne DarkBot-Teile, das übersetzt. |
+| T23 | Die Vorlage `DarkCAD.html` benutzt schon dasselbe Stylesheet wie die Bausteine des Kits (`tokens.css`, `v8.css`, Klasse `.v8-app`). | Die Seiten lassen sich mit den Bausteinen genau nach der Vorlage bauen. |
+| T24 | Das Gateway liefert die Oberfläche selbst über HTTP aus. | Klicktests laufen im normalen Browser gegen echtes Gateway und echten Kern. Das löst T13. |
+| T25 | Dein AI-Terminal hängt an genau dieser Echtzeitschicht. | Mit derselben Schicht in DarkCAD wird das KI-Fenster mit weniger Änderungen übernommen. Die ganze App hat dann eine Technik. |
+| T26 | Das Kit ist für macOS gebaut: Unix-Sockets und Prozesszustand über launchd. | Für Windows braucht die Verbindung zwischen Gateway und Kern eine eigene Lösung, siehe Phase 8. |
+
 ---
 
 ## 3. Entscheidungen
 
-Alle Entscheidungen sind getroffen (Stand 01.12.2026). E1 und E4 stehen wie in v1. E2 und E3 sind neu gefasst. E5 bis E10 sind neu.
+Alle Entscheidungen sind getroffen (Stand 01.12.2026). E1 steht wie in v1. E2, E3 und E4 sind neu gefasst. E5 bis E10 sind neu.
 
 | Nr | Frage | Entscheidung |
 |---|---|---|
 | E1 | Wo liegt die Ablage? | Fest vorgegeben, ohne Dialog: `11_DarkCAD/` auf deinem Mac, lokal, nicht in iCloud. Darin liegen nur `Rules/` und `Projects/`. Der Ort steht einmal im Programm und lässt sich in der App nicht ändern. Nur die automatischen Tests benutzen einen eigenen Übungsordner. Kundendaten kommen nie ins Repo. |
 | E2 | Wie gibt die Bridge frei? | **Von dir bestätigt am 01.12.2026: beide Prüfungen aus, kein Klick in FreeCAD.** Du nimmst in FreeCAD einmal zwei Haken heraus (Einstellungen der Robust MCP Bridge, Gruppe „Local review“: „Review supported MCP Python requests in FreeCAD“ und „Review supported MCP file operations in FreeCAD“) und startest die Bridge neu. Danach fragt FreeCAD nie wieder nach, auch nicht nach einem Neustart. DarkCAD prüft beide Haken beim Verbinden und sagt, wenn einer wieder gesetzt ist. DarkCAD ändert die Einstellungen der Bridge nicht selbst. Folge: Python der KI läuft ohne Rückfrage mit den Rechten deines Benutzers, wie bei Claude Code im Terminal. Die Sicherung liegt deshalb bei DarkCAD: Erlaubnisliste, Nachprüfung nach jedem Python-Aufruf, Wortlaut in der Historie. |
 | E3 | Claude in DarkCAD? | **Ja, als eigenes KI-Fenster.** Oben rechts sitzt der Knopf „✦ AI“. Er öffnet ein eigenes Fenster, in dem du mit Claude schreibst. Vorlage ist dein Darkma-AI-Terminal aus DarkBot: Die Oberfläche wird übernommen, der Unterbau im Kern von DarkCAD neu geschrieben. Claude läuft über das unveränderte Claude-Code-Programm von Anthropic mit deinem Abo. Einzelheiten in 5.5. Andere KIs arbeiten weiter von außen über die Tür. |
-| E4 | Technik | App: Tauri 2 mit der Oberfläche der Vorlage. Kern, Tür und Anschluss: Python, wie heute `fc-mcp`. Python bleibt, weil der Server der Bridge und die FreeCAD-Skripte ohnehin Python sind. Alles Python steckt in einem Programm `darkcad`, das die App mitbringt, samt dem Server der Bridge in fester Version (0.8.0). Ein eigenes Python und `uv tool install freecad-robust-mcp` sind dann nicht mehr nötig. Die Werkbank in FreeCAD und die Kopplung bleiben Voraussetzung. DarkCAD prüft beide beim Verbinden. |
+| E4 | Technik | Nach der DarkBot-Architektur. Oberfläche: React und TypeScript, mit der Echtzeitschicht und den Graphite-Bausteinen aus dem Kit. Gateway: Rust, aus dem Kit, ohne DarkBot-Teile. Vertrag: Protobuf, mit dem Paket `darkcad/v1`. Kern, Tür und Anschluss: Python, wie heute `fc-mcp`, weil der Server der Bridge und die FreeCAD-Skripte ohnehin Python sind. Fenster: Tauri 2. Es startet Gateway und Hintergrunddienst und zeigt die Oberfläche. Alles Python steckt in einem Programm `darkcad`, das die App mitbringt, samt dem Server der Bridge in fester Version (0.8.0). Ein eigenes Python und `uv tool install freecad-robust-mcp` sind dann nicht mehr nötig. Die Werkbank in FreeCAD und die Kopplung bleiben Voraussetzung. DarkCAD prüft beide beim Verbinden. |
 | E5 | Wie entsteht die Explosionszeichnung bei beliebigen Modellen? | Feste Regel, siehe Abschnitt 5.4: Jeder sichtbare Körper ist ein Teil. Die Explosion läuft entlang Z. Das Material steht am Teil im Modell. Vorgabeteile aus `Inputs/` erscheinen in der Explosionszeichnung, aber nicht in STEP und DXF. So zeigt es dein Beispiel. |
 | E6 | Darf CAD Lock aus der App ohne KI laufen? | Ja. Der Knopf erzeugt die Ausgaben und sperrt. In der Historie steht dann „CAD Lock durch Nutzer, ohne Regelbestätigung der KI“. Über die KI geht CAD Lock nur mit Bestätigung jeder einzelnen Regel. |
 | E7 | Regeln „Zeichnungen“ | Sie bleiben änderbar wie in der Vorlage. Nichts ist fest eingetragen. Jede Zeile ist eine Regel für die KI und wird bei CAD Lock einzeln bestätigt, wie jede andere Regel. Unabhängig davon erzeugt CAD Lock immer STEP, Explosionszeichnung und 6 DXF. |
@@ -87,31 +99,47 @@ Alle Entscheidungen sind getroffen (Stand 01.12.2026). E1 und E4 stehen wie in v
 
 ### 4.1 Wer mit wem spricht
 
+Die Oberfläche und der Kern, nach der DarkBot-Architektur:
+
 ```
-KI (Claude Code, Claude Chat, Codex, Cursor, VS Code)
+Oberfläche (React) ◀─ Zustand per Push, eine WebSocket-Verbindung ─ Gateway (Rust) ◀─ Unix-Socket ─ Reporter im Hintergrunddienst
+      │                                                                 │                             liest Ablage und Zustand,
+      ├─ Befehl: ein POST mit Protobuf, Antwort ist eine Quittung ─────▶├─ fester Aufruf: darkcad …   sendet nur bei Änderung
+      └─ Abfrage: nur bei Bedienung oder neuer Version ────────────────▶└─ darkcad … --query
+                                                                                  │
+                                                                                  ▼
+                                                                Kern ──▶ Ablage (Rules/, Projects/)
+```
+
+Die KIs und FreeCAD, unverändert:
+
+```
+KI von außen (Claude Code, Claude Chat, Codex, Cursor, VS Code)
    │  MCP
    ▼
 darkcad mcp ── Tür ──▶ freecad-mcp (fest eingebaute Version) ──▶ Bridge in FreeCAD
    │
    ▼
- Kern ──▶ Ablage (Rules/, Projects/)          ◀── darkcad app ◀── DarkCAD.app (Tauri)
-   │
-   └──▶ freecadcmd ohne Fenster ──▶ Outputs/  (nur bei CAD Lock und beim Anlegen des Modells)
+ Kern ──▶ freecadcmd ohne Fenster ──▶ Outputs/  (nur bei CAD Lock und beim Anlegen des Modells)
 ```
 
 Das KI-Fenster in DarkCAD:
 
 ```
-Knopf „✦ AI“ ──▶ KI-Fenster ──▶ darkcad app ──▶ Claude Code (unverändert, dein Abo, ohne eigene Werkzeuge)
-                                                      │  MCP, einziger Server
-                                                      ▼
-                                                 darkcad mcp ── Tür ──▶ wie oben
+Knopf „✦ AI“ ──▶ KI-Fenster ──▶ Gateway ──▶ Hintergrunddienst ──▶ Claude Code (unverändert, dein Abo, ohne eigene Werkzeuge)
+                                                                       │  MCP, einziger Server
+                                                                       ▼
+                                                                  darkcad mcp ── Tür ──▶ wie oben
 ```
 
-- Jede KI startet ihr eigenes `darkcad mcp`. Die App startet `darkcad app`. Beide benutzen denselben Kern.
+- **Ein Besitzer je Zustand.** Nur der Kern schreibt in die Ablage und entscheidet. Gateway und Reporter lesen und entscheiden nichts.
+- **Oberfläche gleich Kommandozeile.** Jeder Knopf ist ein fester Aufruf von `darkcad`. Was die Oberfläche kann, geht auch im Terminal.
+- **Jede Änderung ist ein Befehl** mit Anfrage-ID, erwarteter Version und Quittung. Dieselbe Anfrage-ID noch einmal liefert dieselbe Quittung und keine zweite Ausführung.
+- **Kein Polling.** Der Reporter überwacht Ablage und Zustand und sendet nur bei Änderung. So erscheint auch die Arbeit der KI ohne Neuladen.
+- **Geheimnisse** wie das Passwort zum Entsperren gehen nur über die Standardeingabe an `darkcad`, nie als Argument und nie in den Browser zurück.
+- **Der Hintergrunddienst** ist ein Prozess von `darkcad` mit zwei getrennten Teilen: dem Reporter, der nur liest, und den Läufen des KI-Fensters. Die App startet und beendet ihn zusammen mit dem Gateway.
+- Jede KI startet ihr eigenes `darkcad mcp`. Die KI braucht die App nicht. Die Tür arbeitet auch, wenn die App zu ist.
 - Claude im KI-Fenster geht durch dieselbe Tür wie jede KI von außen. Es gibt keinen zweiten Weg zu FreeCAD.
-- Die KI braucht die App nicht. Die Tür arbeitet auch, wenn die App zu ist.
-- Die App spricht nie direkt mit FreeCAD und nie direkt mit der Ablage. Sie fragt immer den Kern.
 
 ### 4.2 Schichten
 
@@ -127,7 +155,7 @@ Eine Schicht darf nur die Schichten über ihr in dieser Tabelle kennen. Ein Test
 | `connectors/freecad` | FreeCAD starten und prüfen, Werkzeuge durchreichen, Erlaubnisliste, Modell anlegen, Ausgaben erzeugen | ja |
 | `agents/claude_code` | Claude Code für das KI-Fenster starten und sperren, Anmeldezustand lesen, laufende Ausgabe lesen | nein |
 | `services` | Die Aufgaben: Projekt anlegen, öffnen, speichern, Regeln ändern, CAD Lock, Entsperren, KI eintragen, Sitzungen und Anhänge des KI-Fensters | nein |
-| `mcp`, `appapi`, `cli` | Dünne Zugänge für KI, App und Kommandozeile. Sie rufen nur `services` auf. | nein |
+| `mcp`, `cli`, `reporter` | Dünne Zugänge. `mcp` ist die Tür für KIs. `cli` ist der einzige Eingang für Befehle, für die Oberfläche wie für das Terminal. `reporter` baut die Projektionen für die Oberfläche und beantwortet Abfragen. Alle rufen nur `services` auf. | nein |
 
 Ein späterer Anschluss (KiCad, Qucs, Altium) ist ein weiterer Ordner unter `connectors/`. Der Rest bleibt unverändert. Mehr Vorbereitung dafür gibt es jetzt nicht.
 
@@ -151,21 +179,26 @@ DarkCAD/
 ├── design/                      Quelle der Vorlage, Stylesheet, Beispiele, Klicktests (eingefroren)
 ├── referenz/freecad-ki/         Quellen der heutigen FreeCAD KI, nur zum Nachlesen
 ├── referenz/darkma-ai-terminal/ Auswahl aus deinem AI-Terminal, Vorlage für das KI-Fenster
+├── referenz/darkbot-architektur/ Auswahl aus dem Architektur-Kit, Vorlage für Gateway und Oberfläche
 ├── core/                        Python-Paket „darkcad“
 │   ├── pyproject.toml, uv.lock
-│   ├── src/darkcad/             domain, store, state, gate, connectors, services, mcp, appapi, cli
+│   ├── src/darkcad/             domain, store, state, gate, connectors, agents, services, mcp, cli, reporter
 │   └── tests/                   unit, vertrag, tuer, freecad
-├── app/
-│   ├── src/                     Oberfläche: die Vorlage, in Module geteilt. api.js ist der einzige Weg zum Kern.
-│   ├── ai/                      Oberfläche des KI-Fensters, aus der Vorlage übernommen (React)
-│   ├── src-tauri/               Rust: Fenster, Start des Kerns, Dateidialoge. Keine Fachlogik.
+├── protocol/                    Protobuf-Vertrag: Transport aus dem Kit und das Paket darkcad/v1
+├── gateway/                     Rust, aus dem Kit, ohne DarkBot-Teile, mit den Aktionen von DarkCAD
+├── frontend/                    React-Oberfläche nach dem Kit
+│   ├── src/core/realtime/       Echtzeitschicht aus dem Kit
+│   ├── src/shared/ui/           Stylesheet und Bausteine aus dem Kit
+│   ├── src/features/darkcad/    Adapter, Store und die Seiten Projekte, Regeln, Settings
+│   ├── src/features/ai/         KI-Fenster aus dem Darkma-AI-Terminal
 │   └── tests/                   Klicktests und Bildvergleich mit der Vorlage
+├── app/                         Tauri: Fenster, Start von Gateway und Hintergrunddienst. Keine Fachlogik.
 ├── packaging/                   Bau von darkcad als Programm, DMG, Signatur
-├── docs/                        architektur.md, app-api.md, tuer.md, entscheidungen/
+├── docs/                        architektur.md, tuer.md, entscheidungen/
 └── .github/workflows/           ci.yml, release.yml
 ```
 
-Fachlogik steht nur in `core/`. In Rust und JavaScript steht keine. Einzige Ausnahme: Die Oberfläche zeigt beim Tippen sofort den Ordnernamen, wie in der Vorlage. Der Kern prüft denselben Namen noch einmal. Eine gemeinsame Tabelle mit Prüffällen stellt sicher, dass beide gleich rechnen.
+Fachlogik steht nur in `core/`. Im Gateway und in der Oberfläche steht keine. Die Oberfläche zeigt nur an, was der Kern liefert. Einzige Ausnahme: Die Oberfläche zeigt beim Tippen sofort den Ordnernamen, wie in der Vorlage. Der Kern prüft denselben Namen noch einmal. Eine gemeinsame Tabelle mit Prüffällen stellt sicher, dass beide gleich rechnen.
 
 ### 4.4 Ablage und App-Daten
 
@@ -192,6 +225,7 @@ App-Daten liegen außerhalb der Ablage in `~/Library/Application Support/DarkCAD
 
 - **Sitzung:** Jedes `darkcad mcp` schreibt eine kleine Datei: welche KI (`clientInfo`), seit wann, letzter Aufruf, offenes Projekt. Die App liest diese Dateien für „Verbunden“. Endet der Prozess, gilt die Sitzung als beendet.
 - **Aktives Projekt:** In FreeCAD ist immer höchstens ein Projekt aktiv. Öffnet eine zweite KI ein anderes Projekt, lehnt DarkCAD ab und sagt, wer gerade woran arbeitet. Du hast in der App immer Vorrang: „In FreeCAD öffnen“ übernimmt. Die KI erfährt es beim nächsten Aufruf.
+- **Versionen:** Jede Regeldatei und jedes Projekt hat eine Version, berechnet aus dem Inhalt. Ein Befehl nennt die Version, die er gesehen hat. Hat sich inzwischen etwas geändert, auch von Hand oder durch eine KI, lehnt der Kern ab, und die Oberfläche zeigt den neuen Stand.
 - **Nummern und Schreiben:** Neue Projektnummern vergibt DarkCAD unter einer Dateisperre. So bekommen zwei gleichzeitige Anlagen nie dieselbe Nummer.
 
 ### 4.6 Was DarkCAD von der FreeCAD KI übernimmt
@@ -280,8 +314,8 @@ Vorlage ist dein Darkma-AI-Terminal aus DarkBot (Stand `main` `1d7602ef`, 01.12.
 | Teil | In der Vorlage | In DarkCAD |
 |---|---|---|
 | Knopf „✦ AI“ | `DarkmaButton` und eine CSS-Regel | oben rechts in der Leiste, neben „MCP verbinden“. Er benutzt dasselbe Stylesheet wie DarkCAD. |
-| Fenster | `AiTab`, `AiPanels`, `model`, `sniperAi.css` | ein eigenes Fenster der App mit dem Reiter AI. Die Oberfläche bleibt React wie in der Vorlage, damit sie fast unverändert übernommen werden kann. Der Rest der App bleibt wie die DarkCAD-Vorlage. |
-| Datenschicht | Echtzeitschicht, Protobuf und Gateway von DarkBot | ein kleiner Adapter zum Kern. Die Oberfläche liest Zustand und sendet Befehle wie bisher. |
+| Fenster | `AiTab`, `AiPanels`, `model`, `sniperAi.css` | ein eigenes Fenster der App mit dem Reiter AI, fast unverändert übernommen. Es benutzt dieselbe Echtzeitschicht wie in DarkBot. |
+| Datenschicht | Echtzeitschicht, Protobuf und Gateway von DarkBot | dieselbe Schicht aus dem Kit. Neu sind nur die Themen und Befehle von DarkCAD. |
 | Ansteuerung von Claude Code | `harness.rs` in Dienst und Engine | im Kern neu geschrieben, mit denselben Entscheidungen und denselben Tests |
 | Anhänge | `attachments.rs` | im Kern neu geschrieben, mit den Änderungen unten |
 | Sitzungen und Verlauf | eigene Ablage von DarkBot | Dateien in `Historie/` des Projekts |
@@ -330,7 +364,14 @@ Vorlage ist dein Darkma-AI-Terminal aus DarkBot (Stand `main` `1d7602ef`, 01.12.
 
 ## 6. Design
 
-Die Oberfläche der App ist der Quelltext der Vorlage, in Module geteilt. Stylesheet, Aufbau, Texte und Abläufe bleiben. Ein Bildvergleich im CI stellt jede Seite der App neben die eingefrorene Vorlage. Beide werden im selben Lauf mit demselben Browser und denselben Beispieldaten gezeichnet, damit Schrift und Browser keinen Unterschied machen. Der Vergleich hat eine Toleranz für kleine Abweichungen. Bei einem Fehler zeigt er das Bild der Unterschiede.
+Die Oberfläche wird in React mit den Graphite-Bausteinen aus dem Kit gebaut, genau nach der eingefrorenen Vorlage `DarkCAD.html`: dieselben Abschnitte, dieselbe Reihenfolge, dieselben Bedienelemente, nichts dazu. Die Vorlage benutzt schon dasselbe Stylesheet. Zwei Prüfungen sichern das:
+
+- **Freeze:** Die Prüfsumme der Vorlage steht fest und wird bei jedem Stand geprüft, wie in DarkBot. Eine Änderung der Vorlage ist eine neue Datei mit neuer Freigabe von dir.
+- **Bildvergleich:** Der CI stellt jede Seite der App neben die Vorlage. Beide werden im selben Lauf mit demselben Browser und denselben Beispieldaten gezeichnet, damit Schrift und Browser keinen Unterschied machen. Der Vergleich hat eine Toleranz für kleine Abweichungen. Bei einem Fehler zeigt er das Bild der Unterschiede.
+
+Farben stehen nur als Variablen aus `tokens.css` im Code, nie als feste Werte. Ein Skript aus dem Kit prüft das.
+
+Die Seiten von DarkCAD bleiben deutsch wie ihre Vorlage. Das KI-Fenster ist englisch wie seine Vorlage in DarkBot.
 
 Erlaubte Abweichungen vom Klickdummy:
 
@@ -356,8 +397,9 @@ Die Zeile „Makros freigegeben“ aus v1 entfällt, weil DarkCAD keine Makros m
 | Sprache | Bezeichner im Quelltext englisch. Texte für dich und für die KI deutsch. Doku deutsch. |
 | Python | Version 3.12, Abhängigkeiten fest über `uv.lock`. `ruff` für Stil, `mypy` streng für Typen, `pytest` für Tests. |
 | Rust | `cargo fmt`, `clippy` ohne Warnungen, Tests. |
+| Oberfläche | TypeScript streng. ESLint mit den Grenzen aus dem Kit: Erzeugte Typen stehen nur in der Echtzeitschicht und im Adapter. Tests mit `vitest` und `playwright`. |
 | Abdeckung | `domain` und `gate` mindestens 90 %, weil dort die Regeln der Tür stehen. |
-| Verträge | Die Schnittstelle zwischen App und Kern steht in `docs/app-api.md` mit Schema. Beide Seiten werden dagegen getestet. |
+| Vertrag | Protobuf ist der einzige Vertrag zwischen Kern und Oberfläche. Rust, TypeScript und Python werden aus denselben Dateien erzeugt. `buf` prüft Stil und Brüche. Feste Beispiel-Bytes je Nachricht müssen alle drei Sprachen gleich lesen. |
 | Versionen | Eine Versionsnummer für Kern und App. Der Server der Bridge ist fest eingebaut (0.8.0). DarkCAD prüft beim Verbinden, ob FreeCAD und die Bridge in FreeCAD dazu passen. |
 | Entscheidungen | Jede Entscheidung E1 bis E10 liegt als kurze Datei in `docs/entscheidungen/`. |
 | Lizenzen | Die Lizenzhinweise der mitgelieferten Teile liegen der App bei (Server der Bridge, three.js, OpenCascade). Wird in Phase 5 geprüft. Mit dem KI-Fenster kommt React dazu. |
@@ -367,7 +409,7 @@ Die Zeile „Makros freigegeben“ aus v1 entfällt, weil DarkCAD keine Makros m
 
 | Lauf | Rechner | Inhalt |
 |---|---|---|
-| Prüfen | Linux | Stil, Typen, Schichtenregel, Tests von Kern und Tür |
+| Prüfen | Linux | Stil, Typen, Schichtenregel, Tests von Kern und Tür. Dazu Vertrag prüfen, Gateway bauen und testen, Oberfläche prüfen und testen. |
 | Mac | macOS mit Apple Silicon | dieselben Tests, dazu ab Phase 2 der Bau von `darkcad` als Programm, ab Phase 4 Tests mit echtem FreeCAD, ab Phase 5 Bau der App und Starttest, ab Phase 6 Tests des KI-Fensters mit nachgestelltem Claude Code |
 | Release | macOS mit Apple Silicon | bei einem Versions-Tag: `DarkCAD.app` und DMG als Download |
 
@@ -380,10 +422,11 @@ Die Verpackung läuft ab Phase 2 im CI mit, nicht erst in Phase 7. So zeigen sic
 ## 8. Phasen
 
 ### Phase 0 – Grundlage
-- Repo in der Struktur aus 4.3, mit CI-Gerüst (Prüfen und Mac laufen, noch ohne Inhalt).
+- Repo in der Struktur aus 4.3, mit CI-Gerüst.
+- Gerüst nach dem Kit: Transportvertrag, Gateway ohne DarkBot-Teile, Frontend-Rahmen mit einem Beispielthema. Es übersetzt und läuft im CI.
 - Entscheidungen E1 bis E10 (erledigt am 01.12.2026).
 - Die Quellen der FreeCAD KI liegen in `referenz/freecad-ki/` (erledigt am 01.12.2026).
-- **Test [CI]:** Beide Läufe sind grün.
+- **Test [CI]:** Beide Läufe sind grün. Das Gateway startet, die Oberfläche verbindet sich und zeigt das Beispielthema per Push.
 - **Abnahme:** Du hast den Plan v2 bestätigt.
 
 ### Phase 1 – Kern
@@ -393,11 +436,13 @@ Die Ablage, ohne FreeCAD und ohne KI.
 - Regeln lesen und schreiben, global und je Projekt.
 - Historie schreiben und lesen.
 - Sperren und Entsperren mit Schreibschutz und Passwort-Hash.
+- Jeder Befehl der Kommandozeile hat Anfrage-ID, erwartete Version und Quittung.
 - **Test [CI]:**
   - Die Namensregeln liefern für die Prüftabelle dasselbe wie die Funktionen der Vorlage.
   - Zwei gleichzeitige Anlagen bekommen verschiedene Nummern.
   - Sperren, Abbruch mitten im Sperren, erneutes Sperren, Entsperren mit falschem und richtigem Passwort.
   - Die Historie kommt nach Schreiben und Lesen unverändert zurück.
+  - Ein Befehl mit veralteter Version wird abgelehnt. Dieselbe Anfrage-ID noch einmal liefert dieselbe Quittung und führt nichts doppelt aus.
   - Die Schichtenregel hält.
 
 ### Phase 2 – Die Tür
@@ -457,21 +502,29 @@ Verbindung, Öffnen, Speichern, kein Klick in FreeCAD, KI-Liste.
 - **Test [Mac]:** CAD Lock an einem echten Projekt von dir. Du prüfst die Explosionszeichnung.
 
 ### Phase 5 – App
-- Tauri-App mit den Seiten der Vorlage: Projekte, Regeln, Settings.
-- Die Oberfläche spricht nur über `api.js` mit dem Kern.
+Die Oberfläche auf dem Gerüst aus Phase 0.
+- Vertrag `darkcad/v1`: Themen für Projekte, Regeln, Verbindung und KI-Liste, dazu Abfragen und Befehle.
+- Reporter im Hintergrunddienst: baut die Projektionen aus Ablage und Zustand und sendet nur bei Änderung.
+- Gateway: die Aktionen von DarkCAD in der Erlaubnisliste, jede als fester Aufruf von `darkcad`. Eine Lese-Route für Dateien des Projekts, für die Vorschau.
+- Oberfläche `features/darkcad`: Adapter, Store und die Seiten Projekte, Regeln, Settings nach der Vorlage.
 - „Neues Projekt“, „+ Datei“, Regeln ändern, „In FreeCAD öffnen“, CAD Lock, Entsperren, „MCP verbinden“, KI-Liste.
 - Vorschau wie in der Vorlage: STEP und FCStd in 3D, PDF, DXF in 2D, ohne Internet.
-- Die App zeigt Änderungen der KI ohne Neuladen: Historie, Geändert, Sperre, Verbunden.
+- Tauri-Fenster: startet Gateway und Hintergrunddienst und zeigt die Oberfläche.
 - **Test [CI]:**
-  - Die Klicktests der Vorlage, angepasst an die echte Ablage, gegen die Oberfläche mit echtem Kern, in WebKit.
-  - Bildvergleich jeder Seite mit der Vorlage, mit Toleranz.
-  - Die gebaute App startet auf dem Mac-Runner, startet den Kern, liest eine Ablage und meldet Erfolg.
-- **Test [Mac]:** PDF-Vorschau und 3D-Vorschau im echten App-Fenster.
+  - Die Klicktests der Vorlage, angepasst an die echte Ablage, im Browser gegen echtes Gateway und echten Kern.
+  - Freeze der Vorlage und Bildvergleich jeder Seite mit der Vorlage, mit Toleranz.
+  - Kein Polling: Ohne Bedienung und ohne Änderung sendet die Oberfläche keine Anfrage.
+  - Eine Änderung durch die KI oder von Hand erscheint ohne Neuladen: Historie, Geändert, Sperre, Verbunden.
+  - Ein Befehl mit veralteter Version wird abgelehnt, und die Oberfläche zeigt den neuen Stand.
+  - Geht die Antwort auf einen Befehl verloren, fragt die Oberfläche genau einmal nach.
+  - Das Passwort zum Entsperren steht in keinem Argument, keinem Protokoll und keiner Antwort.
+  - Die gebaute App startet auf dem Mac-Runner, startet Gateway und Dienst, liest eine Ablage und meldet Erfolg.
+- **Test [Mac]:** PDF-Vorschau und 3D-Vorschau im echten App-Fenster. Wie schnell Befehle und Abfragen antworten.
 
 ### Phase 6 – KI-Fenster
 Der Knopf „✦ AI“ und das Fenster nach 5.5.
 - Knopf oben rechts in der Leiste, er öffnet das KI-Fenster.
-- Oberfläche aus der Vorlage übernommen, mit Adapter zum Kern.
+- Oberfläche aus der Vorlage übernommen, auf derselben Echtzeitschicht.
 - Im Kern: Claude Code starten und sperren, Anmeldezustand, Sitzungen, Verlauf in `Historie/`, Anhänge bis 20 MB.
 - Befehle zum An- und Abmelden. Sie starten nur die Anmeldung von Claude Code.
 - **Test [CI]** mit einem nachgestellten Claude Code:
@@ -502,6 +555,7 @@ Der Knopf „✦ AI“ und das Fenster nach 5.5.
 - `DarkCAD.exe`, `darkcad` als Windows-Programm, Pfade und Konfigurationsorte der KIs unter Windows.
 - Der Schreibschutz braucht unter Windows eine eigene Umsetzung über Zugriffsrechte, weil das Schreibschutz-Merkmal bei Ordnern dort nicht reicht.
 - Das KI-Fenster mit Claude Code für Windows.
+- Die Verbindung zwischen Gateway und Hintergrunddienst ohne Unix-Socket und ohne launchd.
 - **Test:** derselbe Ablauf wie in Phase 7 auf einem Windows-Rechner.
 
 ### Danach
@@ -542,6 +596,9 @@ Der Knopf „✦ AI“ und das Fenster nach 5.5.
 | PDF- oder 3D-Vorschau läuft im App-Fenster anders als im Browser. | Früher Test in Phase 5 auf dem Mac. Ausweichweg für PDF: eigene Anzeige in der App. |
 | Verpackung und Signatur für Apple Silicon machen Ärger. | Bau ab Phase 2 im CI. |
 | FreeCAD mit Fenster läuft im CI nicht stabil. | Diese Tests zählen auf deinem Mac. |
+| Das Kit übersetzt nicht ohne Anpassung. | Gerüst ohne DarkBot-Teile in Phase 0, im CI gebaut und getestet. |
+| Mehr Teile als zuvor: Gateway, Vertrag, Reporter. | bewährter Code aus DarkBot. Jeder Teil wird ab Phase 0 im CI gebaut. |
+| Jeder Befehl und jede Abfrage startet `darkcad` neu. Das kostet Zeit. | In Phase 5 gemessen. Ausweichweg: Der laufende Hintergrunddienst beantwortet Abfragen. |
 | Eine neue Version von Claude Code ändert Schalter oder Ausgabe. | Feste Version. Ein Update ist ein eigener Schritt mit Tests. |
 | Anthropic ändert die Regeln zur Abo-Anmeldung. | Der Weg mit API-Key liegt als Vorlage in deinem Export bereit. |
 | Workflow-Dateien lassen sich aus dieser Session nicht pushen. | Dann legst du die eine Datei einmal selbst bei GitHub an. |
@@ -563,7 +620,8 @@ Der Knopf „✦ AI“ und das Fenster nach 5.5.
 | Explosionszeichnung „wie bei den Beispielen“ | feste Regel (E5), PDF ohne Browser | T10 |
 | CAD Lock: KI und App machen dasselbe | gleiche Funktion. Über die App ohne Regelbestätigung, mit Vermerk. | E6 |
 | `Abschirmkaefig.md` | `Abschirmkäfig.md` | E8 |
-| Klicktest gegen die App | Klicktest gegen Oberfläche mit echtem Kern, dazu Starttest der App | T13 |
+| App: Tauri mit der HTML-Vorlage | Oberfläche und Gateway nach der DarkBot-Architektur, Tauri als Fenster | deine Vorgabe. Gleiche Bauweise wie DarkBot, das KI-Fenster passt direkt. |
+| Klicktest gegen die App | Klicktest im Browser gegen echtes Gateway und echten Kern, dazu Starttest der App | T13, T24 |
 | Python bei Windows über `uv` | ein Programm `darkcad`, das die App mitbringt, auf Mac und Windows | kein Python auf dem Rechner nötig |
 | E3: Terminal jetzt nicht, Entscheidung nach Phase 6 | KI-Fenster als eigene Phase 6, nach deinem Darkma-AI-Terminal | dein Wunsch: in DarkCAD schreiben, alles in einem Programm |
 | Phasen 1 bis 6 | Kern, Tür, FreeCAD echt, CAD Lock, App, KI-Fenster, Mac fertig | Jede Phase ist für sich testbar. CAD Lock kommt vor der App, weil es das größte technische Risiko ist. |
@@ -577,8 +635,11 @@ Der Knopf „✦ AI“ und das Fenster nach 5.5.
 
 ## 12. Stand
 
-Alle Entscheidungen E1 bis E10 sind getroffen. E2 hast du am 01.12.2026 selbst bestätigt. E3 hast du am selben Tag neu entschieden: KI-Fenster nach deinem Darkma-AI-Terminal.
+Alle Entscheidungen E1 bis E10 sind getroffen. Am 01.12.2026 hast du E2 selbst bestätigt, E3 neu entschieden (KI-Fenster nach deinem Darkma-AI-Terminal) und E4 neu vorgegeben (Aufbau nach der DarkBot-Architektur).
 
-Offen ist eine Angabe: der genaue Ort von `11_DarkCAD/` auf deinem Mac, zum Beispiel `Schreibtisch/11_DarkCAD`. Er wird in Phase 1 fest ins Programm eingetragen.
+Offen sind zwei Dinge:
 
-Vor dem Bau fehlt nur dein Ja zu diesem Plan. Danach beginnt Phase 0 mit dem Gerüst im Repo und den beiden Läufen bei GitHub, dann Phase 1.
+1. Der genaue Ort von `11_DarkCAD/` auf deinem Mac, zum Beispiel `Schreibtisch/11_DarkCAD`. Er wird in Phase 1 fest ins Programm eingetragen.
+2. Das Gerüst für Phase 0. Es kann aus dem Kit hier im Repo entstehen oder als fertiges Grundgerüst aus dem DarkBot-Projekt kommen.
+
+Vor dem Bau fehlt nur dein Ja zu diesem Plan. Danach beginnt Phase 0, dann Phase 1.
