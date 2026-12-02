@@ -1,0 +1,33 @@
+# Baut die Mac-App, sobald eine Version markiert wird (ein Tag wie v0.1.0), und hängt die DMG
+# mit ihrer Prüfsumme an die Version bei GitHub. Läuft nie bei einem gewöhnlichen Stand.
+name: Version
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    name: Mac-App (Apple Silicon)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Tauri-Werkzeug
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: App bauen
+        run: packaging/app-bauen.sh
+      - name: DMG und Prüfsumme
+        run: |
+          cp app/target/release/bundle/dmg/*.dmg DarkCAD.dmg
+          shasum -a 256 DarkCAD.dmg > DarkCAD.dmg.sha256
+      - name: An die Version hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" DarkCAD.dmg DarkCAD.dmg.sha256 --title "DarkCAD $GITHUB_REF_NAME" --generate-notes

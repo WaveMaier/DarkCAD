@@ -11,9 +11,37 @@ Die Schnittstelle zwischen KI (Claude und andere) und FreeCAD: Die KI arbeitet n
 
 ## Stand
 
-Phase 2 des Plans. Das Gerüst steht: Kern, Gateway, Oberfläche und App-Fenster laufen zusammen und zeigen den Zustand des Kerns per Push. Der Kern kann Projekte, Revisionen, Regeln, Historie, Prüfbericht, CAD Lock und Entsperren, als Kommandozeile `darkcad`. Die Tür für die KI (`darkcad mcp`) prüft jeden Werkzeugaufruf und reicht ihn an FreeCAD weiter. Echtes FreeCAD, die Ausgaben und die Seiten der Oberfläche folgen in den Phasen 3 bis 7.
+Die Phasen 0 bis 6 des Plans sind gebaut: Kern, Tür für die KIs, Anbindung an FreeCAD, CAD Lock mit den Ausgaben, die App mit den Seiten Projekte, Regeln und Settings, die Vorschau und das KI-Fenster. Für Phase 7 liegen der Bau der Mac-App und der Installationsbefehl bereit. Was noch aussteht, ist der Test auf dem Mac mit echtem FreeCAD, echtem Claude Code und echten KIs.
 
 Getestet wird vollständig auf dem Mac: `checks/alles-testen.sh`. Bei GitHub läuft nur ein kleiner Teil.
+
+## Auf dem Mac bauen und installieren
+
+Die App mit allem bauen, was sie braucht. Ergebnis ist eine DMG unter `app/target/release/bundle/dmg/`:
+
+```bash
+packaging/app-bauen.sh
+```
+
+Die gebaute App nach `/Applications` legen und den Ort der Ablage eintragen:
+
+```bash
+packaging/installieren.sh --von app/target/release/bundle/dmg/*.dmg
+```
+
+Sobald eine Version bei GitHub liegt, genügt ein Befehl. Er lädt die DMG, prüft ihre Prüfsumme und installiert sie:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/WaveMaier/DarkCAD/main/packaging/installieren.sh | bash
+```
+
+Danach in DarkCAD unter Settings bei jeder KI „Eintragen“ klicken. Die alte App „FreeCAD KI“ entfernt dieser Befehl. Er zeigt zuerst, was er entfernen würde, und fragt nach:
+
+```bash
+packaging/freecad-ki-abloesen.sh
+```
+
+Für das KI-Fenster wird einmalig die feste Version von Claude Code eingetragen: [docs/ki-fenster.md](docs/ki-fenster.md).
 
 | Ordner | Inhalt |
 |---|---|
@@ -23,6 +51,8 @@ Getestet wird vollständig auf dem Mac: `checks/alles-testen.sh`. Bei GitHub lä
 | `frontend/` | die Oberfläche in React |
 | `app/` | das Fenster (Tauri) |
 | `checks/` | maschinelle Prüfung der Bauregeln |
+| `packaging/` | Bau des Kerns als eigenständiges Programm, Bau der App, Installation |
+| `docs/` | Aufbau, Begriffe, Entscheidungen, [die App](docs/app.md), [CAD Lock](docs/cad-lock.md), [das KI-Fenster](docs/ki-fenster.md) |
 | `design/`, `DarkCAD.html` | die eingefrorene Design-Vorlage |
 | `referenz/` | Vorlagen zum Nachlesen. Der Bau liest nichts daraus. |
 
