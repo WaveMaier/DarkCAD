@@ -17,6 +17,7 @@ dev = [
     "import-linter>=2.1",
     "mypy>=1.13",
     "pytest>=8.3",
+    "pytest-cov>=6",
     "ruff>=0.8",
     "types-protobuf>=5.29",
     "vulture>=2.14",
@@ -47,6 +48,8 @@ max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["PLR0913", "ARG001"]
+# „Rejection“ ist der Begriff des Plans (Ablehnung), kein Programmfehler.
+"src/darkcad/domain/rejection.py" = ["N818"]
 
 # B10: kein unbenutzter Code. Vulture meldet auch Funktionen und Klassen, die niemand benutzt.
 [tool.vulture]
@@ -55,6 +58,15 @@ exclude = ["*/_gen/*"]
 min_confidence = 60
 # Aufgerufen von der Dateiüberwachung (watchdog), nicht von eigenem Code.
 ignore_names = ["on_any_event"]
+
+# Abdeckung: mindestens 90 % dort, wo die Regeln stehen (Plan, Abschnitt 7).
+[tool.coverage.run]
+source = ["darkcad.domain"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
 
 [tool.mypy]
 python_version = "3.12"
@@ -81,6 +93,13 @@ layers = [
     "darkcad.store",
     "darkcad.domain",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Zugänge rufen nur die Aufgaben auf"
+type = "forbidden"
+source_modules = ["darkcad.cli", "darkcad.reporter"]
+forbidden_modules = ["darkcad.state", "darkcad.store"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Erzeugte Protobuf-Typen nur in den Zugängen"

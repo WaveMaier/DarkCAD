@@ -1,0 +1,5 @@
+# B15: eine festgelegte Version von Rust, für Gateway und App, lokal und im CI. Ein neues Rust
+# ist ein eigener Schritt: Version anheben, alle Läufe grün.
+[toolchain]
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]

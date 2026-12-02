@@ -12,6 +12,8 @@ concurrency:
 permissions:
   contents: read
 
+# Fremde Bausteine sind auf einen festen Stand gelegt (B15). Der Kommentar nennt die Version.
+
 jobs:
   kern:
     name: Kern (${{ matrix.os }})
@@ -24,11 +26,11 @@ jobs:
       run:
         working-directory: core
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Ohne die Vorlagen bauen
         shell: bash
         run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
       - name: Abhängigkeiten nach uv.lock
@@ -45,8 +47,8 @@ jobs:
         run: uv run lint-imports
       - name: Kein unbenutzter Code
         run: uv run vulture
-      - name: Tests des Kerns
-        run: uv run pytest
+      - name: Tests des Kerns, mit Abdeckung der Fachlogik
+        run: uv run pytest --cov
       - name: Selbsttest der Bauregeln
         run: uv run pytest ../checks/tests
       - name: Bauregeln
@@ -63,11 +65,11 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Ohne die Vorlagen bauen
         shell: bash
         run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -101,14 +103,13 @@ jobs:
       run:
         working-directory: gateway
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Ohne die Vorlagen bauen
         shell: bash
         run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust in der festgelegten Version (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: gateway
       - name: Stil
@@ -126,20 +127,19 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Ohne die Vorlagen bauen
         shell: bash
         run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust in der festgelegten Version (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: app
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -176,20 +176,19 @@ jobs:
     name: Gegenprobe
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Ohne die Vorlagen bauen
         shell: bash
         run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust in der festgelegten Version (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: gateway
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -207,11 +206,11 @@ jobs:
     name: Vertrag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Ohne die Vorlagen bauen
         shell: bash
         run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -222,6 +221,8 @@ jobs:
       - name: Stil des Vertrags
         working-directory: frontend
         run: npm run lint:proto
+      - name: Tabelle der Projektnamen stimmt mit der Vorlage
+        run: node protocol/scripts/namen-tabelle.mjs --check
       - name: Schema-ID ist aktuell
         run: |
           bash protocol/scripts/schema-id.sh
@@ -235,18 +236,19 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Ohne die Vorlagen bauen
         shell: bash
         run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust in der festgelegten Version (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: gateway
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm

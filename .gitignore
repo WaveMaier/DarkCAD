@@ -15,3 +15,6 @@ playwright-report/
 
 # Von tauri-build erzeugt, je System verschieden.
 app/gen/
+
+# Messung der Testabdeckung.
+.coverage

@@ -13,20 +13,16 @@ from darkcad.domain.status import StorageState
 
 def storage_state(root: Path | None) -> StorageState:
     """Tell whether the storage folder is there and readable."""
-    if root is None or not root.exists():
+    if root is None:
         return StorageState.MISSING
     try:
         with os.scandir(root):
             return StorageState.OK
+    except FileNotFoundError:
+        return StorageState.MISSING
     except OSError:
+        # There, but not to be read: no rights on it or on a folder above it, or no folder.
         return StorageState.UNREADABLE
-
-
-def _nearest_existing(path: Path) -> Path:
-    for candidate in (path, *path.parents):
-        if candidate.is_dir():
-            return candidate
-    return Path(path.anchor)
 
 
 class _Notify(FileSystemEventHandler):
@@ -51,17 +47,18 @@ class StorageWatch:
         self._root = root
         self._on_event = on_event
         self._observer = Observer()
-        self._watched: Path | None = None
         self._signal = threading.Event()
         self._stopping = False
         self._worker = threading.Thread(target=self._work, daemon=True)
 
     def start(self) -> None:
+        """Starts watching. From here on every change calls back."""
         self._observer.start()
         self._retarget()
         self._worker.start()
 
     def stop(self) -> None:
+        """Stops watching and returns when no callback runs any more."""
         self._stopping = True
         self._signal.set()
         self._worker.join()
@@ -69,12 +66,23 @@ class StorageWatch:
         self._observer.join()
 
     def _retarget(self) -> None:
-        target = _nearest_existing(self._root.parent)
-        if target == self._watched:
-            return
+        # The watch is set anew every time, also on the same folder: a folder that was removed
+        # and created again has the same path, but the old watch on it has ended.
         self._observer.unschedule_all()
-        self._observer.schedule(_Notify(self._signal), str(target), recursive=False)
-        self._watched = target
+        above = self._root.parent
+        for folder in (above, *above.parents):
+            # os.path.isdir, unlike Path.is_dir, says no instead of raising where rights are
+            # missing.
+            if not os.path.isdir(folder):  # noqa: PTH112
+                continue
+            try:
+                self._observer.schedule(_Notify(self._signal), str(folder), recursive=False)
+            except OSError:
+                # Removed this very moment, or not to be read. The folder above reports when
+                # it comes back.
+                continue
+            return
+        raise OSError(f"no folder above {self._root} can be watched")
 
     def _work(self) -> None:
         while True:

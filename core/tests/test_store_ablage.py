@@ -33,5 +33,7 @@ def test_unreadable_without_read_access(tmp_path: Path) -> None:
     locked.chmod(0o000)
     try:
         assert storage_state(locked) is StorageState.UNREADABLE
+        # The same for a folder below one that may not be entered.
+        assert storage_state(locked / "11_DarkCAD") is StorageState.UNREADABLE
     finally:
         locked.chmod(0o700)

@@ -75,6 +75,14 @@ CASES = (
         names="Schichten des Kerns BROKEN",
     ),
     Case(
+        name="B1/B5 Kern: ein Zugang greift an den Aufgaben vorbei",
+        path="core/src/darkcad/reporter/gegenprobe.py",
+        text="from darkcad.state import appdata\n\n__all__ = ['appdata']\n",
+        where="core",
+        check=LINT_IMPORTS,
+        names="Zugänge rufen nur die Aufgaben auf BROKEN",
+    ),
+    Case(
         name="B2 Kern: erzeugte Protobuf-Typen außerhalb der Zugänge",
         path="core/src/darkcad/services/gegenprobe.py",
         text="from darkcad._gen import schema\n\n__all__ = ['schema']\n",
