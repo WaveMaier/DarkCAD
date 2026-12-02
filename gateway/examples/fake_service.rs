@@ -180,9 +180,9 @@ fn watch_stdin(control: Option<TcpStream>) {
             // A test that closed its end does not wait for the line.
             let _ = writeln!(control, "stdin-closed");
             // Windows drops unsent data when a process exits with an open socket: close the
-            // sending side and wait until the test has read the line and closed its end.
+            // sending side and give the line a moment to reach the test.
             let _ = control.shutdown(Shutdown::Write);
-            let _ = control.set_read_timeout(Some(Duration::from_secs(5)));
+            let _ = control.set_read_timeout(Some(Duration::from_millis(200)));
             while matches!(control.read(&mut sink), Ok(read) if read > 0) {}
         }
         std::process::exit(0);
