@@ -4,7 +4,8 @@
   uv run python scripts/gen_proto.py --check    fail when the committed code is not up to date
 
 protoc writes imports relative to the schema root. The generated modules live inside the package
-darkcad._gen, so those imports get that prefix.
+darkcad._gen, so those imports get that prefix. Every file is written with LF line ends, so the
+check compares equal bytes on every system.
 """
 
 import filecmp
@@ -30,14 +31,15 @@ def generate(out: Path) -> None:
         raise SystemExit("protoc failed")
     for module in sorted(out.rglob("*.py*")):
         text = module.read_text(encoding="utf-8")
-        module.write_text(IMPORT.sub(rf"\1 {PACKAGE}.\2.", text), encoding="utf-8")
+        module.write_text(IMPORT.sub(rf"\1 {PACKAGE}.\2.", text), encoding="utf-8", newline="\n")
     for folder in sorted(p for p in (out, *out.rglob("*")) if p.is_dir()):
-        (folder / "__init__.py").write_text("", encoding="utf-8")
+        (folder / "__init__.py").write_text("", encoding="utf-8", newline="\n")
     schema_id = (SCHEMAS.parent / "schema_id.txt").read_text(encoding="ascii").strip()
     (out / "schema.py").write_text(
         f'"""Schema id of the protobuf contract this code was generated from."""\n\n'
         f'SCHEMA_ID = "{schema_id}"\n',
         encoding="utf-8",
+        newline="\n",
     )
 
 

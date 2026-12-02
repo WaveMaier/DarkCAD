@@ -74,7 +74,8 @@ def main() -> None:
         .hex()
     )
 
-    GOLDEN.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    text = json.dumps(spec, indent=2, ensure_ascii=False) + "\n"
+    GOLDEN.write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

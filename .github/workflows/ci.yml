@@ -6,7 +6,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Ein laufender Lauf wird zu Ende geführt: Die Mac-Rechner von GitHub haben lange Wartezeiten.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -45,3 +46,37 @@ jobs:
         run: uv run pytest ../checks/tests
       - name: Bauregeln
         run: uv run python ../checks/bauregeln.py
+
+  oberflaeche:
+    name: Oberfläche (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Abhängigkeiten nach package-lock.json
+        run: npm ci
+      - name: Erzeugter Protobuf-Code ist aktuell
+        run: npm run gen:check
+      - name: Typen
+        run: npm run type-check
+      - name: Stil und Regeln
+        run: |
+          npm run lint
+          npm run lint:boundaries
+          npm run lint:generic
+          npm run lint:css
+      - name: Tests der Oberfläche
+        run: npm run test
+      - name: Bau
+        run: npm run build

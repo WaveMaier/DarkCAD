@@ -44,7 +44,7 @@ FOREIGN_EXEMPT = {
 FOREIGN_EXEMPT_ROOTS = ("referenz", "design", "checks/tests")
 
 TOPIC_PROTO = "protocol/schemas/darkbot/control/v1/topics.proto"
-TOPIC_GATEWAY = "gateway/src/topics.rs"
+TOPIC_GATEWAY = "gateway/src/darkcad.rs"
 TOPIC_FRONTEND = "frontend/src/core/realtime/topicTable.ts"
 
 
