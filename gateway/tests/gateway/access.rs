@@ -35,10 +35,7 @@ fn command(issued_at_unix_ns: i64) -> Vec<u8> {
 /// session, and nobody else.
 #[tokio::test]
 async fn a_session_needs_the_app_secret_or_a_valid_session_cookie() {
-    let (gateway, _control, _service) = start(&READY, |config| {
-        config.session_ttl_ms = 600;
-    })
-    .await;
+    let (gateway, _control, _service) = start(&READY, |_| {}).await;
     let addr = gateway.addr();
     let get = |headers: Vec<(&'static str, String)>| async move {
         let headers: Vec<(&str, &str)> = headers.iter().map(|(n, v)| (*n, v.as_str())).collect();
@@ -99,11 +96,27 @@ async fn a_session_needs_the_app_secret_or_a_valid_session_cookie() {
     assert_eq!(other_host.status, 403);
     assert!(other_host.header("set-cookie").is_none());
 
-    // An expired session is no session: its cookie alone is refused again.
-    tokio::time::sleep(std::time::Duration::from_millis(700)).await;
-    let expired = get(vec![pair]).await;
+    gateway.shutdown().await;
+}
+
+/// An expired session is no session: its cookie alone gets nothing, on any route.
+#[tokio::test]
+async fn an_expired_session_cookie_is_refused() {
+    let (gateway, _control, _service) = start(&READY, |config| {
+        config.session_ttl_ms = 200;
+    })
+    .await;
+    let addr = gateway.addr();
+    let Session { cookie, .. } = session(addr).await;
+    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+
+    let expired = http(addr, "GET", "/api/v1/session", &[("cookie", &cookie)], b"").await;
     assert_eq!(expired.status, 401);
     assert!(expired.header("set-cookie").is_none());
+    assert!(expired.header("x-csrf-token").is_none());
+    let headers = [("origin", origin(addr)), ("cookie", cookie)];
+    let headers: Vec<(&str, &str)> = headers.iter().map(|(n, v)| (*n, v.as_str())).collect();
+    assert_eq!(upgrade(addr, &headers).await.err(), Some(401));
 
     gateway.shutdown().await;
 }

@@ -229,7 +229,11 @@ struct Session {
 }
 
 async fn session(addr: SocketAddr) -> Session {
-    let reply = http(addr, "GET", "/api/v1/session", &[(APP_SECRET_HEADER, SECRET)], b"").await;
+    session_with(addr, SECRET).await
+}
+
+async fn session_with(addr: SocketAddr, secret: &str) -> Session {
+    let reply = http(addr, "GET", "/api/v1/session", &[(APP_SECRET_HEADER, secret)], b"").await;
     assert_eq!(reply.status, 204);
     let cookie = reply.header("set-cookie").unwrap();
     Session {
