@@ -17,6 +17,8 @@ Getestet wird vollständig auf dem Mac: `checks/alles-testen.sh`. Bei GitHub lä
 
 ## Auf dem Mac bauen und installieren
 
+Die ganze Reihenfolge vom Repo bis zum ersten echten Projekt, mit dem, was noch ungeprüft ist: [docs/uebergabe.md](docs/uebergabe.md).
+
 Die App mit allem bauen, was sie braucht. Ergebnis ist eine DMG unter `app/target/release/bundle/dmg/`:
 
 ```bash
