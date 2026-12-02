@@ -91,6 +91,16 @@ class McpPart(_message.Message):
     present: bool
     def __init__(self, name: _Optional[str] = ..., place: _Optional[str] = ..., present: _Optional[bool] = ...) -> None: ...
 
+class ConnectionStep(_message.Message):
+    __slots__ = ("name", "passed", "text")
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    PASSED_FIELD_NUMBER: _ClassVar[int]
+    TEXT_FIELD_NUMBER: _ClassVar[int]
+    name: str
+    passed: bool
+    text: str
+    def __init__(self, name: _Optional[str] = ..., passed: _Optional[bool] = ..., text: _Optional[str] = ...) -> None: ...
+
 class ConnectionState(_message.Message):
     __slots__ = ("freecad_connected", "last_check", "sessions", "active_project", "active_revision", "parts", "bridge_address")
     FREECAD_CONNECTED_FIELD_NUMBER: _ClassVar[int]
@@ -108,16 +118,6 @@ class ConnectionState(_message.Message):
     parts: _containers.RepeatedCompositeFieldContainer[McpPart]
     bridge_address: str
     def __init__(self, freecad_connected: _Optional[bool] = ..., last_check: _Optional[_Iterable[_Union[ConnectionStep, _Mapping]]] = ..., sessions: _Optional[_Iterable[_Union[AiSession, _Mapping]]] = ..., active_project: _Optional[int] = ..., active_revision: _Optional[int] = ..., parts: _Optional[_Iterable[_Union[McpPart, _Mapping]]] = ..., bridge_address: _Optional[str] = ...) -> None: ...
-
-class ConnectionStep(_message.Message):
-    __slots__ = ("name", "passed", "text")
-    NAME_FIELD_NUMBER: _ClassVar[int]
-    PASSED_FIELD_NUMBER: _ClassVar[int]
-    TEXT_FIELD_NUMBER: _ClassVar[int]
-    name: str
-    passed: bool
-    text: str
-    def __init__(self, name: _Optional[str] = ..., passed: _Optional[bool] = ..., text: _Optional[str] = ...) -> None: ...
 
 class AiClient(_message.Message):
     __slots__ = ("key", "label", "state", "connected_since_unix_s")

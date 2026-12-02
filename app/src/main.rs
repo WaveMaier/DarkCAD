@@ -8,6 +8,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::error::Error;
+use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Mutex;
 
@@ -23,6 +24,14 @@ const SIZE: (f64, f64) = (1440.0, 900.0);
 const MIN_SIZE: (f64, f64) = (1024.0, 700.0);
 /// What the app does not start with: its exit code.
 const START_FAILED: i32 = 1;
+/// Where the built app carries the core and the interface, inside its resources.
+const CORE_FOLDER: &str = "darkcad";
+const FRONTEND_FOLDER: &str = "frontend";
+const CORE_PROGRAM: &str = if cfg!(windows) {
+    "darkcad.exe"
+} else {
+    "darkcad"
+};
 
 /// The gateway of the running app. It is taken out and shut down when the app exits.
 struct Running(Mutex<Option<Gateway>>);
@@ -67,7 +76,10 @@ fn main() -> ExitCode {
 fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     // The configuration carries the secret only this app and its own window know, new on every
     // start.
-    let config = GatewayConfig::unbundled()?;
+    let config = match app.path().resource_dir() {
+        Ok(resources) => configuration(&resources)?,
+        Err(_) => GatewayConfig::unbundled()?,
+    };
     let secret = config.app_secret.clone();
     let gateway = tauri::async_runtime::block_on(darkcad_gateway::start(config))?;
     // The secret travels in the fragment: it is never sent to a server and never logged, and the
@@ -81,6 +93,19 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
         .build()?;
     Ok(())
+}
+
+/// The built app brings the core and the interface along in its resources. An app started
+/// without them (development, tests) is told by the environment where they are.
+fn configuration(resources: &Path) -> Result<GatewayConfig, darkcad_gateway::ConfigError> {
+    let core = resources.join(CORE_FOLDER).join(CORE_PROGRAM);
+    let frontend = resources.join(FRONTEND_FOLDER);
+    if core.is_file() && frontend.join("index.html").is_file() {
+        info!(core = %core.display(), "started from its bundle");
+        Ok(GatewayConfig::bundled(core, frontend))
+    } else {
+        GatewayConfig::unbundled()
+    }
 }
 
 /// Shuts the gateway down and waits until the background service is gone.

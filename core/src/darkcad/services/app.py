@@ -3,7 +3,7 @@
 from darkcad.domain.access import Login
 from darkcad.domain.rejection import Code, Rejection
 from darkcad.services import projects, release
-from darkcad.state import access, appdata, locks, operations, receipts
+from darkcad.state import access, appdata, doorcopy, locks, operations, receipts
 
 
 def ready() -> None:
@@ -15,6 +15,8 @@ def started(secret_sha256: str | None) -> None:
     """The app has started: from now on its secret counts, and nothing stays half done."""
     if secret_sha256:
         access.app_started(secret_sha256)
+    # The entries of the AIs point to a copy of this program outside of the app.
+    doorcopy.refresh()
     receipts.prune()
     for name in operations.names():
         numbers = locks.revision_of(name)

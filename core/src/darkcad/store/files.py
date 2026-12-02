@@ -138,6 +138,12 @@ def copy(source: Path, target: Path) -> None:
     shutil.copyfile(source, target)
 
 
+def copy_folder(source: Path, target: Path) -> None:
+    """Copies a folder with all that is in it. Links inside it stay links."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(source, target, symlinks=True)
+
+
 def move_into_place(built: Path, place: Path) -> None:
     """Moves a finished folder to its place, in one step. The place must not exist yet."""
     built.rename(place)

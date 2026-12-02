@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file darkcad/v1/app.proto.
  */
 export const file_darkcad_v1_app: GenFile = /*@__PURE__*/
-  fileDesc("ChRkYXJrY2FkL3YxL2FwcC5wcm90bxIKZGFya2NhZC52MSIyCg1Qcm9qZWN0c1N0YXRlEg8KB3ZlcnNpb24YASABKAkSEAoIcHJvamVjdHMYAiABKA0iHQoKUnVsZXNTdGF0ZRIPCgd2ZXJzaW9uGAEgASgJIosBCglBaVNlc3Npb24SCwoDd2hvGAEgASgJEh4KBHJvbGUYAiABKA4yEC5kYXJrY2FkLnYxLlJvbGUSFAoMc2luY2VfdW5peF9zGAMgASgDEhgKEGxhc3RfY2FsbF91bml4X3MYBCABKAMSDwoHcHJvamVjdBgFIAEoDRIQCghyZXZpc2lvbhgGIAEoDSI3CgdNY3BQYXJ0EgwKBG5hbWUYASABKAkSDQoFcGxhY2UYAiABKAkSDwoHcHJlc2VudBgDIAEoCCLyAQoPQ29ubmVjdGlvblN0YXRlEhkKEWZyZWVjYWRfY29ubmVjdGVkGAEgASgIEi4KCmxhc3RfY2hlY2sYAiADKAsyGi5kYXJrY2FkLnYxLkNvbm5lY3Rpb25TdGVwEicKCHNlc3Npb25zGAMgAygLMhUuZGFya2NhZC52MS5BaVNlc3Npb24SFgoOYWN0aXZlX3Byb2plY3QYBCABKA0SFwoPYWN0aXZlX3JldmlzaW9uGAUgASgNEiIKBXBhcnRzGAYgAygLMhMuZGFya2NhZC52MS5NY3BQYXJ0EhYKDmJyaWRnZV9hZGRyZXNzGAcgASgJIjwKDkNvbm5lY3Rpb25TdGVwEgwKBG5hbWUYASABKAkSDgoGcGFzc2VkGAIgASgIEgwKBHRleHQYAyABKAkibgoIQWlDbGllbnQSCwoDa2V5GAEgASgJEg0KBWxhYmVsGAIgASgJEiYKBXN0YXRlGAMgASgOMhcuZGFya2NhZC52MS5DbGllbnRTdGF0ZRIeChZjb25uZWN0ZWRfc2luY2VfdW5peF9zGAQgASgDIjUKDENsaWVudHNTdGF0ZRIlCgdjbGllbnRzGAEgAygLMhQuZGFya2NhZC52MS5BaUNsaWVudCIwCgtSZXZpc2lvblJlZhIPCgdwcm9qZWN0GAEgASgNEhAKCHJldmlzaW9uGAIgASgNImYKCVJ1bGVTY29wZRIQCgZydWJyaWsYASABKAlIABISCghkcmF3aW5ncxgCIAEoCEgAEioKB3Byb2plY3QYAyABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmSABCBwoFc2NvcGUiLgoNUHJvamVjdHNRdWVyeRIOCgZvZmZzZXQYASABKA0SDQoFbGltaXQYAiABKA0iWAoMSGlzdG9yeVF1ZXJ5EikKCHJldmlzaW9uGAEgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZhIOCgZvZmZzZXQYAiABKA0SDQoFbGltaXQYAyABKA0iyAEKDFF1ZXJ5UmVxdWVzdBItCghwcm9qZWN0cxgBIAEoCzIZLmRhcmtjYWQudjEuUHJvamVjdHNRdWVyeUgAEisKCHJldmlzaW9uGAIgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZkgAEisKB2hpc3RvcnkYAyABKAsyGC5kYXJrY2FkLnYxLkhpc3RvcnlRdWVyeUgAEiYKBXJ1bGVzGAQgASgLMhUuZGFya2NhZC52MS5SdWxlU2NvcGVIAEIHCgVxdWVyeSJZCgtSZXZpc2lvblJvdxIOCgZudW1iZXIYASABKA0SEgoKaWRlbnRpZmllchgCIAEoCRIOCgZsb2NrZWQYAyABKAgSFgoOY2hhbmdlZF91bml4X3MYBCABKAMiZgoKUHJvamVjdFJvdxIOCgZudW1iZXIYASABKA0SDgoGcnVicmlrGAIgASgJEgwKBG5hbWUYAyABKAkSKgoJcmV2aXNpb25zGAQgAygLMhcuZGFya2NhZC52MS5SZXZpc2lvblJvdyJGCgtQcm9qZWN0TGlzdBIoCghwcm9qZWN0cxgBIAMoCzIWLmRhcmtjYWQudjEuUHJvamVjdFJvdxINCgV0b3RhbBgCIAEoDSIlCgdGaWxlUm93EgwKBG5hbWUYASABKAkSDAoEc2l6ZRgCIAEoBCJsCgtSZXBvcnRQb2ludBINCgVydWxlcxgBIAEoCRIOCgZudW1iZXIYAiABKA0SDAoEcnVsZRgDIAEoCRIOCgZyZXN1bHQYBCABKAkSDgoGcmVhc29uGAUgASgJEhAKCG1lYXN1cmVkGAYgASgJIjgKCFJ1bGVMaXN0Eg0KBXJ1bGVzGAEgAygJEg8KB3ZlcnNpb24YAiABKAkSDAoEZnJlZRgDIAEoCCLFAwoOUmV2aXNpb25EZXRhaWwSKQoIcmV2aXNpb24YASABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmEhIKCmlkZW50aWZpZXIYAiABKAkSDgoGcnVicmlrGAMgASgJEg4KBmZvbGRlchgEIAEoCRIOCgZsb2NrZWQYBSABKAgSDwoHdmVyc2lvbhgGIAEoCRInCgZyZXBvcnQYByABKA4yFy5kYXJrY2FkLnYxLlJlcG9ydFN0YXRlEi8KDW91dHB1dHNfc3RhdGUYCCABKA4yGC5kYXJrY2FkLnYxLk91dHB1dHNTdGF0ZRIjCgZpbnB1dHMYCSADKAsyEy5kYXJrY2FkLnYxLkZpbGVSb3cSIgoFbW9kZWwYCiABKAsyEy5kYXJrY2FkLnYxLkZpbGVSb3cSJAoHb3V0cHV0cxgLIAMoCzITLmRhcmtjYWQudjEuRmlsZVJvdxIjCgVydWxlcxgMIAEoCzIULmRhcmtjYWQudjEuUnVsZUxpc3QSLAoLb3Blbl9wb2ludHMYDSADKAsyFy5kYXJrY2FkLnYxLlJlcG9ydFBvaW50EhcKD2hpc3RvcnlfZW50cmllcxgOIAEoDSJMCgxIaXN0b3J5RW50cnkSCwoDd2hvGAEgASgJEhMKC3RpbWVfdW5peF9zGAIgASgDEgwKBGtpbmQYAyABKAkSDAoEdGV4dBgEIAEoCSJHCgtIaXN0b3J5UGFnZRIpCgdlbnRyaWVzGAEgAygLMhguZGFya2NhZC52MS5IaXN0b3J5RW50cnkSDQoFdG90YWwYAiABKA0i2wEKDVF1ZXJ5UmVzcG9uc2USEAoIcmVqZWN0ZWQYASABKAkSKwoIcHJvamVjdHMYAiABKAsyFy5kYXJrY2FkLnYxLlByb2plY3RMaXN0SAASLgoIcmV2aXNpb24YAyABKAsyGi5kYXJrY2FkLnYxLlJldmlzaW9uRGV0YWlsSAASKgoHaGlzdG9yeRgEIAEoCzIXLmRhcmtjYWQudjEuSGlzdG9yeVBhZ2VIABIlCgVydWxlcxgFIAEoCzIULmRhcmtjYWQudjEuUnVsZUxpc3RIAEIICgZyZXN1bHQiMwoTQ3JlYXRlUHJvamVjdFBhcmFtcxIOCgZydWJyaWsYASABKAkSDAoEbmFtZRgCIAEoCSI7Cg5SZXZpc2lvblBhcmFtcxIpCghyZXZpc2lvbhgBIAEoCzIXLmRhcmtjYWQudjEuUmV2aXNpb25SZWYiUAoKUnVsZVBhcmFtcxIkCgVzY29wZRgBIAEoCzIVLmRhcmtjYWQudjEuUnVsZVNjb3BlEg4KBm51bWJlchgCIAEoDRIMCgR0ZXh0GAMgASgJIlkKDFVubG9ja1BhcmFtcxIpCghyZXZpc2lvbhgBIAEoCzIXLmRhcmtjYWQudjEuUmV2aXNpb25SZWYSDAoEdXNlchgCIAEoCRIQCghwYXNzd29yZBgDIAEoCSIbCgxDbGllbnRQYXJhbXMSCwoDa2V5GAEgASgJKkQKBFJvbGUSFAoQUk9MRV9VTlNQRUNJRklFRBAAEhQKEFJPTEVfQ09OU1RSVUNUT1IQARIQCgxST0xFX0NIRUNLRVIQAip/CgtDbGllbnRTdGF0ZRIcChhDTElFTlRfU1RBVEVfVU5TUEVDSUZJRUQQABIeChpDTElFTlRfU1RBVEVfTk9UX0lOU1RBTExFRBABEhgKFENMSUVOVF9TVEFURV9NSVNTSU5HEAISGAoUQ0xJRU5UX1NUQVRFX0VOVEVSRUQQAyp1CgtSZXBvcnRTdGF0ZRIcChhSRVBPUlRfU1RBVEVfVU5TUEVDSUZJRUQQABIVChFSRVBPUlRfU1RBVEVfTk9ORRABEhYKElJFUE9SVF9TVEFURV9WQUxJRBACEhkKFVJFUE9SVF9TVEFURV9PVVREQVRFRBADKpcBCgxPdXRwdXRzU3RhdGUSHQoZT1VUUFVUU19TVEFURV9VTlNQRUNJRklFRBAAEhYKEk9VVFBVVFNfU1RBVEVfTk9ORRABEhkKFU9VVFBVVFNfU1RBVEVfQ1VSUkVOVBACEhoKFk9VVFBVVFNfU1RBVEVfT1VUREFURUQQAxIZChVPVVRQVVRTX1NUQVRFX0NIQU5HRUQQBGIGcHJvdG8z");
+  fileDesc("ChRkYXJrY2FkL3YxL2FwcC5wcm90bxIKZGFya2NhZC52MSIyCg1Qcm9qZWN0c1N0YXRlEg8KB3ZlcnNpb24YASABKAkSEAoIcHJvamVjdHMYAiABKA0iHQoKUnVsZXNTdGF0ZRIPCgd2ZXJzaW9uGAEgASgJIosBCglBaVNlc3Npb24SCwoDd2hvGAEgASgJEh4KBHJvbGUYAiABKA4yEC5kYXJrY2FkLnYxLlJvbGUSFAoMc2luY2VfdW5peF9zGAMgASgDEhgKEGxhc3RfY2FsbF91bml4X3MYBCABKAMSDwoHcHJvamVjdBgFIAEoDRIQCghyZXZpc2lvbhgGIAEoDSI3CgdNY3BQYXJ0EgwKBG5hbWUYASABKAkSDQoFcGxhY2UYAiABKAkSDwoHcHJlc2VudBgDIAEoCCI8Cg5Db25uZWN0aW9uU3RlcBIMCgRuYW1lGAEgASgJEg4KBnBhc3NlZBgCIAEoCBIMCgR0ZXh0GAMgASgJIvIBCg9Db25uZWN0aW9uU3RhdGUSGQoRZnJlZWNhZF9jb25uZWN0ZWQYASABKAgSLgoKbGFzdF9jaGVjaxgCIAMoCzIaLmRhcmtjYWQudjEuQ29ubmVjdGlvblN0ZXASJwoIc2Vzc2lvbnMYAyADKAsyFS5kYXJrY2FkLnYxLkFpU2Vzc2lvbhIWCg5hY3RpdmVfcHJvamVjdBgEIAEoDRIXCg9hY3RpdmVfcmV2aXNpb24YBSABKA0SIgoFcGFydHMYBiADKAsyEy5kYXJrY2FkLnYxLk1jcFBhcnQSFgoOYnJpZGdlX2FkZHJlc3MYByABKAkibgoIQWlDbGllbnQSCwoDa2V5GAEgASgJEg0KBWxhYmVsGAIgASgJEiYKBXN0YXRlGAMgASgOMhcuZGFya2NhZC52MS5DbGllbnRTdGF0ZRIeChZjb25uZWN0ZWRfc2luY2VfdW5peF9zGAQgASgDIjUKDENsaWVudHNTdGF0ZRIlCgdjbGllbnRzGAEgAygLMhQuZGFya2NhZC52MS5BaUNsaWVudCIwCgtSZXZpc2lvblJlZhIPCgdwcm9qZWN0GAEgASgNEhAKCHJldmlzaW9uGAIgASgNImYKCVJ1bGVTY29wZRIQCgZydWJyaWsYASABKAlIABISCghkcmF3aW5ncxgCIAEoCEgAEioKB3Byb2plY3QYAyABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmSABCBwoFc2NvcGUiLgoNUHJvamVjdHNRdWVyeRIOCgZvZmZzZXQYASABKA0SDQoFbGltaXQYAiABKA0iWAoMSGlzdG9yeVF1ZXJ5EikKCHJldmlzaW9uGAEgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZhIOCgZvZmZzZXQYAiABKA0SDQoFbGltaXQYAyABKA0iyAEKDFF1ZXJ5UmVxdWVzdBItCghwcm9qZWN0cxgBIAEoCzIZLmRhcmtjYWQudjEuUHJvamVjdHNRdWVyeUgAEisKCHJldmlzaW9uGAIgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZkgAEisKB2hpc3RvcnkYAyABKAsyGC5kYXJrY2FkLnYxLkhpc3RvcnlRdWVyeUgAEiYKBXJ1bGVzGAQgASgLMhUuZGFya2NhZC52MS5SdWxlU2NvcGVIAEIHCgVxdWVyeSJZCgtSZXZpc2lvblJvdxIOCgZudW1iZXIYASABKA0SEgoKaWRlbnRpZmllchgCIAEoCRIOCgZsb2NrZWQYAyABKAgSFgoOY2hhbmdlZF91bml4X3MYBCABKAMiZgoKUHJvamVjdFJvdxIOCgZudW1iZXIYASABKA0SDgoGcnVicmlrGAIgASgJEgwKBG5hbWUYAyABKAkSKgoJcmV2aXNpb25zGAQgAygLMhcuZGFya2NhZC52MS5SZXZpc2lvblJvdyJGCgtQcm9qZWN0TGlzdBIoCghwcm9qZWN0cxgBIAMoCzIWLmRhcmtjYWQudjEuUHJvamVjdFJvdxINCgV0b3RhbBgCIAEoDSIlCgdGaWxlUm93EgwKBG5hbWUYASABKAkSDAoEc2l6ZRgCIAEoBCJsCgtSZXBvcnRQb2ludBINCgVydWxlcxgBIAEoCRIOCgZudW1iZXIYAiABKA0SDAoEcnVsZRgDIAEoCRIOCgZyZXN1bHQYBCABKAkSDgoGcmVhc29uGAUgASgJEhAKCG1lYXN1cmVkGAYgASgJIjgKCFJ1bGVMaXN0Eg0KBXJ1bGVzGAEgAygJEg8KB3ZlcnNpb24YAiABKAkSDAoEZnJlZRgDIAEoCCLFAwoOUmV2aXNpb25EZXRhaWwSKQoIcmV2aXNpb24YASABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmEhIKCmlkZW50aWZpZXIYAiABKAkSDgoGcnVicmlrGAMgASgJEg4KBmZvbGRlchgEIAEoCRIOCgZsb2NrZWQYBSABKAgSDwoHdmVyc2lvbhgGIAEoCRInCgZyZXBvcnQYByABKA4yFy5kYXJrY2FkLnYxLlJlcG9ydFN0YXRlEi8KDW91dHB1dHNfc3RhdGUYCCABKA4yGC5kYXJrY2FkLnYxLk91dHB1dHNTdGF0ZRIjCgZpbnB1dHMYCSADKAsyEy5kYXJrY2FkLnYxLkZpbGVSb3cSIgoFbW9kZWwYCiABKAsyEy5kYXJrY2FkLnYxLkZpbGVSb3cSJAoHb3V0cHV0cxgLIAMoCzITLmRhcmtjYWQudjEuRmlsZVJvdxIjCgVydWxlcxgMIAEoCzIULmRhcmtjYWQudjEuUnVsZUxpc3QSLAoLb3Blbl9wb2ludHMYDSADKAsyFy5kYXJrY2FkLnYxLlJlcG9ydFBvaW50EhcKD2hpc3RvcnlfZW50cmllcxgOIAEoDSJMCgxIaXN0b3J5RW50cnkSCwoDd2hvGAEgASgJEhMKC3RpbWVfdW5peF9zGAIgASgDEgwKBGtpbmQYAyABKAkSDAoEdGV4dBgEIAEoCSJHCgtIaXN0b3J5UGFnZRIpCgdlbnRyaWVzGAEgAygLMhguZGFya2NhZC52MS5IaXN0b3J5RW50cnkSDQoFdG90YWwYAiABKA0i2wEKDVF1ZXJ5UmVzcG9uc2USEAoIcmVqZWN0ZWQYASABKAkSKwoIcHJvamVjdHMYAiABKAsyFy5kYXJrY2FkLnYxLlByb2plY3RMaXN0SAASLgoIcmV2aXNpb24YAyABKAsyGi5kYXJrY2FkLnYxLlJldmlzaW9uRGV0YWlsSAASKgoHaGlzdG9yeRgEIAEoCzIXLmRhcmtjYWQudjEuSGlzdG9yeVBhZ2VIABIlCgVydWxlcxgFIAEoCzIULmRhcmtjYWQudjEuUnVsZUxpc3RIAEIICgZyZXN1bHQiMwoTQ3JlYXRlUHJvamVjdFBhcmFtcxIOCgZydWJyaWsYASABKAkSDAoEbmFtZRgCIAEoCSI7Cg5SZXZpc2lvblBhcmFtcxIpCghyZXZpc2lvbhgBIAEoCzIXLmRhcmtjYWQudjEuUmV2aXNpb25SZWYiUAoKUnVsZVBhcmFtcxIkCgVzY29wZRgBIAEoCzIVLmRhcmtjYWQudjEuUnVsZVNjb3BlEg4KBm51bWJlchgCIAEoDRIMCgR0ZXh0GAMgASgJIlkKDFVubG9ja1BhcmFtcxIpCghyZXZpc2lvbhgBIAEoCzIXLmRhcmtjYWQudjEuUmV2aXNpb25SZWYSDAoEdXNlchgCIAEoCRIQCghwYXNzd29yZBgDIAEoCSIbCgxDbGllbnRQYXJhbXMSCwoDa2V5GAEgASgJKkQKBFJvbGUSFAoQUk9MRV9VTlNQRUNJRklFRBAAEhQKEFJPTEVfQ09OU1RSVUNUT1IQARIQCgxST0xFX0NIRUNLRVIQAip/CgtDbGllbnRTdGF0ZRIcChhDTElFTlRfU1RBVEVfVU5TUEVDSUZJRUQQABIeChpDTElFTlRfU1RBVEVfTk9UX0lOU1RBTExFRBABEhgKFENMSUVOVF9TVEFURV9NSVNTSU5HEAISGAoUQ0xJRU5UX1NUQVRFX0VOVEVSRUQQAyp1CgtSZXBvcnRTdGF0ZRIcChhSRVBPUlRfU1RBVEVfVU5TUEVDSUZJRUQQABIVChFSRVBPUlRfU1RBVEVfTk9ORRABEhYKElJFUE9SVF9TVEFURV9WQUxJRBACEhkKFVJFUE9SVF9TVEFURV9PVVREQVRFRBADKpcBCgxPdXRwdXRzU3RhdGUSHQoZT1VUUFVUU19TVEFURV9VTlNQRUNJRklFRBAAEhYKEk9VVFBVVFNfU1RBVEVfTk9ORRABEhkKFU9VVFBVVFNfU1RBVEVfQ1VSUkVOVBACEhoKFk9VVFBVVFNfU1RBVEVfT1VUREFURUQQAxIZChVPVVRQVVRTX1NUQVRFX0NIQU5HRUQQBGIGcHJvdG8z");
 
 /**
  * Thema darkcad.projects: ändert sich, sobald sich an einem Projekt etwas ändert, auch durch
@@ -20,7 +20,7 @@ export const file_darkcad_v1_app: GenFile = /*@__PURE__*/
  */
 export type ProjectsState = Message<"darkcad.v1.ProjectsState"> & {
   /**
-   * Aus dem Stand aller Projekte berechnet.
+   * Aus dem Stand aller Projekte berechnet. Leer ohne Projekte.
    *
    * @generated from field: string version = 1;
    */
@@ -48,6 +48,8 @@ export const ProjectsStateSchema: GenMessage<ProjectsState> = /*@__PURE__*/
  */
 export type RulesState = Message<"darkcad.v1.RulesState"> & {
   /**
+   * Aus dem Wortlaut der Regeldateien aller Rubriken und der Zeichnungen berechnet.
+   *
    * @generated from field: string version = 1;
    */
   version: string;
@@ -67,22 +69,28 @@ export const RulesStateSchema: GenMessage<RulesState> = /*@__PURE__*/
  */
 export type AiSession = Message<"darkcad.v1.AiSession"> & {
   /**
+   * Wie sich die KI beim Verbinden nennt.
+   *
    * @generated from field: string who = 1;
    */
   who: string;
 
   /**
+   * Ihre Rolle.
+   *
    * @generated from field: darkcad.v1.Role role = 2;
    */
   role: Role;
 
   /**
+   * Seit wann sie verbunden ist, in Sekunden seit 1970.
+   *
    * @generated from field: int64 since_unix_s = 3;
    */
   sinceUnixS: bigint;
 
   /**
-   * 0, solange die KI noch kein Werkzeug aufgerufen hat.
+   * Ihr letzter Aufruf. 0, solange die KI noch kein Werkzeug aufgerufen hat.
    *
    * @generated from field: int64 last_call_unix_s = 4;
    */
@@ -96,6 +104,8 @@ export type AiSession = Message<"darkcad.v1.AiSession"> & {
   project: number;
 
   /**
+   * Die gebundene Revision, 0 ohne.
+   *
    * @generated from field: uint32 revision = 6;
    */
   revision: number;
@@ -115,16 +125,22 @@ export const AiSessionSchema: GenMessage<AiSession> = /*@__PURE__*/
  */
 export type McpPart = Message<"darkcad.v1.McpPart"> & {
   /**
+   * Der Name des Teils, z. B. "FreeCAD".
+   *
    * @generated from field: string name = 1;
    */
   name: string;
 
   /**
+   * Wo der Teil liegt.
+   *
    * @generated from field: string place = 2;
    */
   place: string;
 
   /**
+   * Ob er dort liegt.
+   *
    * @generated from field: bool present = 3;
    */
   present: boolean;
@@ -136,6 +152,41 @@ export type McpPart = Message<"darkcad.v1.McpPart"> & {
  */
 export const McpPartSchema: GenMessage<McpPart> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 3);
+
+/**
+ * Ein Schritt der Prüfung der Verbindung zu FreeCAD.
+ *
+ * @generated from message darkcad.v1.ConnectionStep
+ */
+export type ConnectionStep = Message<"darkcad.v1.ConnectionStep"> & {
+  /**
+   * Der Name des Schritts, z. B. "Bridge".
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Ob er bestanden ist.
+   *
+   * @generated from field: bool passed = 2;
+   */
+  passed: boolean;
+
+  /**
+   * Was er gefunden hat, im Klartext.
+   *
+   * @generated from field: string text = 3;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message darkcad.v1.ConnectionStep.
+ * Use `create(ConnectionStepSchema)` to create a new message.
+ */
+export const ConnectionStepSchema: GenMessage<ConnectionStep> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 4);
 
 /**
  * Thema darkcad.connection: FreeCAD, seine Bridge und die verbundenen KIs.
@@ -158,23 +209,29 @@ export type ConnectionState = Message<"darkcad.v1.ConnectionState"> & {
   lastCheck: ConnectionStep[];
 
   /**
+   * Die KIs, die gerade verbunden sind.
+   *
    * @generated from field: repeated darkcad.v1.AiSession sessions = 3;
    */
   sessions: AiSession[];
 
   /**
-   * Die Revision, die in FreeCAD aktiv ist, 0 ohne.
+   * Das Projekt der Revision, die in FreeCAD aktiv ist, 0 ohne.
    *
    * @generated from field: uint32 active_project = 4;
    */
   activeProject: number;
 
   /**
+   * Die Revision, die in FreeCAD aktiv ist, 0 ohne.
+   *
    * @generated from field: uint32 active_revision = 5;
    */
   activeRevision: number;
 
   /**
+   * Die Teile, die die KIs für FreeCAD brauchen.
+   *
    * @generated from field: repeated darkcad.v1.McpPart parts = 6;
    */
   parts: McpPart[];
@@ -192,56 +249,37 @@ export type ConnectionState = Message<"darkcad.v1.ConnectionState"> & {
  * Use `create(ConnectionStateSchema)` to create a new message.
  */
 export const ConnectionStateSchema: GenMessage<ConnectionState> = /*@__PURE__*/
-  messageDesc(file_darkcad_v1_app, 4);
-
-/**
- * @generated from message darkcad.v1.ConnectionStep
- */
-export type ConnectionStep = Message<"darkcad.v1.ConnectionStep"> & {
-  /**
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * @generated from field: bool passed = 2;
-   */
-  passed: boolean;
-
-  /**
-   * @generated from field: string text = 3;
-   */
-  text: string;
-};
-
-/**
- * Describes the message darkcad.v1.ConnectionStep.
- * Use `create(ConnectionStepSchema)` to create a new message.
- */
-export const ConnectionStepSchema: GenMessage<ConnectionStep> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 5);
 
 /**
+ * Eine KI der KI-Liste.
+ *
  * @generated from message darkcad.v1.AiClient
  */
 export type AiClient = Message<"darkcad.v1.AiClient"> & {
   /**
+   * Der feste Schlüssel der KI, z. B. "claude-code".
+   *
    * @generated from field: string key = 1;
    */
   key: string;
 
   /**
+   * Ihr Name, wie die Seite ihn zeigt.
+   *
    * @generated from field: string label = 2;
    */
   label: string;
 
   /**
+   * Ob die Tür bei ihr eingetragen ist.
+   *
    * @generated from field: darkcad.v1.ClientState state = 3;
    */
   state: ClientState;
 
   /**
-   * Seit wann diese KI verbunden ist, 0 wenn nicht.
+   * Seit wann diese KI verbunden ist, in Sekunden seit 1970. 0, wenn nicht.
    *
    * @generated from field: int64 connected_since_unix_s = 4;
    */
@@ -262,6 +300,8 @@ export const AiClientSchema: GenMessage<AiClient> = /*@__PURE__*/
  */
 export type ClientsState = Message<"darkcad.v1.ClientsState"> & {
   /**
+   * Die KIs in der Reihenfolge der Seite Settings.
+   *
    * @generated from field: repeated darkcad.v1.AiClient clients = 1;
    */
   clients: AiClient[];
@@ -275,16 +315,20 @@ export const ClientsStateSchema: GenMessage<ClientsState> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 7);
 
 /**
+ * Eine Revision eines Projekts.
+ *
  * @generated from message darkcad.v1.RevisionRef
  */
 export type RevisionRef = Message<"darkcad.v1.RevisionRef"> & {
   /**
+   * Die Nummer des Projekts.
+   *
    * @generated from field: uint32 project = 1;
    */
   project: number;
 
   /**
-   * 0 meint die letzte Revision des Projekts.
+   * Die Nummer der Revision. 0 meint die letzte Revision des Projekts.
    *
    * @generated from field: uint32 revision = 2;
    */
@@ -305,6 +349,8 @@ export const RevisionRefSchema: GenMessage<RevisionRef> = /*@__PURE__*/
  */
 export type RuleScope = Message<"darkcad.v1.RuleScope"> & {
   /**
+   * Genau eines ist gesetzt.
+   *
    * @generated from oneof darkcad.v1.RuleScope.scope
    */
   scope: {
@@ -342,15 +388,21 @@ export const RuleScopeSchema: GenMessage<RuleScope> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 9);
 
 /**
+ * Abfrage: eine Seite der Projekte.
+ *
  * @generated from message darkcad.v1.ProjectsQuery
  */
 export type ProjectsQuery = Message<"darkcad.v1.ProjectsQuery"> & {
   /**
+   * Wie viele der neuesten Projekte übersprungen werden.
+   *
    * @generated from field: uint32 offset = 1;
    */
   offset: number;
 
   /**
+   * Wie viele Projekte höchstens kommen. 0 meint die größte Seite.
+   *
    * @generated from field: uint32 limit = 2;
    */
   limit: number;
@@ -364,10 +416,14 @@ export const ProjectsQuerySchema: GenMessage<ProjectsQuery> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 10);
 
 /**
+ * Abfrage: eine Seite der Historie einer Revision.
+ *
  * @generated from message darkcad.v1.HistoryQuery
  */
 export type HistoryQuery = Message<"darkcad.v1.HistoryQuery"> & {
   /**
+   * Die Revision.
+   *
    * @generated from field: darkcad.v1.RevisionRef revision = 1;
    */
   revision?: RevisionRef | undefined;
@@ -380,6 +436,8 @@ export type HistoryQuery = Message<"darkcad.v1.HistoryQuery"> & {
   offset: number;
 
   /**
+   * Wie viele Einträge höchstens kommen. 0 meint die größte Seite.
+   *
    * @generated from field: uint32 limit = 3;
    */
   limit: number;
@@ -393,32 +451,44 @@ export const HistoryQuerySchema: GenMessage<HistoryQuery> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 11);
 
 /**
+ * Eine Abfrage der Oberfläche.
+ *
  * @generated from message darkcad.v1.QueryRequest
  */
 export type QueryRequest = Message<"darkcad.v1.QueryRequest"> & {
   /**
+   * Genau eine Abfrage.
+   *
    * @generated from oneof darkcad.v1.QueryRequest.query
    */
   query: {
     /**
+     * Die Projekte.
+     *
      * @generated from field: darkcad.v1.ProjectsQuery projects = 1;
      */
     value: ProjectsQuery;
     case: "projects";
   } | {
     /**
+     * Eine Revision mit allem, was ihre Schublade zeigt.
+     *
      * @generated from field: darkcad.v1.RevisionRef revision = 2;
      */
     value: RevisionRef;
     case: "revision";
   } | {
     /**
+     * Die Historie einer Revision.
+     *
      * @generated from field: darkcad.v1.HistoryQuery history = 3;
      */
     value: HistoryQuery;
     case: "history";
   } | {
     /**
+     * Die Regeln einer Regeldatei.
+     *
      * @generated from field: darkcad.v1.RuleScope rules = 4;
      */
     value: RuleScope;
@@ -434,10 +504,14 @@ export const QueryRequestSchema: GenMessage<QueryRequest> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 12);
 
 /**
+ * Eine Revision in der Projektübersicht.
+ *
  * @generated from message darkcad.v1.RevisionRow
  */
 export type RevisionRow = Message<"darkcad.v1.RevisionRow"> & {
   /**
+   * Die Nummer der Revision.
+   *
    * @generated from field: uint32 number = 1;
    */
   number: number;
@@ -450,11 +524,15 @@ export type RevisionRow = Message<"darkcad.v1.RevisionRow"> & {
   identifier: string;
 
   /**
+   * Ob sie gesperrt ist (CAD Lock).
+   *
    * @generated from field: bool locked = 3;
    */
   locked: boolean;
 
   /**
+   * Wann sie zuletzt geändert wurde, in Sekunden seit 1970.
+   *
    * @generated from field: int64 changed_unix_s = 4;
    */
   changedUnixS: bigint;
@@ -468,25 +546,35 @@ export const RevisionRowSchema: GenMessage<RevisionRow> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 13);
 
 /**
+ * Ein Projekt in der Projektübersicht.
+ *
  * @generated from message darkcad.v1.ProjectRow
  */
 export type ProjectRow = Message<"darkcad.v1.ProjectRow"> & {
   /**
+   * Die feste Nummer des Projekts.
+   *
    * @generated from field: uint32 number = 1;
    */
   number: number;
 
   /**
+   * Der Name seiner Rubrik.
+   *
    * @generated from field: string rubrik = 2;
    */
   rubrik: string;
 
   /**
+   * Der Name des Projekts.
+   *
    * @generated from field: string name = 3;
    */
   name: string;
 
   /**
+   * Seine Revisionen, die erste zuerst.
+   *
    * @generated from field: repeated darkcad.v1.RevisionRow revisions = 4;
    */
   revisions: RevisionRow[];
@@ -506,11 +594,15 @@ export const ProjectRowSchema: GenMessage<ProjectRow> = /*@__PURE__*/
  */
 export type ProjectList = Message<"darkcad.v1.ProjectList"> & {
   /**
+   * Die Projekte dieser Seite.
+   *
    * @generated from field: repeated darkcad.v1.ProjectRow projects = 1;
    */
   projects: ProjectRow[];
 
   /**
+   * Wie viele Projekte es insgesamt gibt.
+   *
    * @generated from field: uint32 total = 2;
    */
   total: number;
@@ -524,15 +616,21 @@ export const ProjectListSchema: GenMessage<ProjectList> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 15);
 
 /**
+ * Eine Datei einer Revision.
+ *
  * @generated from message darkcad.v1.FileRow
  */
 export type FileRow = Message<"darkcad.v1.FileRow"> & {
   /**
+   * Der Dateiname.
+   *
    * @generated from field: string name = 1;
    */
   name: string;
 
   /**
+   * Die Größe in Byte.
+   *
    * @generated from field: uint64 size = 2;
    */
   size: bigint;
@@ -552,13 +650,15 @@ export const FileRowSchema: GenMessage<FileRow> = /*@__PURE__*/
  */
 export type ReportPoint = Message<"darkcad.v1.ReportPoint"> & {
   /**
-   * "Rubrik", "Projekt" oder "Zeichnungen".
+   * Die Regeldatei: "Rubrik", "Projekt" oder "Zeichnungen".
    *
    * @generated from field: string rules = 1;
    */
   rules: string;
 
   /**
+   * Die Nummer der Regel in ihrer Datei.
+   *
    * @generated from field: uint32 number = 2;
    */
   number: number;
@@ -571,16 +671,22 @@ export type ReportPoint = Message<"darkcad.v1.ReportPoint"> & {
   rule: string;
 
   /**
+   * Das Ergebnis: "nicht erfüllt" oder "nicht prüfbar".
+   *
    * @generated from field: string result = 4;
    */
   result: string;
 
   /**
+   * Die Begründung des Prüfers.
+   *
    * @generated from field: string reason = 5;
    */
   reason: string;
 
   /**
+   * Der Messwert, wo es einen gibt.
+   *
    * @generated from field: string measured = 6;
    */
   measured: string;
@@ -594,15 +700,21 @@ export const ReportPointSchema: GenMessage<ReportPoint> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 17);
 
 /**
+ * Die Regeln einer Regeldatei.
+ *
  * @generated from message darkcad.v1.RuleList
  */
 export type RuleList = Message<"darkcad.v1.RuleList"> & {
   /**
+   * Die Regeln, in ihrer Reihenfolge. Die Stelle ist die Nummer der Regel.
+   *
    * @generated from field: repeated string rules = 1;
    */
   rules: string[];
 
   /**
+   * Die Version der Regeldatei, für den nächsten Befehl.
+   *
    * @generated from field: string version = 2;
    */
   version: string;
@@ -623,20 +735,28 @@ export const RuleListSchema: GenMessage<RuleList> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 18);
 
 /**
+ * Eine Revision mit allem, was ihre Schublade zeigt.
+ *
  * @generated from message darkcad.v1.RevisionDetail
  */
 export type RevisionDetail = Message<"darkcad.v1.RevisionDetail"> & {
   /**
+   * Die Revision, mit ihrer wirklichen Nummer.
+   *
    * @generated from field: darkcad.v1.RevisionRef revision = 1;
    */
   revision?: RevisionRef | undefined;
 
   /**
+   * Die Kennung, z. B. "1_Haube_Rev1.0".
+   *
    * @generated from field: string identifier = 2;
    */
   identifier: string;
 
   /**
+   * Der Name ihrer Rubrik.
+   *
    * @generated from field: string rubrik = 3;
    */
   rubrik: string;
@@ -649,6 +769,8 @@ export type RevisionDetail = Message<"darkcad.v1.RevisionDetail"> & {
   folder: string;
 
   /**
+   * Ob sie gesperrt ist (CAD Lock).
+   *
    * @generated from field: bool locked = 5;
    */
   locked: boolean;
@@ -661,16 +783,22 @@ export type RevisionDetail = Message<"darkcad.v1.RevisionDetail"> & {
   version: string;
 
   /**
+   * Der Stand des Prüfberichts.
+   *
    * @generated from field: darkcad.v1.ReportState report = 7;
    */
   report: ReportState;
 
   /**
+   * Der Stand der Ausgaben.
+   *
    * @generated from field: darkcad.v1.OutputsState outputs_state = 8;
    */
   outputsState: OutputsState;
 
   /**
+   * Die Dateien in Inputs/.
+   *
    * @generated from field: repeated darkcad.v1.FileRow inputs = 9;
    */
   inputs: FileRow[];
@@ -683,11 +811,15 @@ export type RevisionDetail = Message<"darkcad.v1.RevisionDetail"> & {
   model?: FileRow | undefined;
 
   /**
+   * Die Dateien in Outputs/.
+   *
    * @generated from field: repeated darkcad.v1.FileRow outputs = 11;
    */
   outputs: FileRow[];
 
   /**
+   * Die Projektregeln.
+   *
    * @generated from field: darkcad.v1.RuleList rules = 12;
    */
   rules?: RuleList | undefined;
@@ -700,6 +832,8 @@ export type RevisionDetail = Message<"darkcad.v1.RevisionDetail"> & {
   openPoints: ReportPoint[];
 
   /**
+   * Wie viele Einträge die Historie hat.
+   *
    * @generated from field: uint32 history_entries = 14;
    */
   historyEntries: number;
@@ -713,15 +847,21 @@ export const RevisionDetailSchema: GenMessage<RevisionDetail> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 19);
 
 /**
+ * Ein Eintrag der Historie.
+ *
  * @generated from message darkcad.v1.HistoryEntry
  */
 export type HistoryEntry = Message<"darkcad.v1.HistoryEntry"> & {
   /**
+   * Wer ihn geschrieben hat.
+   *
    * @generated from field: string who = 1;
    */
   who: string;
 
   /**
+   * Wann, in Sekunden seit 1970.
+   *
    * @generated from field: int64 time_unix_s = 2;
    */
   timeUnixS: bigint;
@@ -734,6 +874,8 @@ export type HistoryEntry = Message<"darkcad.v1.HistoryEntry"> & {
   kind: string;
 
   /**
+   * Der Text des Eintrags.
+   *
    * @generated from field: string text = 4;
    */
   text: string;
@@ -753,11 +895,15 @@ export const HistoryEntrySchema: GenMessage<HistoryEntry> = /*@__PURE__*/
  */
 export type HistoryPage = Message<"darkcad.v1.HistoryPage"> & {
   /**
+   * Die Einträge dieser Seite.
+   *
    * @generated from field: repeated darkcad.v1.HistoryEntry entries = 1;
    */
   entries: HistoryEntry[];
 
   /**
+   * Wie viele Einträge es insgesamt gibt.
+   *
    * @generated from field: uint32 total = 2;
    */
   total: number;
@@ -771,6 +917,8 @@ export const HistoryPageSchema: GenMessage<HistoryPage> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 21);
 
 /**
+ * Die Antwort auf eine Abfrage.
+ *
  * @generated from message darkcad.v1.QueryResponse
  */
 export type QueryResponse = Message<"darkcad.v1.QueryResponse"> & {
@@ -782,28 +930,38 @@ export type QueryResponse = Message<"darkcad.v1.QueryResponse"> & {
   rejected: string;
 
   /**
+   * Das Ergebnis, passend zur Abfrage.
+   *
    * @generated from oneof darkcad.v1.QueryResponse.result
    */
   result: {
     /**
+     * Die Projekte.
+     *
      * @generated from field: darkcad.v1.ProjectList projects = 2;
      */
     value: ProjectList;
     case: "projects";
   } | {
     /**
+     * Die Revision.
+     *
      * @generated from field: darkcad.v1.RevisionDetail revision = 3;
      */
     value: RevisionDetail;
     case: "revision";
   } | {
     /**
+     * Die Historie.
+     *
      * @generated from field: darkcad.v1.HistoryPage history = 4;
      */
     value: HistoryPage;
     case: "history";
   } | {
     /**
+     * Die Regeln.
+     *
      * @generated from field: darkcad.v1.RuleList rules = 5;
      */
     value: RuleList;
@@ -825,11 +983,15 @@ export const QueryResponseSchema: GenMessage<QueryResponse> = /*@__PURE__*/
  */
 export type CreateProjectParams = Message<"darkcad.v1.CreateProjectParams"> & {
   /**
+   * Der Name der Rubrik.
+   *
    * @generated from field: string rubrik = 1;
    */
   rubrik: string;
 
   /**
+   * Der Name des Projekts. Der Kern bereinigt ihn nach der Namensregel.
+   *
    * @generated from field: string name = 2;
    */
   name: string;
@@ -844,12 +1006,14 @@ export const CreateProjectParamsSchema: GenMessage<CreateProjectParams> = /*@__P
 
 /**
  * Aktionen darkcad.revision.create, darkcad.revision.lock, darkcad.freecad.open und
- * darkcad.freecad.connect (dort darf die Revision fehlen).
+ * darkcad.freecad.connect.
  *
  * @generated from message darkcad.v1.RevisionParams
  */
 export type RevisionParams = Message<"darkcad.v1.RevisionParams"> & {
   /**
+   * Die Revision. Bei darkcad.freecad.connect darf sie fehlen.
+   *
    * @generated from field: darkcad.v1.RevisionRef revision = 1;
    */
   revision?: RevisionRef | undefined;
@@ -870,16 +1034,22 @@ export const RevisionParamsSchema: GenMessage<RevisionParams> = /*@__PURE__*/
  */
 export type RuleParams = Message<"darkcad.v1.RuleParams"> & {
   /**
+   * Die Regeldatei.
+   *
    * @generated from field: darkcad.v1.RuleScope scope = 1;
    */
   scope?: RuleScope | undefined;
 
   /**
+   * Die Nummer der Regel, ab 1.
+   *
    * @generated from field: uint32 number = 2;
    */
   number: number;
 
   /**
+   * Der neue Wortlaut.
+   *
    * @generated from field: string text = 3;
    */
   text: string;
@@ -899,16 +1069,22 @@ export const RuleParamsSchema: GenMessage<RuleParams> = /*@__PURE__*/
  */
 export type UnlockParams = Message<"darkcad.v1.UnlockParams"> & {
   /**
+   * Die Revision.
+   *
    * @generated from field: darkcad.v1.RevisionRef revision = 1;
    */
   revision?: RevisionRef | undefined;
 
   /**
+   * Der Benutzer.
+   *
    * @generated from field: string user = 2;
    */
   user: string;
 
   /**
+   * Das Passwort.
+   *
    * @generated from field: string password = 3;
    */
   password: string;
@@ -928,6 +1104,8 @@ export const UnlockParamsSchema: GenMessage<UnlockParams> = /*@__PURE__*/
  */
 export type ClientParams = Message<"darkcad.v1.ClientParams"> & {
   /**
+   * Der Schlüssel der KI, z. B. "claude-code".
+   *
    * @generated from field: string key = 1;
    */
   key: string;
@@ -941,20 +1119,28 @@ export const ClientParamsSchema: GenMessage<ClientParams> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 27);
 
 /**
+ * Die Rolle einer KI an der Tür.
+ *
  * @generated from enum darkcad.v1.Role
  */
 export enum Role {
   /**
+   * Kein Wert gesetzt.
+   *
    * @generated from enum value: ROLE_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,
 
   /**
+   * Der Konstrukteur: Er ändert das Modell.
+   *
    * @generated from enum value: ROLE_CONSTRUCTOR = 1;
    */
   CONSTRUCTOR = 1,
 
   /**
+   * Der Prüfer: Er misst und berichtet, er ändert nichts.
+   *
    * @generated from enum value: ROLE_CHECKER = 2;
    */
   CHECKER = 2,
@@ -967,25 +1153,35 @@ export const RoleSchema: GenEnum<Role> = /*@__PURE__*/
   enumDesc(file_darkcad_v1_app, 0);
 
 /**
+ * Ob die Tür bei einer KI eingetragen ist.
+ *
  * @generated from enum darkcad.v1.ClientState
  */
 export enum ClientState {
   /**
+   * Kein Wert gesetzt.
+   *
    * @generated from enum value: CLIENT_STATE_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,
 
   /**
+   * Die KI ist auf diesem Rechner nicht installiert.
+   *
    * @generated from enum value: CLIENT_STATE_NOT_INSTALLED = 1;
    */
   NOT_INSTALLED = 1,
 
   /**
+   * Die KI ist installiert, die Tür steht nicht drin.
+   *
    * @generated from enum value: CLIENT_STATE_MISSING = 2;
    */
   MISSING = 2,
 
   /**
+   * Die Tür steht drin, und der alte Eintrag "freecad" nicht mehr.
+   *
    * @generated from enum value: CLIENT_STATE_ENTERED = 3;
    */
   ENTERED = 3,
@@ -998,25 +1194,35 @@ export const ClientStateSchema: GenEnum<ClientState> = /*@__PURE__*/
   enumDesc(file_darkcad_v1_app, 1);
 
 /**
+ * Ob für den Stand einer Revision ein Prüfbericht vorliegt.
+ *
  * @generated from enum darkcad.v1.ReportState
  */
 export enum ReportState {
   /**
+   * Kein Wert gesetzt.
+   *
    * @generated from enum value: REPORT_STATE_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,
 
   /**
+   * Es gibt keinen Prüfbericht.
+   *
    * @generated from enum value: REPORT_STATE_NONE = 1;
    */
   NONE = 1,
 
   /**
+   * Der Prüfbericht gilt für genau diesen Stand.
+   *
    * @generated from enum value: REPORT_STATE_VALID = 2;
    */
   VALID = 2,
 
   /**
+   * Modell oder Regeln wurden seit dem Prüfbericht geändert.
+   *
    * @generated from enum value: REPORT_STATE_OUTDATED = 3;
    */
   OUTDATED = 3,
@@ -1029,30 +1235,42 @@ export const ReportStateSchema: GenEnum<ReportState> = /*@__PURE__*/
   enumDesc(file_darkcad_v1_app, 2);
 
 /**
+ * Ob die Ausgaben noch zum Stand einer Revision passen.
+ *
  * @generated from enum darkcad.v1.OutputsState
  */
 export enum OutputsState {
   /**
+   * Kein Wert gesetzt.
+   *
    * @generated from enum value: OUTPUTS_STATE_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,
 
   /**
+   * Es gab noch kein CAD Lock.
+   *
    * @generated from enum value: OUTPUTS_STATE_NONE = 1;
    */
   NONE = 1,
 
   /**
+   * Die Ausgaben sind die des letzten CAD Lock und passen zum Stand.
+   *
    * @generated from enum value: OUTPUTS_STATE_CURRENT = 2;
    */
   CURRENT = 2,
 
   /**
+   * Modell, eine Regel oder ein Input wurde seitdem geändert.
+   *
    * @generated from enum value: OUTPUTS_STATE_OUTDATED = 3;
    */
   OUTDATED = 3,
 
   /**
+   * Eine Ausgabedatei fehlt oder weicht ab.
+   *
    * @generated from enum value: OUTPUTS_STATE_CHANGED = 4;
    */
   CHANGED = 4,

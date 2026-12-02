@@ -88,6 +88,9 @@ pub(crate) const ALLOWED_ACTIONS: &[(&str, AllowedAction)] = &[
     ("darkcad.client.enter", PLAIN),
 ];
 
+/// The command of the core that runs the background service.
+pub(crate) const SERVICE: &str = "dienst";
+
 /// The fixed command lines of the core: what stands in front of the values of one call.
 pub(crate) const COMMAND: &str = "app-befehl";
 pub(crate) const QUERY: &str = "app-abfrage";

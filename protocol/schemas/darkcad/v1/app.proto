@@ -12,7 +12,7 @@ package darkcad.v1;
 // Thema darkcad.projects: ändert sich, sobald sich an einem Projekt etwas ändert, auch durch
 // eine KI oder von Hand. Die Oberfläche fragt dann neu ab, was sie gerade zeigt.
 message ProjectsState {
-  // Aus dem Stand aller Projekte berechnet.
+  // Aus dem Stand aller Projekte berechnet. Leer ohne Projekte.
   string version = 1;
   // Zahl der Projekte.
   uint32 projects = 2;
@@ -20,32 +20,54 @@ message ProjectsState {
 
 // Thema darkcad.rules: ändert sich mit jeder Änderung an einer Regeldatei für alle Projekte.
 message RulesState {
+  // Aus dem Wortlaut der Regeldateien aller Rubriken und der Zeichnungen berechnet.
   string version = 1;
 }
 
+// Die Rolle einer KI an der Tür.
 enum Role {
+  // Kein Wert gesetzt.
   ROLE_UNSPECIFIED = 0;
+  // Der Konstrukteur: Er ändert das Modell.
   ROLE_CONSTRUCTOR = 1;
+  // Der Prüfer: Er misst und berichtet, er ändert nichts.
   ROLE_CHECKER = 2;
 }
 
 // Eine KI, die gerade durch die Tür arbeitet.
 message AiSession {
+  // Wie sich die KI beim Verbinden nennt.
   string who = 1;
+  // Ihre Rolle.
   Role role = 2;
+  // Seit wann sie verbunden ist, in Sekunden seit 1970.
   int64 since_unix_s = 3;
-  // 0, solange die KI noch kein Werkzeug aufgerufen hat.
+  // Ihr letzter Aufruf. 0, solange die KI noch kein Werkzeug aufgerufen hat.
   int64 last_call_unix_s = 4;
   // Das gebundene Projekt, 0 ohne.
   uint32 project = 5;
+  // Die gebundene Revision, 0 ohne.
   uint32 revision = 6;
 }
 
 // Ein Teil, den die KIs für FreeCAD brauchen (Seite Settings).
 message McpPart {
+  // Der Name des Teils, z. B. "FreeCAD".
   string name = 1;
+  // Wo der Teil liegt.
   string place = 2;
+  // Ob er dort liegt.
   bool present = 3;
+}
+
+// Ein Schritt der Prüfung der Verbindung zu FreeCAD.
+message ConnectionStep {
+  // Der Name des Schritts, z. B. "Bridge".
+  string name = 1;
+  // Ob er bestanden ist.
+  bool passed = 2;
+  // Was er gefunden hat, im Klartext.
+  string text = 3;
 }
 
 // Thema darkcad.connection: FreeCAD, seine Bridge und die verbundenen KIs.
@@ -54,51 +76,61 @@ message ConnectionState {
   bool freecad_connected = 1;
   // Das Ergebnis der letzten Prüfung der Verbindung, Schritt für Schritt. Leer ohne Prüfung.
   repeated ConnectionStep last_check = 2;
+  // Die KIs, die gerade verbunden sind.
   repeated AiSession sessions = 3;
-  // Die Revision, die in FreeCAD aktiv ist, 0 ohne.
+  // Das Projekt der Revision, die in FreeCAD aktiv ist, 0 ohne.
   uint32 active_project = 4;
+  // Die Revision, die in FreeCAD aktiv ist, 0 ohne.
   uint32 active_revision = 5;
+  // Die Teile, die die KIs für FreeCAD brauchen.
   repeated McpPart parts = 6;
   // Wo die Bridge lauscht, z. B. "localhost:9876".
   string bridge_address = 7;
 }
 
-message ConnectionStep {
-  string name = 1;
-  bool passed = 2;
-  string text = 3;
-}
-
+// Ob die Tür bei einer KI eingetragen ist.
 enum ClientState {
+  // Kein Wert gesetzt.
   CLIENT_STATE_UNSPECIFIED = 0;
+  // Die KI ist auf diesem Rechner nicht installiert.
   CLIENT_STATE_NOT_INSTALLED = 1;
+  // Die KI ist installiert, die Tür steht nicht drin.
   CLIENT_STATE_MISSING = 2;
+  // Die Tür steht drin, und der alte Eintrag "freecad" nicht mehr.
   CLIENT_STATE_ENTERED = 3;
 }
 
+// Eine KI der KI-Liste.
 message AiClient {
+  // Der feste Schlüssel der KI, z. B. "claude-code".
   string key = 1;
+  // Ihr Name, wie die Seite ihn zeigt.
   string label = 2;
+  // Ob die Tür bei ihr eingetragen ist.
   ClientState state = 3;
-  // Seit wann diese KI verbunden ist, 0 wenn nicht.
+  // Seit wann diese KI verbunden ist, in Sekunden seit 1970. 0, wenn nicht.
   int64 connected_since_unix_s = 4;
 }
 
 // Thema darkcad.clients: die KI-Liste.
 message ClientsState {
+  // Die KIs in der Reihenfolge der Seite Settings.
   repeated AiClient clients = 1;
 }
 
 // --- Abfragen ----------------------------------------------------------------------------
 
+// Eine Revision eines Projekts.
 message RevisionRef {
+  // Die Nummer des Projekts.
   uint32 project = 1;
-  // 0 meint die letzte Revision des Projekts.
+  // Die Nummer der Revision. 0 meint die letzte Revision des Projekts.
   uint32 revision = 2;
 }
 
 // Für wen eine Regeldatei gilt.
 message RuleScope {
+  // Genau eines ist gesetzt.
   oneof scope {
     // Name einer Rubrik, z. B. "Blech".
     string rubrik = 1;
@@ -109,129 +141,196 @@ message RuleScope {
   }
 }
 
+// Abfrage: eine Seite der Projekte.
 message ProjectsQuery {
+  // Wie viele der neuesten Projekte übersprungen werden.
   uint32 offset = 1;
+  // Wie viele Projekte höchstens kommen. 0 meint die größte Seite.
   uint32 limit = 2;
 }
 
+// Abfrage: eine Seite der Historie einer Revision.
 message HistoryQuery {
+  // Die Revision.
   RevisionRef revision = 1;
   // Wie viele der neuesten Einträge übersprungen werden.
   uint32 offset = 2;
+  // Wie viele Einträge höchstens kommen. 0 meint die größte Seite.
   uint32 limit = 3;
 }
 
+// Eine Abfrage der Oberfläche.
 message QueryRequest {
+  // Genau eine Abfrage.
   oneof query {
+    // Die Projekte.
     ProjectsQuery projects = 1;
+    // Eine Revision mit allem, was ihre Schublade zeigt.
     RevisionRef revision = 2;
+    // Die Historie einer Revision.
     HistoryQuery history = 3;
+    // Die Regeln einer Regeldatei.
     RuleScope rules = 4;
   }
 }
 
+// Eine Revision in der Projektübersicht.
 message RevisionRow {
+  // Die Nummer der Revision.
   uint32 number = 1;
   // Die Kennung, z. B. "1_Haube_Rev1.0".
   string identifier = 2;
+  // Ob sie gesperrt ist (CAD Lock).
   bool locked = 3;
+  // Wann sie zuletzt geändert wurde, in Sekunden seit 1970.
   int64 changed_unix_s = 4;
 }
 
+// Ein Projekt in der Projektübersicht.
 message ProjectRow {
+  // Die feste Nummer des Projekts.
   uint32 number = 1;
+  // Der Name seiner Rubrik.
   string rubrik = 2;
+  // Der Name des Projekts.
   string name = 3;
+  // Seine Revisionen, die erste zuerst.
   repeated RevisionRow revisions = 4;
 }
 
 // Die Projekte, das neueste zuerst.
 message ProjectList {
+  // Die Projekte dieser Seite.
   repeated ProjectRow projects = 1;
+  // Wie viele Projekte es insgesamt gibt.
   uint32 total = 2;
 }
 
+// Eine Datei einer Revision.
 message FileRow {
+  // Der Dateiname.
   string name = 1;
+  // Die Größe in Byte.
   uint64 size = 2;
 }
 
+// Ob für den Stand einer Revision ein Prüfbericht vorliegt.
 enum ReportState {
+  // Kein Wert gesetzt.
   REPORT_STATE_UNSPECIFIED = 0;
+  // Es gibt keinen Prüfbericht.
   REPORT_STATE_NONE = 1;
+  // Der Prüfbericht gilt für genau diesen Stand.
   REPORT_STATE_VALID = 2;
+  // Modell oder Regeln wurden seit dem Prüfbericht geändert.
   REPORT_STATE_OUTDATED = 3;
 }
 
+// Ob die Ausgaben noch zum Stand einer Revision passen.
 enum OutputsState {
+  // Kein Wert gesetzt.
   OUTPUTS_STATE_UNSPECIFIED = 0;
+  // Es gab noch kein CAD Lock.
   OUTPUTS_STATE_NONE = 1;
+  // Die Ausgaben sind die des letzten CAD Lock und passen zum Stand.
   OUTPUTS_STATE_CURRENT = 2;
+  // Modell, eine Regel oder ein Input wurde seitdem geändert.
   OUTPUTS_STATE_OUTDATED = 3;
+  // Eine Ausgabedatei fehlt oder weicht ab.
   OUTPUTS_STATE_CHANGED = 4;
 }
 
 // Ein Punkt des Prüfberichts, der nicht erfüllt oder nicht prüfbar ist.
 message ReportPoint {
-  // "Rubrik", "Projekt" oder "Zeichnungen".
+  // Die Regeldatei: "Rubrik", "Projekt" oder "Zeichnungen".
   string rules = 1;
+  // Die Nummer der Regel in ihrer Datei.
   uint32 number = 2;
   // Der Wortlaut der Regel.
   string rule = 3;
+  // Das Ergebnis: "nicht erfüllt" oder "nicht prüfbar".
   string result = 4;
+  // Die Begründung des Prüfers.
   string reason = 5;
+  // Der Messwert, wo es einen gibt.
   string measured = 6;
 }
 
+// Die Regeln einer Regeldatei.
 message RuleList {
+  // Die Regeln, in ihrer Reihenfolge. Die Stelle ist die Nummer der Regel.
   repeated string rules = 1;
+  // Die Version der Regeldatei, für den nächsten Befehl.
   string version = 2;
   // Eine Rubrik ohne Regeln: offenes Design.
   bool free = 3;
 }
 
+// Eine Revision mit allem, was ihre Schublade zeigt.
 message RevisionDetail {
+  // Die Revision, mit ihrer wirklichen Nummer.
   RevisionRef revision = 1;
+  // Die Kennung, z. B. "1_Haube_Rev1.0".
   string identifier = 2;
+  // Der Name ihrer Rubrik.
   string rubrik = 3;
   // Der Ordner in der Ablage, z. B. "Projects/Blech/1_Winkel/Rev1.0/".
   string folder = 4;
+  // Ob sie gesperrt ist (CAD Lock).
   bool locked = 5;
   // Die Version der Revision, für CAD Lock und Entsperren.
   string version = 6;
+  // Der Stand des Prüfberichts.
   ReportState report = 7;
+  // Der Stand der Ausgaben.
   OutputsState outputs_state = 8;
+  // Die Dateien in Inputs/.
   repeated FileRow inputs = 9;
   // Das Modell. Ohne Namen, solange die Revision keines hat.
   FileRow model = 10;
+  // Die Dateien in Outputs/.
   repeated FileRow outputs = 11;
+  // Die Projektregeln.
   RuleList rules = 12;
   // Die Punkte des gültigen Prüfberichts, die vor CAD Lock zu zeigen sind.
   repeated ReportPoint open_points = 13;
+  // Wie viele Einträge die Historie hat.
   uint32 history_entries = 14;
 }
 
+// Ein Eintrag der Historie.
 message HistoryEntry {
+  // Wer ihn geschrieben hat.
   string who = 1;
+  // Wann, in Sekunden seit 1970.
   int64 time_unix_s = 2;
   // Die Art des Eintrags, z. B. "text" oder "call".
   string kind = 3;
+  // Der Text des Eintrags.
   string text = 4;
 }
 
 // Einträge der Historie, der älteste zuerst.
 message HistoryPage {
+  // Die Einträge dieser Seite.
   repeated HistoryEntry entries = 1;
+  // Wie viele Einträge es insgesamt gibt.
   uint32 total = 2;
 }
 
+// Die Antwort auf eine Abfrage.
 message QueryResponse {
   // Leer, wenn die Abfrage beantwortet ist. Sonst der Klartext der Ablehnung.
   string rejected = 1;
+  // Das Ergebnis, passend zur Abfrage.
   oneof result {
+    // Die Projekte.
     ProjectList projects = 2;
+    // Die Revision.
     RevisionDetail revision = 3;
+    // Die Historie.
     HistoryPage history = 4;
+    // Die Regeln.
     RuleList rules = 5;
   }
 }
@@ -240,32 +339,42 @@ message QueryResponse {
 
 // Aktion darkcad.project.create
 message CreateProjectParams {
+  // Der Name der Rubrik.
   string rubrik = 1;
+  // Der Name des Projekts. Der Kern bereinigt ihn nach der Namensregel.
   string name = 2;
 }
 
 // Aktionen darkcad.revision.create, darkcad.revision.lock, darkcad.freecad.open und
-// darkcad.freecad.connect (dort darf die Revision fehlen).
+// darkcad.freecad.connect.
 message RevisionParams {
+  // Die Revision. Bei darkcad.freecad.connect darf sie fehlen.
   RevisionRef revision = 1;
 }
 
 // Aktionen darkcad.rule.add (Text), darkcad.rule.change (Nummer und Text) und
 // darkcad.rule.delete (Nummer).
 message RuleParams {
+  // Die Regeldatei.
   RuleScope scope = 1;
+  // Die Nummer der Regel, ab 1.
   uint32 number = 2;
+  // Der neue Wortlaut.
   string text = 3;
 }
 
 // Aktion darkcad.revision.unlock. Das Passwort steht nur hier, nie in einem Argument.
 message UnlockParams {
+  // Die Revision.
   RevisionRef revision = 1;
+  // Der Benutzer.
   string user = 2;
+  // Das Passwort.
   string password = 3;
 }
 
 // Aktion darkcad.client.enter
 message ClientParams {
+  // Der Schlüssel der KI, z. B. "claude-code".
   string key = 1;
 }

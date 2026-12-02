@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use thiserror::Error;
 
-use crate::darkcad::ENV_PREFIX;
+use crate::darkcad::{ENV_PREFIX, SERVICE};
 use crate::session::random_token;
 
 /// Every setting of the gateway. It has no `Debug` on purpose: it holds the app secret.
@@ -176,6 +176,15 @@ impl GatewayConfig {
     /// app secret is made new from the operating system's random source.
     pub fn unbundled() -> Result<Self, ConfigError> {
         Self::unbundled_from_lookup(|name| std::env::var(name))
+    }
+
+    /// The configuration of an app that brings everything along: the program of the core and
+    /// the directory of the built frontend, both from its own bundle. Nothing comes from the
+    /// environment; the app secret is made new from the operating system's random source.
+    pub fn bundled(core_program: PathBuf, static_dir: PathBuf) -> Self {
+        let mut config = Self::new(core_program, vec![SERVICE.to_owned()], random_token(32));
+        config.static_dir = Some(static_dir);
+        config
     }
 
     fn from_lookup(lookup: impl Fn(&str) -> Result<String, VarError>) -> Result<Self, ConfigError> {

@@ -253,7 +253,14 @@ export function fileAddress(ref: RevisionRef, area: FileArea, name: string): str
   return fileUrl({ ...place(ref), area, name });
 }
 
+// The largest file the interface adds. The gateway and the core hold the same limit.
+const MAX_ADDED_BYTES = 20 * 1024 * 1024;
+
 /** Puts a file into Inputs/ of a revision. */
-export function addInput(ref: RevisionRef, file: File): Promise<CommandResult> {
+export async function addInput(ref: RevisionRef, file: File): Promise<CommandResult> {
+  if (file.size > MAX_ADDED_BYTES) {
+    const text = `${file.name} ist größer als 20 MB. Größere Dateien bitte direkt in den Ordner Inputs der Revision legen.`;
+    return { accepted: false, text, result: "", versionConflict: false };
+  }
   return sendFile({ ...place(ref), name: file.name }, file);
 }

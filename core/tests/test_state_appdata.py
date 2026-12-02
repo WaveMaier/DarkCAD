@@ -1,8 +1,9 @@
+import sys
 from pathlib import Path
 
 import pytest
 
-from darkcad.state import appdata
+from darkcad.state import appdata, doorcopy
 
 
 @pytest.fixture
@@ -38,3 +39,33 @@ def test_practice_folder_of_a_test_run_wins(
     (app_data / "settings.toml").write_text('ablage = "/somewhere/11_DarkCAD"\n', encoding="utf-8")
     monkeypatch.setenv("DARKCAD_ABLAGE", "/practice")
     assert appdata.storage_root() == Path("/practice")
+
+
+def test_the_built_program_puts_a_copy_of_itself_where_the_ais_find_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle = tmp_path / "DarkCAD.app" / "darkcad"
+    (bundle / "_internal").mkdir(parents=True)
+    program = bundle / appdata.mcp_program().name
+    program.write_bytes(b"build 1")
+    (bundle / "_internal" / "lib.so").write_bytes(b"lib")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "home"))
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(program))
+
+    doorcopy.refresh()
+    copy = appdata.mcp_program()
+    assert copy.read_bytes() == b"build 1"
+    assert not copy.is_symlink()
+    assert (copy.parent / "_internal" / "lib.so").read_bytes() == b"lib"
+    # The same build again changes nothing; another build replaces the copy as a whole.
+    kept = copy.stat().st_mtime_ns
+    doorcopy.refresh()
+    assert copy.stat().st_mtime_ns == kept
+    program.write_bytes(b"build 2, larger")
+    (bundle / "_internal" / "lib.so").unlink()
+    doorcopy.refresh()
+    assert copy.read_bytes() == b"build 2, larger"
+    assert not (copy.parent / "_internal" / "lib.so").exists()
+    assert [entry.name for entry in copy.parent.parent.iterdir()] == [copy.parent.name]
