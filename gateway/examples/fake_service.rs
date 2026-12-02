@@ -29,9 +29,10 @@
 //! ```
 
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpStream;
+use std::net::{Shutdown, TcpStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use bytes::Bytes;
 use darkcad_gateway::darkcad::v1::{CoreStatus, StorageState};
@@ -178,6 +179,11 @@ fn watch_stdin(control: Option<TcpStream>) {
         if let Some(mut control) = control {
             // A test that closed its end does not wait for the line.
             let _ = writeln!(control, "stdin-closed");
+            // Windows drops unsent data when a process exits with an open socket: close the
+            // sending side and wait until the test has read the line and closed its end.
+            let _ = control.shutdown(Shutdown::Write);
+            let _ = control.set_read_timeout(Some(Duration::from_secs(5)));
+            while matches!(control.read(&mut sink), Ok(read) if read > 0) {}
         }
         std::process::exit(0);
     });
