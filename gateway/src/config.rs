@@ -30,6 +30,11 @@ pub struct GatewayConfig {
     /// Directory of the built frontend, served with a fallback to its `index.html`.
     /// Default: none, the gateway serves no static files.
     pub static_dir: Option<PathBuf>,
+    /// Origins that may open the WebSocket and send commands in addition to the gateway's own
+    /// origin, for example the frontend's development server. Each as scheme, host and port
+    /// without a path. In the environment: one origin per line. Default: none, only a page the
+    /// gateway served itself is accepted.
+    pub additional_origins: Vec<String>,
     /// Largest payload of one state in bytes. A larger one is reported to its subscribers as too
     /// large instead of being sent or cut. Sent to the client in the Welcome. Default 262144.
     pub max_state_full_bytes: u32,
@@ -115,6 +120,7 @@ impl GatewayConfig {
             app_secret,
             port: 0,
             static_dir: None,
+            additional_origins: Vec::new(),
             max_state_full_bytes: 262_144,
             heartbeat_interval_ms: 15_000,
             stale_after_missed_heartbeats: 2,
@@ -142,13 +148,13 @@ impl GatewayConfig {
         lookup: impl Fn(&str) -> Result<String, VarError>,
     ) -> Result<Self, ConfigError> {
         let env = Env(lookup);
-        let service_args = env.text("service_args")?.unwrap_or_default();
         let mut config = Self::new(
             PathBuf::from(env.required("service_program")?),
-            service_args.lines().map(str::to_owned).collect(),
+            env.lines("service_args")?,
             env.required("app_secret")?,
         );
         config.static_dir = env.text("static_dir")?.map(PathBuf::from);
+        config.additional_origins = env.lines("additional_origins")?;
         read!(env => config:
             port,
             max_state_full_bytes,
@@ -172,13 +178,20 @@ impl GatewayConfig {
     }
 
     /// Refuses a configuration the gateway cannot run with: a missing service program or app
-    /// secret, or a zero where zero would switch a bound off.
+    /// secret, an additional origin no browser would send, or a zero where zero would switch a
+    /// bound off.
     pub fn validate(&self) -> Result<(), ConfigError> {
         if self.service_program.as_os_str().is_empty() {
             return Err(ConfigError::Missing(var_name("service_program")));
         }
         if self.app_secret.is_empty() {
             return Err(ConfigError::Missing(app_secret_var()));
+        }
+        if let Some(origin) = self.additional_origins.iter().find(|o| !is_origin(o)) {
+            return Err(ConfigError::Invalid {
+                key: var_name("additional_origins"),
+                value: origin.clone(),
+            });
         }
         let zero = first_zero!(self:
             max_state_full_bytes,
@@ -214,6 +227,17 @@ impl GatewayConfig {
     }
 }
 
+/// An origin as a browser sends it: scheme and authority, nothing after them. Anything else in
+/// the allowlist would never match and so be a setting without effect.
+fn is_origin(origin: &str) -> bool {
+    ["http://", "https://"]
+        .iter()
+        .filter_map(|scheme| origin.strip_prefix(scheme))
+        .any(|authority| {
+            !authority.is_empty() && !authority.contains(|c: char| c == '/' || c.is_whitespace())
+        })
+}
+
 /// The environment behind a lookup function, so the parsing can be tested without touching the
 /// process environment.
 struct Env<F>(F);
@@ -229,6 +253,16 @@ impl<F: Fn(&str) -> Result<String, VarError>> Env<F> {
                 value: "not valid unicode".to_owned(),
             }),
         }
+    }
+
+    /// A list setting: one entry per line, empty lines skipped.
+    fn lines(&self, setting: &str) -> Result<Vec<String>, ConfigError> {
+        let text = self.text(setting)?.unwrap_or_default();
+        Ok(text
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(str::to_owned)
+            .collect())
     }
 
     fn required(&self, setting: &str) -> Result<String, ConfigError> {
@@ -267,6 +301,7 @@ mod tests {
         let config = from(&REQUIRED).unwrap();
         assert_eq!(config.service_program, PathBuf::from("/opt/service"));
         assert!(config.service_args.is_empty() && config.static_dir.is_none());
+        assert!(config.additional_origins.is_empty());
         assert_eq!(config.port, 0);
         assert_eq!(config.max_state_full_bytes, 262_144);
         assert_eq!(config.liveness_window(), Duration::from_secs(30));
@@ -279,6 +314,7 @@ mod tests {
         vars.extend([
             ("service_args", "reporter\n--root\n/with space/dir"),
             ("static_dir", "/srv/app"),
+            ("additional_origins", "http://127.0.0.1:5173\nhttps://dev.example\n"),
             ("port", "8123"),
             ("heartbeat_interval_ms", "250"),
             ("service_max_failures", "3"),
@@ -289,6 +325,10 @@ mod tests {
             ["reporter", "--root", "/with space/dir"]
         );
         assert_eq!(config.static_dir, Some(PathBuf::from("/srv/app")));
+        assert_eq!(
+            config.additional_origins,
+            ["http://127.0.0.1:5173", "https://dev.example"]
+        );
         assert_eq!(
             (
                 config.port,
@@ -301,14 +341,14 @@ mod tests {
 
     #[test]
     fn missing_invalid_and_zero_settings_are_refused() {
-        let missing = |setting| Err(ConfigError::Missing(var_name(setting)));
+        let missing = |setting| Some(ConfigError::Missing(var_name(setting)));
         assert_eq!(
             from(&[("app_secret", "s")]).err(),
-            missing("service_program").err()
+            missing("service_program")
         );
         assert_eq!(
             from(&[("service_program", "p")]).err(),
-            missing("app_secret").err()
+            missing("app_secret")
         );
         let with = |setting, value| {
             let mut vars = REQUIRED.to_vec();
@@ -327,6 +367,17 @@ mod tests {
             })
         };
         assert_eq!(with("port", "70000"), invalid("port", "70000"));
+        // An origin has a scheme and no path; anything else would never match a request.
+        for origin in [
+            "127.0.0.1:5173",
+            "http://127.0.0.1:5173/",
+            "http://",
+            "http://a b",
+            "*",
+        ] {
+            let refused = invalid("additional_origins", origin);
+            assert_eq!(with("additional_origins", origin), refused, "{origin}");
+        }
         assert_eq!(with("max_clients", "many"), invalid("max_clients", "many"));
         for setting in [
             "heartbeat_interval_ms",

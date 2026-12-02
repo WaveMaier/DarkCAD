@@ -12,7 +12,7 @@ use axum::http::header::{
     CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, REFERRER_POLICY, SET_COOKIE,
     X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS,
 };
-use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -32,8 +32,9 @@ pub struct AppState {
     pub hub: Arc<StateHub>,
     pub sessions: SessionStore,
     pub clients: AtomicUsize,
-    /// The `Host` values and origins of the gateway's own address; nothing else is served.
+    /// The gateway's own address, the only `Host` a request may name.
     pub allowed_hosts: Vec<String>,
+    /// The gateway's own origin and the additional ones of the configuration.
     pub allowed_origins: Vec<String>,
     /// Turns true when the gateway shuts down.
     pub shutdown: watch::Receiver<bool>,
@@ -47,14 +48,16 @@ impl AppState {
         addr: SocketAddr,
         shutdown: watch::Receiver<bool>,
     ) -> Arc<Self> {
-        let names = [addr.to_string(), format!("localhost:{}", addr.port())];
+        let own_origin = format!("http://{addr}");
         Arc::new(Self {
             sessions: SessionStore::new(cfg.max_sessions, Duration::from_millis(cfg.session_ttl_ms)),
+            allowed_hosts: vec![addr.to_string()],
+            allowed_origins: std::iter::once(own_origin)
+                .chain(cfg.additional_origins.iter().cloned())
+                .collect(),
             cfg,
             hub,
             clients: AtomicUsize::new(0),
-            allowed_origins: names.iter().map(|n| format!("http://{n}")).collect(),
-            allowed_hosts: names.into(),
             shutdown,
         })
     }
@@ -98,33 +101,29 @@ async fn enforce_host(State(app): State<Arc<AppState>>, req: Request, next: Next
     next.run(req).await
 }
 
-/// Issues the session: only to a request that carries the app secret. The cookie is HttpOnly and
-/// SameSite=Strict; the CSRF token comes back in a response header.
+/// The session of the app window: its cookie (HttpOnly, SameSite=Strict) and its CSRF token.
+/// A request gets them with the app secret or with the cookie of a session that is still valid.
+/// The window keeps the secret in memory only, so after a reload it comes with its cookie alone.
 async fn session_bootstrap(State(app): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     if let Err(why) = session::check_fetch_site(&headers) {
         return (StatusCode::FORBIDDEN, why).into_response();
     }
-    if !session::has_app_secret(&headers, &app.cfg.app_secret) {
-        return (StatusCode::UNAUTHORIZED, "app secret required").into_response();
-    }
-    let mut res = StatusCode::NO_CONTENT.into_response();
-    res.headers_mut()
-        .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    let existing = session::session_token(&headers).filter(|t| app.sessions.validate(t));
-    let token = existing.unwrap_or_else(|| {
-        let token = app.sessions.issue();
-        res.headers_mut()
-            .append(SET_COOKIE, session::set_cookie(&token));
-        token
-    });
-    if let Some(csrf) = app
-        .sessions
-        .csrf_of(&token)
-        .and_then(|csrf| HeaderValue::from_str(&csrf).ok())
-    {
-        res.headers_mut().insert(CSRF_HEADER, csrf);
-    }
-    res
+    let existing = session::session_token(&headers)
+        .and_then(|token| app.sessions.csrf(&token).map(|csrf| (token, csrf)));
+    let (token, csrf) = match existing {
+        Some(session) => session,
+        None if session::has_app_secret(&headers, &app.cfg.app_secret) => app.sessions.issue(),
+        None => return (StatusCode::UNAUTHORIZED, "app secret or session required").into_response(),
+    };
+    (
+        StatusCode::NO_CONTENT,
+        [
+            (CACHE_CONTROL, "no-store".to_owned()),
+            (SET_COOKIE, session::set_cookie(&token)),
+            (HeaderName::from_static(CSRF_HEADER), csrf),
+        ],
+    )
+        .into_response()
 }
 
 async fn spa(State(app): State<Arc<AppState>>, req: Request) -> Response {

@@ -5,10 +5,8 @@ use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use axum::http::{
-    header::{COOKIE, HOST, ORIGIN},
-    HeaderMap, HeaderValue,
-};
+use axum::http::header::{COOKIE, HOST, ORIGIN};
+use axum::http::HeaderMap;
 use subtle::ConstantTimeEq;
 
 use crate::darkcad::{APP_SECRET_HEADER, SESSION_COOKIE};
@@ -44,8 +42,9 @@ impl SessionStore {
         self.inner.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn issue(&self) -> String {
-        let token = random_token(32);
+    /// A new session: its token for the cookie and its CSRF token.
+    pub fn issue(&self) -> (String, String) {
+        let (token, csrf) = (random_token(32), random_token(32));
         let now = Instant::now();
         let mut sessions = self.sessions();
         sessions.retain(|_, s| now.duration_since(s.seen) < self.ttl);
@@ -58,38 +57,30 @@ impl SessionStore {
                 sessions.remove(&token);
             }
         }
-        sessions.insert(
-            token.clone(),
-            Session {
-                created: now,
-                seen: now,
-                csrf: random_token(32),
-            },
-        );
-        token
+        let session = Session {
+            created: now,
+            seen: now,
+            csrf: csrf.clone(),
+        };
+        sessions.insert(token.clone(), session);
+        (token, csrf)
     }
 
-    pub fn validate(&self, token: &str) -> bool {
+    /// The CSRF token of a session that exists and has not expired. Counts as a use of it.
+    pub fn csrf(&self, token: &str) -> Option<String> {
         let now = Instant::now();
         let mut sessions = self.sessions();
         match sessions.get_mut(token) {
             Some(s) if now.duration_since(s.seen) < self.ttl => {
                 s.seen = now;
-                true
+                Some(s.csrf.clone())
             }
             Some(_) => {
                 sessions.remove(token);
-                false
+                None
             }
-            None => false,
+            None => None,
         }
-    }
-
-    pub fn csrf_of(&self, token: &str) -> Option<String> {
-        self.sessions()
-            .get(token)
-            .filter(|s| s.seen.elapsed() < self.ttl)
-            .map(|s| s.csrf.clone())
     }
 }
 
@@ -129,21 +120,19 @@ pub fn session_token(headers: &HeaderMap) -> Option<String> {
         })
 }
 
-/// The gateway listens on loopback without TLS, so the cookie carries no `Secure`.
-pub fn set_cookie(token: &str) -> HeaderValue {
-    HeaderValue::from_str(&format!(
-        "{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict"
-    ))
-    .expect("cookie name and token are ascii")
+/// The `Set-Cookie` value of a session. The gateway listens on loopback without TLS, so the
+/// cookie carries no `Secure`.
+pub fn set_cookie(token: &str) -> String {
+    format!("{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict")
 }
 
 pub fn has_valid_session(headers: &HeaderMap, store: &SessionStore) -> bool {
-    session_token(headers).is_some_and(|token| store.validate(&token))
+    session_token(headers).is_some_and(|token| store.csrf(&token).is_some())
 }
 
 /// The request carries the CSRF token of its session.
 pub fn has_csrf_token(headers: &HeaderMap, store: &SessionStore) -> bool {
-    let expected = session_token(headers).and_then(|token| store.csrf_of(&token));
+    let expected = session_token(headers).and_then(|token| store.csrf(&token));
     match (header(headers, CSRF_HEADER), expected) {
         (Some(presented), Some(expected)) => {
             same_secret(presented.as_bytes(), expected.as_bytes())
@@ -184,7 +173,7 @@ mod tests {
         for (name, value) in pairs {
             map.append(
                 axum::http::HeaderName::from_bytes(name.as_bytes()).unwrap(),
-                HeaderValue::from_str(value).unwrap(),
+                axum::http::HeaderValue::from_str(value).unwrap(),
             );
         }
         map
@@ -193,7 +182,7 @@ mod tests {
     #[test]
     fn the_session_cookie_is_http_only_and_same_site_strict() {
         assert_eq!(
-            set_cookie("t").to_str().unwrap(),
+            set_cookie("t"),
             format!("{SESSION_COOKIE}=t; Path=/; HttpOnly; SameSite=Strict")
         );
     }
@@ -201,16 +190,16 @@ mod tests {
     #[test]
     fn sessions_are_bounded_and_expire() {
         let store = SessionStore::new(2, Duration::from_secs(60));
-        let first = store.issue();
-        assert!(store.validate(&first));
+        let (first, csrf) = store.issue();
+        assert_eq!(store.csrf(&first), Some(csrf));
         store.issue();
         store.issue();
         assert_eq!(store.sessions().len(), 2);
+        assert_eq!(store.csrf("unknown"), None);
 
         let expired = SessionStore::new(2, Duration::ZERO);
-        let token = expired.issue();
-        assert!(!expired.validate(&token));
-        assert!(expired.csrf_of(&token).is_none());
+        let (token, _) = expired.issue();
+        assert_eq!(expired.csrf(&token), None);
     }
 
     #[test]
@@ -234,15 +223,12 @@ mod tests {
     #[test]
     fn the_csrf_token_belongs_to_its_session() {
         let store = SessionStore::new(4, Duration::from_secs(60));
-        let (mine, other) = (store.issue(), store.issue());
-        let csrf = store.csrf_of(&mine).unwrap();
+        let ((mine, csrf), (_, other_csrf)) = (store.issue(), store.issue());
         let cookie = format!("unrelated=1; {SESSION_COOKIE}={mine}");
+        assert!(has_valid_session(&headers(&[("cookie", &cookie)]), &store));
         let request = |csrf: &str| headers(&[("cookie", &cookie), (CSRF_HEADER, csrf)]);
         assert!(has_csrf_token(&request(&csrf), &store));
-        assert!(!has_csrf_token(
-            &request(&store.csrf_of(&other).unwrap()),
-            &store
-        ));
+        assert!(!has_csrf_token(&request(&other_csrf), &store));
         assert!(!has_csrf_token(&headers(&[("cookie", &cookie)]), &store));
         assert!(!has_csrf_token(&headers(&[(CSRF_HEADER, &csrf)]), &store));
     }
