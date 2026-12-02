@@ -20,7 +20,7 @@ enum TopicClass {
 
 // Nummernräume: 1 bis 89 gehören DarkBot und bleiben reserviert, 90 bis 109 gehören DarkCAD.
 // Eine Nummer wird nie wiederverwendet. Dieselbe Tabelle steht an drei Stellen und muss
-// übereinstimmen: hier, in gateway/src/topics.rs und in frontend/src/core/realtime/topicTable.ts.
+// übereinstimmen: hier, in gateway/src/darkcad.rs und in frontend/src/core/realtime/topicTable.ts.
 enum TopicId {
   TOPIC_ID_UNSPECIFIED = 0;
   reserved 1 to 89;

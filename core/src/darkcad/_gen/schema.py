@@ -1,3 +1,3 @@
 """Schema id of the protobuf contract this code was generated from."""
 
-SCHEMA_ID = "0d55cb64208269b46b5fc33093a9e3a70eef375360b24662137bb1f676479b61"
+SCHEMA_ID = "4c6a393779c173bef64ab9b5c5018f51163fcec7999910694ed7ec48bd411e73"

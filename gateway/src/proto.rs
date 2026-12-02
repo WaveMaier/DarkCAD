@@ -1,5 +1,6 @@
 //! Generated types of the transport contract, package `darkbot.control.v1` (see build.rs).
-#![allow(clippy::all)]
+// Generated code and the contract's comments are not held to the lints of this crate.
+#![allow(clippy::all, rustdoc::all)]
 
 include!(concat!(env!("OUT_DIR"), "/darkbot.control.v1.rs"));
 

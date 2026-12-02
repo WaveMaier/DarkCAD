@@ -14,6 +14,7 @@ use thiserror::Error;
 
 use crate::darkcad::ENV_PREFIX;
 
+/// Every setting of the gateway. It has no `Debug` on purpose: it holds the app secret.
 #[derive(Clone)]
 pub struct GatewayConfig {
     /// Required. The program started as the background service. The gateway reads its frames
@@ -77,6 +78,7 @@ pub struct GatewayConfig {
     pub service_shutdown_grace_ms: u64,
 }
 
+/// A setting the gateway cannot run with, named by its environment variable.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ConfigError {
     #[error("{0} is required")]
@@ -91,7 +93,7 @@ fn var_name(setting: &str) -> String {
 }
 
 /// The environment variable of the app secret; the gateway keeps it away from the service.
-pub fn app_secret_var() -> String {
+pub(crate) fn app_secret_var() -> String {
     var_name("app_secret")
 }
 
@@ -144,9 +146,7 @@ impl GatewayConfig {
         Self::from_lookup(|name| std::env::var(name))
     }
 
-    fn from_lookup(
-        lookup: impl Fn(&str) -> Result<String, VarError>,
-    ) -> Result<Self, ConfigError> {
+    fn from_lookup(lookup: impl Fn(&str) -> Result<String, VarError>) -> Result<Self, ConfigError> {
         let env = Env(lookup);
         let mut config = Self::new(
             PathBuf::from(env.required("service_program")?),
@@ -180,7 +180,7 @@ impl GatewayConfig {
     /// Refuses a configuration the gateway cannot run with: a missing service program or app
     /// secret, an additional origin no browser would send, or a zero where zero would switch a
     /// bound off.
-    pub fn validate(&self) -> Result<(), ConfigError> {
+    pub(crate) fn validate(&self) -> Result<(), ConfigError> {
         if self.service_program.as_os_str().is_empty() {
             return Err(ConfigError::Missing(var_name("service_program")));
         }
@@ -216,13 +216,13 @@ impl GatewayConfig {
         }
     }
 
-    pub fn heartbeat_interval(&self) -> Duration {
+    pub(crate) fn heartbeat_interval(&self) -> Duration {
         Duration::from_millis(u64::from(self.heartbeat_interval_ms))
     }
 
     /// How long a client may leave heartbeats unanswered and how long one send to it may block:
     /// the heartbeat interval times the missed heartbeats.
-    pub fn liveness_window(&self) -> Duration {
+    pub(crate) fn liveness_window(&self) -> Duration {
         self.heartbeat_interval() * self.stale_after_missed_heartbeats
     }
 }
@@ -314,7 +314,10 @@ mod tests {
         vars.extend([
             ("service_args", "reporter\n--root\n/with space/dir"),
             ("static_dir", "/srv/app"),
-            ("additional_origins", "http://127.0.0.1:5173\nhttps://dev.example\n"),
+            (
+                "additional_origins",
+                "http://127.0.0.1:5173\nhttps://dev.example\n",
+            ),
             ("port", "8123"),
             ("heartbeat_interval_ms", "250"),
             ("service_max_failures", "3"),

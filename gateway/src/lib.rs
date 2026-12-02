@@ -30,12 +30,15 @@ use tracing::{error, info};
 
 pub use config::{ConfigError, GatewayConfig};
 
+/// Major version of the wire protocol. A client with another major is refused in the Welcome.
 pub const PROTOCOL_MAJOR: u32 = 1;
+/// Minor version of the wire protocol. Minors only add optional fields and never refuse a client.
 pub const PROTOCOL_MINOR: u32 = 0;
 /// Fingerprint of the schema files (protocol/scripts/schema-id.sh). The frontend carries the
 /// same value; the background service has to announce it in its Hello.
 pub const SCHEMA_ID: &str = include_str!("../../protocol/schema_id.txt");
 
+/// Why the gateway did not start.
 #[derive(Debug, Error)]
 pub enum StartError {
     #[error(transparent)]

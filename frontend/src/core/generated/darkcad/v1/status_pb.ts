@@ -47,6 +47,8 @@ export const CoreStatusSchema: GenMessage<CoreStatus> = /*@__PURE__*/
  */
 export enum StorageState {
   /**
+   * Kein Wert gesetzt. Kommt von einem Kern, der diesen Zustand noch nicht kennt.
+   *
    * @generated from enum value: STORAGE_STATE_UNSPECIFIED = 0;
    */
   UNSPECIFIED = 0,

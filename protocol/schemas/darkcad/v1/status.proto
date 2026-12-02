@@ -4,6 +4,7 @@ package darkcad.v1;
 
 // Ob der Kern seine Ablage (Rules/, Projects/) erreicht.
 enum StorageState {
+  // Kein Wert gesetzt. Kommt von einem Kern, der diesen Zustand noch nicht kennt.
   STORAGE_STATE_UNSPECIFIED = 0;
   // Die Ablage ist da und lesbar.
   STORAGE_STATE_OK = 1;

@@ -1,7 +1,7 @@
 import { ProjectId, TopicClass, TopicId, type TopicDescriptor } from "../generated/darkbot/control/v1/topics_pb";
 
 // Compile-time binding topic -> class, project and payload type. The same table stands in
-// topics.proto and in the gateway (topics.rs); the gateway sends its table in the Welcome and
+// topics.proto and in the gateway (darkcad.rs); the gateway sends its table in the Welcome and
 // checkDescriptor compares it with this one. A binding without a payload type is not available
 // and is never subscribed.
 

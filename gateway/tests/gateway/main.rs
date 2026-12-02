@@ -2,8 +2,12 @@
 //! service is the helper program `examples/fake_service.rs`, which every test drives step by
 //! step over a control connection. This file holds what the tests share: the control connection,
 //! a plain HTTP client and a WebSocket client.
+//!
+//! The access tests run on Tokio's current-thread runtime, the stream and process tests on the
+//! multi-thread runtime, as the gateway program does.
 
 mod access;
+mod golden;
 mod process;
 mod stream;
 
@@ -11,7 +15,7 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use darkcad_gateway::darkcad::{APP_SECRET_HEADER, TOPICS};
+use darkcad_gateway::darkcad::TOPICS;
 use darkcad_gateway::proto::{
     client_message, server_message, ClientMessage, ControlAck, Hello, Pong, ServerMessage,
     StateFull, Subscribe, Unsubscribe, Welcome,
@@ -102,7 +106,9 @@ impl Control {
 
     /// The next start of the helper.
     async fn started(&self) -> Service {
-        let (stream, _) = within("the service starts", self.listener.accept()).await.unwrap();
+        let (stream, _) = within("the service starts", self.listener.accept())
+            .await
+            .unwrap();
         let (read, write) = stream.into_split();
         let mut service = Service {
             lines: BufReader::new(read).lines(),
@@ -151,7 +157,10 @@ impl Service {
 }
 
 /// A started gateway with its first service process.
-async fn start(steps: &[&str], tune: impl FnOnce(&mut GatewayConfig)) -> (Gateway, Control, Service) {
+async fn start(
+    steps: &[&str],
+    tune: impl FnOnce(&mut GatewayConfig),
+) -> (Gateway, Control, Service) {
     let control = Control::bind().await;
     let mut config = control.config(steps);
     tune(&mut config);
@@ -233,7 +242,9 @@ async fn session(addr: SocketAddr) -> Session {
 }
 
 async fn session_with(addr: SocketAddr, secret: &str) -> Session {
-    let reply = http(addr, "GET", "/api/v1/session", &[(APP_SECRET_HEADER, secret)], b"").await;
+    // The header name as the app window sends it.
+    let headers = [("X-DarkCAD-App-Secret", secret)];
+    let reply = http(addr, "GET", "/api/v1/session", &headers, b"").await;
     assert_eq!(reply.status, 204);
     let cookie = reply.header("set-cookie").unwrap();
     Session {
@@ -258,7 +269,12 @@ async fn upgrade(
         );
     }
     let stream = TcpStream::connect(addr).await.unwrap();
-    match within("the upgrade", tokio_tungstenite::client_async(request, stream)).await {
+    match within(
+        "the upgrade",
+        tokio_tungstenite::client_async(request, stream),
+    )
+    .await
+    {
         Ok((ws, _)) => Ok(ws),
         Err(WsError::Http(response)) => Err(response.status().as_u16()),
         Err(e) => panic!("upgrade failed: {e}"),
@@ -306,10 +322,11 @@ impl Client {
         self.ws.send(Message::Binary(bytes.into())).await.unwrap();
     }
 
-    /// The next message of the gateway; `None` when the connection is closed.
-    async fn recv(&mut self) -> Option<server_message::Msg> {
+    /// The next message of the gateway, however long it takes; `None` when the connection is
+    /// closed.
+    async fn read(&mut self) -> Option<server_message::Msg> {
         loop {
-            match within("a message of the gateway", self.ws.next()).await {
+            match self.ws.next().await {
                 Some(Ok(Message::Binary(bytes))) => {
                     return ServerMessage::decode(bytes).unwrap().msg;
                 }
@@ -319,10 +336,15 @@ impl Client {
         }
     }
 
-    /// The next message that is no heartbeat. Every heartbeat is answered.
-    async fn next(&mut self) -> Option<server_message::Msg> {
+    /// The next message of the gateway; `None` when the connection is closed.
+    async fn recv(&mut self) -> Option<server_message::Msg> {
+        within("a message of the gateway", self.read()).await
+    }
+
+    /// The next message that is no heartbeat, however long it takes. Every heartbeat is answered.
+    async fn read_past_heartbeats(&mut self) -> Option<server_message::Msg> {
         loop {
-            match self.recv().await {
+            match self.read().await {
                 Some(server_message::Msg::Heartbeat(heartbeat)) => {
                     let pong = Pong {
                         heartbeat_id: heartbeat.heartbeat_id,
@@ -332,6 +354,11 @@ impl Client {
                 other => return other,
             }
         }
+    }
+
+    /// The next message that is no heartbeat. Heartbeats do not extend the time it may take.
+    async fn next(&mut self) -> Option<server_message::Msg> {
+        within("a message besides heartbeats", self.read_past_heartbeats()).await
     }
 
     async fn state(&mut self) -> StateFull {
@@ -382,7 +409,7 @@ impl Client {
 
     /// Answers heartbeats for `time` and fails on any other message.
     async fn nothing_but_heartbeats_for(&mut self, time: Duration) {
-        let quiet = tokio::time::timeout(time, self.next()).await;
+        let quiet = tokio::time::timeout(time, self.read_past_heartbeats()).await;
         assert!(quiet.is_err(), "unexpected message: {:?}", quiet.unwrap());
     }
 }

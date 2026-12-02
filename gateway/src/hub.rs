@@ -12,6 +12,7 @@ use tokio::sync::watch;
 use crate::proto::{StateFull, StateQuality, TopicId};
 use crate::topics;
 
+/// The latest value of one topic as the hub keeps it.
 #[derive(Debug, Clone)]
 pub struct CachedState {
     pub topic: TopicId,
@@ -40,8 +41,10 @@ impl CachedState {
     }
 }
 
+/// What a subscription sees: nothing before the first value of its topic, then the latest one.
 pub type Slot = Option<Arc<CachedState>>;
 
+/// One state as its source published it.
 #[derive(Debug, Clone)]
 pub struct StateUpdate {
     pub topic: TopicId,

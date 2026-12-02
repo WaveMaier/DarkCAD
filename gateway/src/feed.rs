@@ -265,15 +265,19 @@ impl Feed {
             },
             None => Some(Lost::Start(std::io::Error::other("stdout is not captured"))),
         };
-        // A lost source shows at once: subscribers keep the last value, marked as not current.
-        let detached = self.hub.mark_detached(&self.owned);
+        if lost.is_some() {
+            // A lost source shows at once: subscribers keep the last value, marked as not
+            // current. A shutdown marks nothing: the subscribers lose their connection instead.
+            let detached = self.hub.mark_detached(&self.owned);
+            info!(detached_topics = detached, "background service detached");
+        }
         let grace = Duration::from_millis(self.cfg.service_shutdown_grace_ms);
-        let status = stop(child, stdin, grace).await;
-        info!(detached_topics = detached, ?status, "background service stopped");
-        lost.map(|lost| match status {
-            Some(status) => format!("{lost} ({status})"),
-            None => lost.to_string(),
-        })
+        let status = stop(child, stdin, grace).await.map_or_else(
+            || "exit status unknown".to_owned(),
+            |status| status.to_string(),
+        );
+        info!(%status, "background service stopped");
+        lost.map(|lost| format!("{lost} ({status})"))
     }
 
     /// Reads the feed of one run: the Hello, then frames until the stream ends (`Ok`) or a frame

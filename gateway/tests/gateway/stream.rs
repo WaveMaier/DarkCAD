@@ -10,7 +10,7 @@ use darkcad_gateway::proto::{
 };
 use prost::Message;
 
-use super::{kill_hard, scratch, session, start, upgrade, Client, STATUS, WAIT};
+use super::{kill_hard, scratch, session, start, upgrade, within, Client, STATUS, WAIT};
 
 const OK: i32 = StateQuality::Ok as i32;
 const DETACHED: i32 = StateQuality::SourceDetached as i32;
@@ -20,7 +20,7 @@ fn key(state: &StateFull) -> (u64, u64, i32) {
     (state.generation, state.seq, state.quality)
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_subscriber_gets_the_current_state_and_every_newer_one() {
     let (gateway, _control, mut service) = start(&["hello=4", "state=1"], |_| {}).await;
     let addr = gateway.addr();
@@ -87,7 +87,7 @@ async fn a_subscriber_gets_the_current_state_and_every_newer_one() {
     gateway.shutdown().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_heartbeat_reports_what_was_sent_to_this_client() {
     let (gateway, _control, _service) = start(&["hello=2", "state=9"], |config| {
         config.heartbeat_interval_ms = 200;
@@ -120,7 +120,7 @@ async fn the_heartbeat_reports_what_was_sent_to_this_client() {
 /// The service sends a state only when it changes. A running service that says nothing for
 /// longer than every time bound of the gateway is healthy: its state stays OK, nothing is pushed
 /// and it is not restarted.
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_silent_service_stays_ok() {
     let (gateway, control, _service) = start(&["hello=1", "state=1"], |config| {
         config.heartbeat_interval_ms = 200;
@@ -152,7 +152,7 @@ async fn a_silent_service_stays_ok() {
     gateway.shutdown().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_killed_service_is_detached_at_once_and_its_restart_brings_a_higher_generation() {
     let generations = scratch("restart").join("generation");
     let generations_arg = format!("generations={}", generations.display());
@@ -198,14 +198,18 @@ async fn a_killed_service_is_detached_at_once_and_its_restart_brings_a_higher_ge
     gateway.shutdown().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_state_that_is_older_than_the_applied_one_is_discarded() {
-    let (gateway, control, mut first) = start(&["hello=5", "state=3"], |config| {
+    // Every start of the service is driven from here: steps given as arguments would run again
+    // at each restart.
+    let (gateway, control, mut first) = start(&[], |config| {
         config.service_restart_backoff_ms = 20;
     })
     .await;
     let addr = gateway.addr();
     let session = session(addr).await;
+    first.step("hello=5").await;
+    first.step("state=3").await;
     let mut watching = Client::subscribed(addr, &session).await;
     assert_eq!(key(&watching.state().await), (5, 3, OK));
 
@@ -235,7 +239,7 @@ async fn a_state_that_is_older_than_the_applied_one_is_discarded() {
     gateway.shutdown().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_state_that_is_too_large_is_an_error_of_its_topic_and_the_next_one_restores_it() {
     let (gateway, control, mut service) = start(&["hello=1", "state=1"], |config| {
         config.max_state_full_bytes = 1024;
@@ -275,7 +279,7 @@ fn peak_memory() -> u64 {
 
 /// A subscriber that stops reading gets no queue: the gateway keeps one value per topic, the
 /// subscriber misses what it did not read and loses its connection after the liveness window.
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_subscriber_that_stops_reading_builds_no_backlog_and_is_disconnected() {
     const STATES: u64 = 600;
     const STATE_BYTES: u64 = 128 * 1024;
@@ -292,9 +296,16 @@ async fn a_subscriber_that_stops_reading_builds_no_backlog_and_is_disconnected()
     assert_eq!(key(&stalled.state().await), (1, 1, OK));
     let mut reading = Client::subscribed(addr, &session).await;
     assert_eq!(key(&reading.state().await), (1, 1, OK));
-    let headers = [("origin", super::origin(addr)), ("cookie", session.cookie.clone())];
+    let headers = [
+        ("origin", super::origin(addr)),
+        ("cookie", session.cookie.clone()),
+    ];
     let headers: Vec<(&str, &str)> = headers.iter().map(|(n, v)| (*n, v.as_str())).collect();
-    assert_eq!(upgrade(addr, &headers).await.err(), Some(503), "both slots are taken");
+    assert_eq!(
+        upgrade(addr, &headers).await.err(),
+        Some(503),
+        "both slots are taken"
+    );
 
     // From here on `stalled` reads nothing, while the service publishes 75 MiB of states.
     #[cfg(target_os = "linux")]
@@ -316,6 +327,10 @@ async fn a_subscriber_that_stops_reading_builds_no_backlog_and_is_disconnected()
             "the process grew by {grown} bytes"
         );
     }
+
+    // The reader stays connected and keeps answering heartbeats, so the only slot that can
+    // become free is the one of the stalled subscriber.
+    let reader = tokio::spawn(async move { reading.read_past_heartbeats().await });
 
     // The gateway gives the stalled subscriber's slot away without it reading a single byte.
     let freed = loop {
@@ -346,7 +361,15 @@ async fn a_subscriber_that_stops_reading_builds_no_backlog_and_is_disconnected()
     assert!(received < STATES / 2, "{received} states were kept for it");
     assert!(highest < last);
 
+    // The reader was served the whole time: its connection ends only with the gateway.
+    assert!(!reader.is_finished());
     gateway.shutdown().await;
+    assert_eq!(
+        within("the reader's connection ends", reader)
+            .await
+            .unwrap(),
+        None
+    );
 }
 
 /// The seq of the reader's next state, counted in `read`.

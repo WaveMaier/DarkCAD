@@ -33,7 +33,7 @@ pub struct AppState {
     pub sessions: SessionStore,
     pub clients: AtomicUsize,
     /// The gateway's own address, the only `Host` a request may name.
-    pub allowed_hosts: Vec<String>,
+    pub host: String,
     /// The gateway's own origin and the additional ones of the configuration.
     pub allowed_origins: Vec<String>,
     /// Turns true when the gateway shuts down.
@@ -50,8 +50,11 @@ impl AppState {
     ) -> Arc<Self> {
         let own_origin = format!("http://{addr}");
         Arc::new(Self {
-            sessions: SessionStore::new(cfg.max_sessions, Duration::from_millis(cfg.session_ttl_ms)),
-            allowed_hosts: vec![addr.to_string()],
+            sessions: SessionStore::new(
+                cfg.max_sessions,
+                Duration::from_millis(cfg.session_ttl_ms),
+            ),
+            host: addr.to_string(),
             allowed_origins: std::iter::once(own_origin)
                 .chain(cfg.additional_origins.iter().cloned())
                 .collect(),
@@ -69,7 +72,10 @@ pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/ws/v1/gateway", get(ws::upgrade))
         .route("/api/v1/session", get(session_bootstrap))
-        .route("/api/v1/command", post(command::command).layer(command_limit))
+        .route(
+            "/api/v1/command",
+            post(command::command).layer(command_limit),
+        )
         .fallback(spa)
         .layer(middleware::from_fn_with_state(state.clone(), enforce_host))
         .layer(header(
@@ -95,7 +101,7 @@ pub fn router(state: Arc<AppState>) -> Router {
 /// Every route answers only under the gateway's own name: a page that reached the port through
 /// another host name (DNS rebinding) is refused.
 async fn enforce_host(State(app): State<Arc<AppState>>, req: Request, next: Next) -> Response {
-    if let Err(why) = session::check_host(req.headers(), &app.allowed_hosts) {
+    if let Err(why) = session::check_host(req.headers(), &app.host) {
         return (StatusCode::FORBIDDEN, why).into_response();
     }
     next.run(req).await
@@ -113,7 +119,9 @@ async fn session_bootstrap(State(app): State<Arc<AppState>>, headers: HeaderMap)
     let (token, csrf) = match existing {
         Some(session) => session,
         None if session::has_app_secret(&headers, &app.cfg.app_secret) => app.sessions.issue(),
-        None => return (StatusCode::UNAUTHORIZED, "app secret or session required").into_response(),
+        None => {
+            return (StatusCode::UNAUTHORIZED, "app secret or session required").into_response()
+        }
     };
     (
         StatusCode::NO_CONTENT,
@@ -196,7 +204,10 @@ mod tests {
             "no-cache"
         );
         assert_eq!(
-            cache_policy("/projects", &res(StatusCode::OK, "text/html; charset=utf-8")),
+            cache_policy(
+                "/projects",
+                &res(StatusCode::OK, "text/html; charset=utf-8")
+            ),
             "no-cache"
         );
         assert_eq!(
@@ -218,7 +229,12 @@ mod tests {
         for path in ["/", "/projects", "/projects/7/rules"] {
             assert!(client_route(path), "{path}");
         }
-        for path in ["/assets/app.js", "/assets/x", "/api/v1/nothing", "/favicon.ico"] {
+        for path in [
+            "/assets/app.js",
+            "/assets/x",
+            "/api/v1/nothing",
+            "/favicon.ico",
+        ] {
             assert!(!client_route(path), "{path}");
         }
     }

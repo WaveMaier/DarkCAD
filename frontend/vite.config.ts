@@ -16,7 +16,6 @@ function gatewayProxy(): Record<string, ProxyOptions> {
   return {
     "/api/v1/session": { target, changeOrigin: true },
     "/ws/v1/gateway": { target, ws: true, changeOrigin: true },
-    "/healthz": { target, changeOrigin: true },
   };
 }
 

@@ -152,7 +152,10 @@ async fn the_websocket_needs_host_origin_and_session() {
         assert_eq!(refused(headers).await, Some(403));
     }
     // Foreign host name, as a rebound DNS name would send it.
-    for host in ["evil.example".to_owned(), format!("evil.example:{}", addr.port())] {
+    for host in [
+        "evil.example".to_owned(),
+        format!("evil.example:{}", addr.port()),
+    ] {
         let mut headers = good();
         headers.push(("host", host));
         assert_eq!(refused(headers).await, Some(403));
@@ -201,7 +204,14 @@ async fn an_additional_origin_from_the_configuration_is_accepted() {
             ("x-csrf-token", csrf.as_str()),
             PROTOBUF,
         ];
-        let answer = http(addr, "POST", "/api/v1/command", &headers, &command(unix_ns_now())).await;
+        let answer = http(
+            addr,
+            "POST",
+            "/api/v1/command",
+            &headers,
+            &command(unix_ns_now()),
+        )
+        .await;
         assert_eq!(answer.status, if accepted { 200 } else { 403 }, "{origin}");
     }
 

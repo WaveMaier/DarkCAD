@@ -6,7 +6,7 @@ use crate::topics::TopicSpec;
 
 /// Generated payload types of the package `darkcad.v1`. The gateway forwards payloads as bytes
 /// and never reads them; the types are here for the programs that link this library.
-#[allow(clippy::all)]
+#[allow(clippy::all, rustdoc::all)]
 pub mod v1 {
     include!(concat!(env!("OUT_DIR"), "/darkcad.v1.rs"));
 }

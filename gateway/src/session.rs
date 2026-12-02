@@ -14,7 +14,6 @@ use crate::darkcad::{APP_SECRET_HEADER, SESSION_COOKIE};
 /// Response header of the session route and request header of every change.
 pub const CSRF_HEADER: &str = "x-csrf-token";
 
-#[derive(Clone)]
 struct Session {
     created: Instant,
     seen: Instant,
@@ -134,16 +133,15 @@ pub fn has_valid_session(headers: &HeaderMap, store: &SessionStore) -> bool {
 pub fn has_csrf_token(headers: &HeaderMap, store: &SessionStore) -> bool {
     let expected = session_token(headers).and_then(|token| store.csrf(&token));
     match (header(headers, CSRF_HEADER), expected) {
-        (Some(presented), Some(expected)) => {
-            same_secret(presented.as_bytes(), expected.as_bytes())
-        }
+        (Some(presented), Some(expected)) => same_secret(presented.as_bytes(), expected.as_bytes()),
         _ => false,
     }
 }
 
-pub fn check_host(headers: &HeaderMap, allowed: &[String]) -> Result<(), &'static str> {
+/// The request names the gateway's own address as its `Host`.
+pub fn check_host(headers: &HeaderMap, own: &str) -> Result<(), &'static str> {
     match header(headers, HOST.as_str()) {
-        Some(host) if allowed.iter().any(|a| a.eq_ignore_ascii_case(host)) => Ok(()),
+        Some(host) if host.eq_ignore_ascii_case(own) => Ok(()),
         Some(_) => Err("host not allowed"),
         None => Err("host missing"),
     }
@@ -235,11 +233,12 @@ mod tests {
 
     #[test]
     fn host_origin_and_fetch_site_follow_their_allowlists() {
-        let allowed = ["127.0.0.1:4000".to_owned(), "localhost:4000".to_owned()];
-        assert!(check_host(&headers(&[("host", "LOCALHOST:4000")]), &allowed).is_ok());
-        assert!(check_host(&headers(&[("host", "127.0.0.1:4001")]), &allowed).is_err());
-        assert!(check_host(&headers(&[("host", "evil.example")]), &allowed).is_err());
-        assert!(check_host(&HeaderMap::new(), &allowed).is_err());
+        let host = |value| headers(&[("host", value)]);
+        assert!(check_host(&host("127.0.0.1:4000"), "127.0.0.1:4000").is_ok());
+        assert!(check_host(&host("127.0.0.1:4001"), "127.0.0.1:4000").is_err());
+        assert!(check_host(&host("localhost:4000"), "127.0.0.1:4000").is_err());
+        assert!(check_host(&host("evil.example"), "127.0.0.1:4000").is_err());
+        assert!(check_host(&HeaderMap::new(), "127.0.0.1:4000").is_err());
 
         let origins = ["http://127.0.0.1:4000".to_owned()];
         let origin = |value| headers(&[("origin", value)]);

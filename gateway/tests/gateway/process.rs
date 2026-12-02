@@ -1,10 +1,11 @@
 //! Processes: the gateway gives up on a service that keeps failing, takes its service with it
 //! when it stops, and the gateway program announces its address.
 
+use std::net::SocketAddr;
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 
-use darkcad_gateway::darkcad::{APP_SECRET_HEADER, ENV_PREFIX};
+use darkcad_gateway::darkcad::APP_SECRET_HEADER;
 use darkcad_gateway::proto::StateQuality;
 use darkcad_gateway::GatewayConfig;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
@@ -27,7 +28,7 @@ async fn give_up_reason(gateway: &darkcad_gateway::Gateway) -> String {
     }
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_service_that_keeps_failing_is_not_restarted_any_more_and_the_reason_is_kept() {
     let backoff = Duration::from_millis(30);
     let (gateway, control, mut first) = start(&[], |config| {
@@ -72,7 +73,7 @@ async fn a_service_that_keeps_failing_is_not_restarted_any_more_and_the_reason_i
     gateway.shutdown().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_service_program_that_cannot_be_started_is_given_up_with_its_reason() {
     let missing = fake_service().with_file_name("no-such-program");
     let mut config = GatewayConfig::new(missing, Vec::new(), SECRET.to_owned());
@@ -87,7 +88,7 @@ async fn a_service_program_that_cannot_be_started_is_given_up_with_its_reason() 
     gateway.shutdown().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn failures_outside_the_window_do_not_add_up() {
     let (gateway, control, mut first) = start(&[], |config| {
         config.service_max_failures = 2;
@@ -107,7 +108,7 @@ async fn failures_outside_the_window_do_not_add_up() {
     gateway.shutdown().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_shutdown_leaves_no_service_behind() {
     // The service exits when its stdin is closed.
     const OWN_SECRET: &str = "the-secret-of-this-gateway-alone";
@@ -152,16 +153,16 @@ async fn a_shutdown_leaves_no_service_behind() {
 }
 
 /// The gateway program with its configuration from the environment and the helper as its service.
+/// The variable names are written out: they are the program's interface.
 fn gateway_program(control: &Control) -> Command {
-    let var = |setting: &str| format!("{ENV_PREFIX}{setting}");
     let mut command = Command::new(env!("CARGO_BIN_EXE_darkcad-gateway"));
     command
-        .env(var("SERVICE_PROGRAM"), fake_service())
+        .env("DARKCAD_GATEWAY_SERVICE_PROGRAM", fake_service())
         .env(
-            var("SERVICE_ARGS"),
+            "DARKCAD_GATEWAY_SERVICE_ARGS",
             format!("{}\nhello=1\nstate=1", control.arg()),
         )
-        .env(var("APP_SECRET"), SECRET)
+        .env("DARKCAD_GATEWAY_APP_SECRET", SECRET)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -169,7 +170,7 @@ fn gateway_program(control: &Control) -> Command {
     command
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_program_prints_its_address_and_a_killed_program_leaves_no_service_behind() {
     let control = Control::bind().await;
     let mut program = gateway_program(&control).spawn().unwrap();
@@ -178,25 +179,25 @@ async fn the_program_prints_its_address_and_a_killed_program_leaves_no_service_b
     within("the address line", stdout.read_line(&mut line))
         .await
         .unwrap();
-    let addr = line
-        .strip_prefix(&format!("{ENV_PREFIX}ADDR="))
+    let addr: SocketAddr = line
+        .strip_prefix("DARKCAD_GATEWAY_ADDR=")
         .and_then(|addr| addr.trim_end().parse().ok())
         .unwrap_or_else(|| panic!("unexpected first line: {line:?}"));
+    assert!(addr.ip().is_loopback() && addr.port() != 0);
     let mut service = control.started().await;
 
     // The program serves: session with the secret from the environment, state of its service.
     let mut client = Client::subscribed(addr, &session(addr).await).await;
     assert_eq!(client.state().await.seq, 1);
-    // The service does not see the app secret.
-    let secret_var = format!("{ENV_PREFIX}APP_SECRET");
-    service.step(&format!("env={secret_var}")).await;
-    assert_eq!(
-        service.line().await,
-        Some(format!("env={secret_var}:unset"))
-    );
-    let own_var = format!("{ENV_PREFIX}SERVICE_PROGRAM");
-    service.step(&format!("env={own_var}")).await;
-    assert_eq!(service.line().await, Some(format!("env={own_var}:set")));
+    // The service inherits the environment of the program, but not the app secret.
+    for (variable, state) in [
+        ("DARKCAD_GATEWAY_APP_SECRET", "unset"),
+        ("DARKCAD_GATEWAY_SERVICE_PROGRAM", "set"),
+    ] {
+        service.step(&format!("env={variable}")).await;
+        let reported = service.line().await;
+        assert_eq!(reported, Some(format!("env={variable}:{state}")));
+    }
 
     // Killed without any chance to clean up: the service sees its stdin close and exits itself.
     program.kill().await.unwrap();
@@ -208,11 +209,11 @@ async fn the_program_prints_its_address_and_a_killed_program_leaves_no_service_b
     assert_eq!(rest, "");
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_program_refuses_to_start_without_its_app_secret() {
     let control = Control::bind().await;
     let mut command = gateway_program(&control);
-    command.env_remove(format!("{ENV_PREFIX}APP_SECRET"));
+    command.env_remove("DARKCAD_GATEWAY_APP_SECRET");
     let output = within("the program ends", command.output()).await.unwrap();
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
@@ -221,7 +222,7 @@ async fn the_program_refuses_to_start_without_its_app_secret() {
 
 /// Ctrl-C ends the program in order: the service is asked to exit and the exit code is 0.
 #[cfg(unix)]
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_interrupted_program_shuts_down_in_order() {
     let control = Control::bind().await;
     let mut program = gateway_program(&control).spawn().unwrap();

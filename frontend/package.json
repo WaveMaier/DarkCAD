@@ -16,7 +16,8 @@
     "lint:css": "node scripts/check-graphite-css.mjs",
     "test": "vitest run",
     "gen": "node scripts/gen-proto.mjs",
-    "gen:check": "node scripts/gen-proto.mjs --check"
+    "gen:check": "node scripts/gen-proto.mjs --check",
+    "lint:proto": "buf lint ../protocol"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",

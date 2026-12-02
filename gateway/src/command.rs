@@ -79,7 +79,11 @@ fn allowed_action(name: &str) -> Option<AllowedAction> {
         .map(|(_, action)| *action)
 }
 
-fn rejected(request: &CommandRequest, reason: CommandRejectReason, detail: &str) -> CommandResponse {
+fn rejected(
+    request: &CommandRequest,
+    reason: CommandRejectReason,
+    detail: &str,
+) -> CommandResponse {
     CommandResponse {
         status: CommandStatus::Rejected as i32,
         request_id: request.request_id.clone(),

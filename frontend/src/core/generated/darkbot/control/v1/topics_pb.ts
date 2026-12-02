@@ -120,7 +120,7 @@ export const TopicClassSchema: GenEnum<TopicClass> = /*@__PURE__*/
 /**
  * Nummernräume: 1 bis 89 gehören DarkBot und bleiben reserviert, 90 bis 109 gehören DarkCAD.
  * Eine Nummer wird nie wiederverwendet. Dieselbe Tabelle steht an drei Stellen und muss
- * übereinstimmen: hier, in gateway/src/topics.rs und in frontend/src/core/realtime/topicTable.ts.
+ * übereinstimmen: hier, in gateway/src/darkcad.rs und in frontend/src/core/realtime/topicTable.ts.
  *
  * @generated from enum darkbot.control.v1.TopicId
  */
