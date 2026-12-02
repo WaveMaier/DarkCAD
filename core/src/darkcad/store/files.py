@@ -94,6 +94,25 @@ def checksums(folder: Path) -> dict[str, str]:
     return found
 
 
+def imprint(folder: Path, leave_out: tuple[Path, ...] = ()) -> dict[str, tuple[int, int, int]]:
+    """Size, change time and rights of everything below a folder, by its path from there.
+
+    Enough to see afterwards that something was added, removed or changed, without reading it.
+    What lies in one of the folders to leave out is not looked at.
+    """
+    found = {}
+    for path in folder.rglob("*") if folder.is_dir() else []:
+        if any(skipped == path or skipped in path.parents for skipped in leave_out):
+            continue
+        try:
+            seen = path.lstat()
+        except OSError:
+            continue
+        size = seen.st_size if stat.S_ISREG(seen.st_mode) else 0
+        found[path.relative_to(folder).as_posix()] = (size, seen.st_mtime_ns, seen.st_mode)
+    return found
+
+
 def make_folders(parent: Path, names: tuple[str, ...]) -> None:
     for name in names:
         (parent / name).mkdir(parents=True, exist_ok=True)

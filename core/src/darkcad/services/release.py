@@ -207,7 +207,12 @@ def _change(
 def _locks(revision: Revision) -> tuple[str, ...]:
     """The revision and the rule files for all projects: their wording goes into the proof."""
     rubrik = revision.project.rubrik
-    return (locks.revision(revision), locks.rules(RubrikRules(rubrik)), locks.rules(DrawingRules()))
+    return (
+        locks.revision(revision),
+        locks.rules(RubrikRules(rubrik)),
+        locks.rules(DrawingRules()),
+        locks.STORAGE,
+    )
 
 
 def _from_app(secret: str) -> None:

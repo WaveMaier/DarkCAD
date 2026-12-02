@@ -96,6 +96,7 @@ Stand 01.12.2026. Alle Entscheidungen sind getroffen. E1 steht wie im ersten Pla
 | E9 | Signieren der Mac-App | Ohne Apple Developer ID, wie heute bei „FreeCAD KI“. Installiert wird mit einem Befehl: Er lädt die Version von GitHub, prüft die Prüfsumme und legt die App nach `/Applications`. So fragt macOS nicht nach. Wer stattdessen die DMG im Browser lädt, muss die App je Version einmal in den Systemeinstellungen freigeben. Eine Developer ID lässt sich später ohne Umbau ergänzen. |
 | E10 | Repo öffentlich oder privat? | Öffentlich. Die Mac-Tests bei GitHub sind damit kostenlos. Quelltext und DarkBot-Stylesheet sind für jeden sichtbar. Ins Repo kommen deshalb nie Kundendaten, Schlüssel oder Passwörter. |
 | E11 | Projekte und Revisionen | Von dir vorgegeben am 01.12.2026: Jedes Projekt hat einen festen Ordner mit unveränderlicher Nummer. Alle Revisionen liegen darin, als `Rev1.0`, `Rev2.0`, `Rev3.0`. Eine neue Revision entsteht über den Knopf „Neue Revision“. Einzelheiten in 4.4. |
+| E12 | Wo wird getestet? | Von dir vorgegeben am 02.12.2026: Der Schwerpunkt liegt auf dem Programm, nicht auf den Tests. Vollständig getestet wird auf deinem Mac, nicht bei GitHub. GitHub prüft nur das Nötigste: Stil, Typen, Bau und die schnellen Tests, auf Linux. Alle Tests, die in den Phasen mit [CI] stehen, laufen stattdessen auf dem Mac, mit einem Befehl: `checks/alles-testen.sh`. Neue Tests entstehen nur noch, wo sie wenig kosten oder ein Fehler teuer wäre. Das Windows-Programm wird in Phase 8 auf dem Windows-Rechner übersetzt und geprüft, nicht bei GitHub. |
 
 ---
 
@@ -580,25 +581,24 @@ Die Zeile „Makros freigegeben“ aus v1 entfällt, weil DarkCAD keine Makros m
 | Abdeckung | `domain` und `gate` mindestens 90 %, weil dort die Regeln der Tür stehen. |
 | Vertrag | Protobuf ist der einzige Vertrag zwischen Kern und Oberfläche. Rust, TypeScript und Python werden aus denselben Dateien erzeugt. `buf` prüft Stil und Brüche. Feste Beispiel-Bytes je Nachricht müssen alle drei Sprachen gleich lesen. |
 | Versionen | Eine Versionsnummer für Kern und App. Der Server der Bridge ist fest eingebaut (0.8.0). DarkCAD prüft beim Verbinden, ob FreeCAD und die Bridge in FreeCAD dazu passen. |
-| Entscheidungen | Jede Entscheidung E1 bis E11 liegt als kurze Datei in `docs/entscheidungen/`. |
+| Entscheidungen | Jede Entscheidung E1 bis E12 liegt als kurze Datei in `docs/entscheidungen/`. |
 | Lizenzen | Die Lizenzhinweise der mitgelieferten Teile liegen der App bei (Server der Bridge, three.js, OpenCascade). Wird in Phase 5 geprüft. Mit dem KI-Fenster kommt React dazu. |
 | Daten | Tests benutzen nur künstliche Beispiele. Im Repo liegt nie eine Ablage. |
 | Tests | Jeder Test läuft in einem Testprogramm, das bei einem fehlgeschlagenen Punkt mit Fehler endet. Die drei Skripte in `design/tests/` tun das nicht: Sie melden Fehler nur als Text und enden mit Erfolg. Sie bleiben eingefroren und zählen nicht zur Abnahme. |
 
 Die Bauregeln aus 4.7 gehören zu jedem dieser Läufe.
 
-**CI bei GitHub**, bei jedem Stand:
+**CI bei GitHub**, bei jedem Stand, nach E12 nur das Nötigste:
 
 | Lauf | Rechner | Inhalt |
 |---|---|---|
-| Prüfen | Linux | Stil, Typen, Schichtenregel, Tests von Kern und Tür. Dazu Vertrag prüfen, Gateway bauen und testen, Oberfläche prüfen und testen. |
-| Mac | macOS mit Apple Silicon | dieselben Tests, dazu ab Phase 2 der Bau von `darkcad` als Programm, ab Phase 4 Tests mit echtem FreeCAD, ab Phase 5 Bau der App und Starttest, ab Phase 6 Tests des KI-Fensters mit nachgestelltem Claude Code |
-| Windows | Windows | übersetzt Gateway, Kern und Oberfläche und fährt alle Tests, die kein FreeCAD und keinen Mac brauchen (4.8) |
-| Release | macOS mit Apple Silicon | bei einem Versions-Tag: `DarkCAD.app` und DMG als Download |
+| Kern | Linux | Stil, Typen, Schichtenregel, unbenutzter Code, Tests des Kerns, Bauregeln |
+| Gateway | Linux | Stil, Clippy, Tests |
+| Oberfläche | Linux | Typen, Stil, Regeln, Tests, Bau |
 
-Die Verpackung läuft ab Phase 2 im CI mit, nicht erst in Phase 7. So zeigen sich Probleme mit Apple Silicon früh.
+Die Läufe auf Mac und Windows, die Tests im Browser, die Tests der App und die Gegenprobe laufen nicht mehr bei GitHub. Sie laufen auf deinem Mac mit `checks/alles-testen.sh`.
 
-**Tests auf deinem Mac:** Was echtes FreeCAD mit Fenster oder eine echte KI braucht, läuft auf deinem Mac. Ist der Mac an die Session angehängt, führe ich diese Tests selbst aus. Sonst bekommst du eine kurze Liste zum Abhaken. Im Plan steht bei jedem Test **[CI]** oder **[Mac]**.
+**Tests auf deinem Mac:** `checks/alles-testen.sh` fährt alle Tests des Repos der Reihe nach. Wo in den Phasen [CI] steht, ist seit E12 dieser Befehl gemeint. Was echtes FreeCAD mit Fenster oder eine echte KI braucht, läuft ebenfalls auf deinem Mac. Ist der Mac an die Session angehängt, führe ich diese Tests selbst aus. Sonst bekommst du eine kurze Liste zum Abhaken. Im Plan steht bei jedem Test **[CI]** oder **[Mac]**.
 
 ---
 
@@ -906,7 +906,7 @@ Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4
 
 ## 12. Stand
 
-Stand 01.12.2026. Du hast den Plan freigegeben. Alle Entscheidungen E1 bis E11 sind getroffen. Alle 34 Befunde stehen im Register.
+Stand 02.12.2026. Du hast den Plan am 01.12.2026 freigegeben. Alle Entscheidungen E1 bis E12 sind getroffen. Alle 37 Befunde stehen im Register. Phase 0 ist abgeschlossen, der Kern aus Phase 1 gebaut.
 
 Gebaut wird zuerst vollständig im Repo und getestet bei GitHub, mit einer Übungsablage. Die echte Ablage auf deinem Mac kommt mit der Installation in Phase 7. Das Gerüst in Phase 0 entsteht aus der Auswahl des Architektur-Kits im Repo, ohne Teile von DarkBot.
 

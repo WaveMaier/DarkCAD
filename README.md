@@ -3,7 +3,7 @@
 Die Schnittstelle zwischen KI (Claude und andere) und FreeCAD: Die KI arbeitet nur über DarkCAD, hält sich an die Regeln je Rubrik und Projekt und legt am Ende mit **CAD Lock** immer dieselben Zeichnungen ab (STEP, Explosionszeichnung, DXF von allen Seiten).
 
 - **Plan:** [phasenplan_v2.md](phasenplan_v2.md)
-- **Aufbau:** [docs/architektur.md](docs/architektur.md) beschreibt, was gebaut ist, und wie man es baut und testet. [docs/begriffe.md](docs/begriffe.md) legt die Begriffe fest, [docs/entscheidungen/](docs/entscheidungen/) die Entscheidungen E1 bis E11.
+- **Aufbau:** [docs/architektur.md](docs/architektur.md) beschreibt, was gebaut ist, und wie man es baut und testet. [docs/begriffe.md](docs/begriffe.md) legt die Begriffe fest, [docs/entscheidungen/](docs/entscheidungen/) die Entscheidungen E1 bis E12.
 - **Design-Vorlage:** [DarkCAD.html](DarkCAD.html) ist ein Klickdummy mit Beispielprojekten. Er wurde am 01.12.2026 eingefroren. Zum Ansehen die Datei im Browser öffnen. Die 3D-Vorschau lädt three.js und OpenCascade aus dem Internet.
 - **Vorgänger:** [referenz/freecad-ki/](referenz/freecad-ki/) enthält die Quellen der heutigen FreeCAD KI (`fc-mcp`, `fc-connect`). Sie liegen nur zum Nachlesen dort. DarkCAD löst sie ab.
 - **Vorlage KI-Fenster:** [referenz/darkma-ai-terminal/](referenz/darkma-ai-terminal/) enthält die Auswahl aus dem Darkma-AI-Terminal, nach der das KI-Fenster von DarkCAD gebaut wird.
@@ -11,7 +11,9 @@ Die Schnittstelle zwischen KI (Claude und andere) und FreeCAD: Die KI arbeitet n
 
 ## Stand
 
-Phase 1 des Plans. Das Gerüst steht: Kern, Gateway, Oberfläche und App-Fenster laufen zusammen und zeigen den Zustand des Kerns per Push. Der Kern kann Projekte, Revisionen, Regeln, Historie, Prüfbericht, CAD Lock und Entsperren, als Kommandozeile `darkcad`. Die Tür für die KI, FreeCAD, die Ausgaben und die Seiten der Oberfläche folgen in den Phasen 2 bis 7.
+Phase 2 des Plans. Das Gerüst steht: Kern, Gateway, Oberfläche und App-Fenster laufen zusammen und zeigen den Zustand des Kerns per Push. Der Kern kann Projekte, Revisionen, Regeln, Historie, Prüfbericht, CAD Lock und Entsperren, als Kommandozeile `darkcad`. Die Tür für die KI (`darkcad mcp`) prüft jeden Werkzeugaufruf und reicht ihn an FreeCAD weiter. Echtes FreeCAD, die Ausgaben und die Seiten der Oberfläche folgen in den Phasen 3 bis 7.
+
+Getestet wird vollständig auf dem Mac: `checks/alles-testen.sh`. Bei GitHub läuft nur ein kleiner Teil.
 
 | Ordner | Inhalt |
 |---|---|

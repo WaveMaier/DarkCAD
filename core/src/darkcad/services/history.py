@@ -18,8 +18,14 @@ def read(revision: Revision) -> list[Entry]:
 
 def add(revision: Revision, who: str, text: str, now: datetime) -> None:
     """Writes into the history what was wanted and what was done, in plain text."""
-    folder = layout.revision_dir(commands.root(), revision) / layout.HISTORY
     entry = history.entry(now, Kind.TEXT, who, text)
-    with locks.held((locks.revision(revision),), holder=f"die Historie von {revision.identifier}"):
+    record(revision, history.file_name(entry.time, entry.who), entry)
+
+
+def record(revision: Revision, file: str, entry: Entry) -> None:
+    """Adds an entry to one history file of a revision."""
+    folder = layout.revision_dir(commands.root(), revision) / layout.HISTORY
+    needed = (locks.revision(revision), locks.STORAGE)
+    with locks.held(needed, holder=f"die Historie von {revision.identifier}"):
         release.recover(revision)
-        history_files.append(folder, history.file_name(entry.time, entry.who), entry)
+        history_files.append(folder, file, entry)

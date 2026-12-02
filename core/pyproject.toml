@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "DarkCAD-Kern: Ablage, Tür und Anschlüsse"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "freecad-robust-mcp==0.8.0",
     "protobuf>=5.29,<7",
     "watchdog>=6,<7",
 ]
@@ -61,7 +62,7 @@ ignore_names = ["on_any_event"]
 
 # Abdeckung: mindestens 90 % dort, wo die Regeln stehen (Plan, Abschnitt 7).
 [tool.coverage.run]
-source = ["darkcad.domain"]
+source = ["darkcad.domain", "darkcad.gate"]
 
 [tool.coverage.report]
 fail_under = 90
@@ -87,8 +88,10 @@ name = "Schichten des Kerns"
 type = "layers"
 layers = [
     "darkcad.cli",
-    "darkcad.reporter",
+    "darkcad.mcp | darkcad.reporter",
     "darkcad.services",
+    "darkcad.connectors.freecad",
+    "darkcad.gate",
     "darkcad.state",
     "darkcad.store",
     "darkcad.domain",
@@ -97,7 +100,7 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "Zugänge rufen nur die Aufgaben auf"
 type = "forbidden"
-source_modules = ["darkcad.cli", "darkcad.reporter"]
+source_modules = ["darkcad.cli", "darkcad.mcp", "darkcad.reporter"]
 forbidden_modules = ["darkcad.state", "darkcad.store"]
 allow_indirect_imports = true
 

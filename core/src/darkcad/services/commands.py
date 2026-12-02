@@ -60,7 +60,8 @@ def run(asked: Request, change: Change) -> Receipt:
     """
     request, expected = command.request_id(asked.id), asked.expected
     fingerprint = command.fingerprint(change.action, change.target, expected or "", change.details)
-    with locks.held(change.locks, holder=f"„{change.action}“ an {change.target}"):
+    needed = (*change.locks, locks.STORAGE)
+    with locks.held(needed, holder=f"„{change.action}“ an {change.target}"):
         change.prepare()
         kept = receipts.find(request)
         if kept is not None and kept.fingerprint != fingerprint:

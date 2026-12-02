@@ -1,6 +1,6 @@
 # Aufbau von DarkCAD
 
-Dieses Dokument beschreibt, was gebaut ist. Was gebaut werden soll und warum, steht im [Plan](../phasenplan_v2.md), Abschnitt 4 und 5. Stand: Phase 1.
+Dieses Dokument beschreibt, was gebaut ist. Was gebaut werden soll und warum, steht im [Plan](../phasenplan_v2.md), Abschnitt 4 und 5. Stand: Phase 2. Die Tür für die KI ist in [tuer.md](tuer.md) beschrieben.
 
 ## Teile
 
@@ -77,11 +77,13 @@ Eine Schicht kennt nur die Schichten über ihr in dieser Liste. `lint-imports` b
 | `domain` | Begriffe und Regeln ohne Dateizugriff: Namensregel, Projekt, Revision, Regeln, Version, Befehl und Quittung, Historie als Text, Prüfbericht, Stand von Prüfbericht und Ausgaben, Zugang |
 | `store` | die Ablage. `store/files.py` ist die einzige Stelle im Kern, die Dateien schreibt. |
 | `state` | die App-Daten: Dateisperren, Quittungen, laufende Vorgänge, Passwort-Hash, Fingerabdruck des App-Geheimnisses |
-| `services` | die Aufgaben: Projekt anlegen, neue Revision, Regeln ändern, Historie, Prüfbericht annehmen, CAD Lock, Entsperren |
-| `reporter` | baut die Rahmen für das Gateway |
+| `gate` | die Tür: erlaubt oder abgelehnt, mit Klartext |
+| `connectors` | die Schnittstelle der Anschlüsse und der Anschluss FreeCAD |
+| `services` | die Aufgaben: Projekt anlegen, neue Revision, Regeln ändern, Historie, Prüfbericht annehmen, CAD Lock, Entsperren, die Sitzung einer KI an der Tür |
+| `reporter`, `mcp` | bauen die Rahmen für das Gateway; MCP-Server für die KI |
 | `cli` | einziger Eingang für Befehle |
 
-`reporter` und `cli` rufen nur `services` auf, nie `state` oder `store`. Erzeugte Protobuf-Typen stehen nur in `reporter` und `cli`. Die übrigen Schichten aus dem Plan (`gate`, `connectors`, `agents`, `mcp`) entstehen in ihren Phasen.
+`reporter`, `mcp` und `cli` rufen nur `services` auf, nie `state` oder `store`. Erzeugte Protobuf-Typen stehen nur in `reporter` und `cli`. Die Schicht `agents` aus dem Plan entsteht in Phase 6.
 
 ## Wie der Kern ändert
 
@@ -115,11 +117,16 @@ Die Version einer Regeldatei ist die Prüfsumme ihrer Regeln. Die Version einer 
 | `historie <Nr>` | Historie einer Revision |
 | `sperren <Nr>`, `entsperren <Nr>` | CAD Lock und Entsperren. Nur aus der App: ihr Geheimnis kommt über die Standardeingabe. |
 | `zugang-aendern` | Benutzer und Passwort zum Entsperren ändern |
+| `mcp` | die Tür für eine KI |
+| `freecad-oeffnen <Nr>` | öffnet eine Revision in FreeCAD, vor jeder KI |
+| `bruecke` | der eingebaute Server der FreeCAD-Bridge. Die Tür startet ihn selbst. |
 | `dienst` | der Hintergrunddienst |
 
 Endet ein Befehl mit Code 3, hat der Kern ihn abgelehnt. Auf der Fehlerausgabe steht dann `Abgelehnt (<Code>): <Klartext>`.
 
 ## Bauen und testen
+
+Alle Tests auf einmal, auf dem eigenen Rechner: `checks/alles-testen.sh`. Bei GitHub läuft nur ein kleiner Teil (Entscheidung E12).
 
 Voraussetzungen: `uv`, Node 22 und Rust über `rustup` (die Version steht in `rust-toolchain.toml`). Unter Linux für das Fenster zusätzlich `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`.
 

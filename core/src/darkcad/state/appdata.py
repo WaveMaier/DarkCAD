@@ -58,6 +58,16 @@ def check_format() -> None:
         )
 
 
+def imprint() -> dict[str, tuple[int, int, int]]:
+    """The imprint of what the app data keeps for good: settings, format, access.
+
+    Left out is what the processes of DarkCAD change all the time on their own.
+    """
+    folder = app_data_dir()
+    passing = tuple(folder / name for name in ("locks", "sessions", "tickets", _GENERATION_FILE))
+    return files.imprint(folder, leave_out=passing)
+
+
 def next_generation() -> int:
     """Count one up and keep it, so every start of the reporter gets a higher generation."""
     counter = app_data_dir() / _GENERATION_FILE

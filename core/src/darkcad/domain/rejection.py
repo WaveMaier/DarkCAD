@@ -29,6 +29,22 @@ class Code(Enum):
     REPORT_REQUIRED = "report-required"
     NOT_SUPPORTED = "not-supported"
     NEWER_APP_DATA = "newer-app-data"
+    # The door.
+    SESSION_STOPPED = "session-stopped"
+    NO_PROJECT = "no-project"
+    WRONG_ROLE = "wrong-role"
+    TAKEN_OVER = "taken-over"
+    TOOL_UNKNOWN = "tool-unknown"
+    TOOL_BLOCKED = "tool-blocked"
+    WRONG_DOCUMENT = "wrong-document"
+    FILE_OUTSIDE_INPUTS = "file-outside-inputs"
+    MODEL_NOT_OPEN = "model-not-open"
+    OTHER_DOCUMENTS_OPEN = "other-documents-open"
+    WRONG_ARGUMENT = "wrong-argument"
+    UNSAVED_CHANGES = "unsaved-changes"
+    MODEL_REOPENED = "model-reopened"
+    ACTIVE_ELSEWHERE = "active-elsewhere"
+    CAD_UNREACHABLE = "cad-unreachable"
 
 
 class Rejection(Exception):

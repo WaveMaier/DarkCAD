@@ -21,6 +21,13 @@ _FOLDER = "locks"
 _REVISION = re.compile(r"^revision-([0-9]+)-([0-9]+)$")
 # The lock every creation of a project or revision holds: so two never get the same number.
 CREATION = "create"
+# The one lock for the CAD program: every call of one of its tools holds it from the check of
+# the session to the answer, and so does every change of the active revision.
+FREECAD = "freecad"
+# Everybody who writes into the storage holds it while writing, and a run of Python of an AI
+# holds it for its whole time. So whatever changes in the storage during that run was changed by
+# the run. Its name sorts behind every other lock: it is always taken last.
+STORAGE = "storage"
 # How long a command waits for a lock, and how long between two tries, in seconds.
 WAIT = 10.0
 _RETRY = 0.02
@@ -50,6 +57,11 @@ def revision(revision: Revision) -> str:
     return f"revision-{revision.project.number}-{revision.number}"
 
 
+def session(session_id: str) -> str:
+    """The name of the lock a session of an AI holds for as long as it lives."""
+    return f"session-{session_id}"
+
+
 def revision_of(name: str) -> tuple[int, int] | None:
     """The numbers of project and revision a lock name stands for, if it names a revision."""
     match = _REVISION.match(name)
@@ -68,8 +80,20 @@ def rules(scope: Scope) -> str:
             return revision(of_revision)
 
 
+# The locks this process holds, with how often it has taken each. A process that takes a lock it
+# already holds just goes on: the operating system would make it wait for itself.
+_mine: dict[str, int] = {}
+
+
 @contextmanager
 def _one(name: str, holder: str) -> Iterator[None]:
+    if name in _mine:
+        _mine[name] += 1
+        try:
+            yield
+        finally:
+            _mine[name] -= 1
+        return
     folder = app_data_dir() / _FOLDER
     files.make_folders(app_data_dir(), (_FOLDER,))
     told = folder / f"{name}.holder"
@@ -84,9 +108,24 @@ def _one(name: str, holder: str) -> Iterator[None]:
                 )
             time.sleep(_RETRY)
         files.write(told, holder.encode())
+        _mine[name] = 1
         yield
     finally:
         # Closing the file gives the lock back, as the end of the process would.
+        _mine.pop(name, None)
+        os.close(handle)
+
+
+def is_free(name: str) -> bool:
+    """Whether nobody holds the lock of that name right now."""
+    folder = app_data_dir() / _FOLDER
+    files.make_folders(app_data_dir(), (_FOLDER,))
+    if name in _mine:
+        return False
+    handle = os.open(folder / f"{name}.lock", os.O_RDWR | os.O_CREAT)
+    try:
+        return _try(handle)
+    finally:
         os.close(handle)
 
 

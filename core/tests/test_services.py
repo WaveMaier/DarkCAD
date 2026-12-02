@@ -2,6 +2,8 @@
 
 import itertools
 import json
+import subprocess
+import sys
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -563,14 +565,35 @@ def test_the_start_of_the_app_finishes_what_was_interrupted(
     assert history.read(revision) == entries
 
 
+HOLDER = """
+import sys
+from darkcad.domain.project import Project, Revision, Rubrik
+from darkcad.state import locks
+revision = Revision(Project(Rubrik.ABSCHIRMKAEFIG, 1, "Haube"), 1)
+with locks.held((locks.revision(revision),), holder="ein anderer Prozess"):
+    print("held", flush=True)
+    sys.stdin.read()
+"""
+
+
 def test_somebody_who_waits_too_long_for_a_lock_is_told_who_writes(
     ablage: Path, ask: Ask, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     revision = new_project(ask)
     monkeypatch.setattr(locks, "WAIT", 0.2)
-    with locks.held((locks.revision(revision),), holder="ein Test"):
+    with subprocess.Popen(
+        [sys.executable, "-c", HOLDER], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    ) as other:
+        assert other.stdout is not None
+        assert other.stdin is not None
+        assert other.stdout.readline().strip() == b"held"
         with pytest.raises(Rejection) as rejected:
-            history.add(revision, "Claude Code", "wartet", later())
+            history.add(revision, "Claude Code", "wartet", WHEN)
         assert rejected.value.code is Code.BUSY
-        assert "ein Test" in rejected.value.text
-    history.add(revision, "Claude Code", "jetzt frei", later())
+        assert "ein anderer Prozess" in rejected.value.text
+        other.stdin.close()
+        other.wait(timeout=15)
+    history.add(revision, "Claude Code", "jetzt frei", WHEN)
+    # A process does not wait for a lock it holds itself.
+    with locks.held((locks.revision(revision),), holder="dieser Test"):
+        history.add(revision, "Claude Code", "im eigenen Schutz", later())

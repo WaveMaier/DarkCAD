@@ -27,6 +27,12 @@ class Kind(Enum):
     """What an entry is. The value is what stands in the file."""
 
     TEXT = "Klartext"
+    # What the door writes without anybody asking: every call, every block of Python word for
+    # word, every refusal, and a violation the check after Python has found.
+    CALL = "Aufruf"
+    PYTHON = "Python"
+    REFUSAL = "Ablehnung"
+    VIOLATION = "Verstoß"
     ORIGIN = "Herkunft"
     REPORT = "Prüfbericht"
     LOCK = "CAD Lock"

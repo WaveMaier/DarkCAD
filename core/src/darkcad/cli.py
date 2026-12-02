@@ -12,6 +12,7 @@ from collections.abc import Callable
 from datetime import datetime
 from importlib.metadata import version
 
+from darkcad import mcp
 from darkcad.domain.access import Login
 from darkcad.domain.command import Receipt, Request
 from darkcad.domain.project import Revision
@@ -20,7 +21,7 @@ from darkcad.domain.rejection import Code, Rejection
 from darkcad.domain.rules import DrawingRules, ProjectRules, RubrikRules, Scope
 from darkcad.domain.stand import OutputsState, ReportState
 from darkcad.reporter import service
-from darkcad.services import app, history, projects, release, rules
+from darkcad.services import app, door, history, projects, release, rules
 
 # The fingerprint of the app's secret, given by the app to its background service.
 APP_SECRET_ENV = "DARKCAD_APP_SECRET_SHA256"
@@ -118,6 +119,13 @@ def _historie(args: argparse.Namespace) -> int:
     return OK
 
 
+def _oeffnen(args: argparse.Namespace) -> int:
+    revision = _revision(args)
+    door.open_in_freecad(revision)
+    print(f"In FreeCAD geöffnet: {revision.identifier}")
+    return OK
+
+
 def _entsperren(args: argparse.Namespace) -> int:
     secret, login = _secret_line(), Login(_secret_line(), _secret_line())
     return _answer(release.unlock(_revision(args), secret, login, _request(args), _now()))
@@ -163,6 +171,19 @@ def _parser() -> argparse.ArgumentParser:
         "dienst",
         _dienst,
         "Hintergrunddienst: meldet jeden neuen Zustand an die App, bis sie endet",
+    )
+    command("mcp", lambda _args: mcp.main(), "Die Tür für eine KI: MCP-Server über stdio")
+    command(
+        "bruecke",
+        lambda _args: door.bridge_server(),
+        "Der eingebaute Server der FreeCAD-Bridge. DarkCAD startet ihn selbst",
+    )
+    revision(
+        command(
+            "freecad-oeffnen",
+            _oeffnen,
+            "Öffnet eine Revision in FreeCAD. Der Benutzer hat Vorrang vor jeder KI",
+        )
     )
     command("projekte", _projekte, "Alle Projekte mit ihren Revisionen")
     revision(command("projekt", _projekt, "Stand einer Revision, mit ihrer Version"))

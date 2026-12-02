@@ -1,272 +1,89 @@
 name: CI
 
+# Bei GitHub läuft nur das Nötigste: Stil, Typen, Bau und die schnellen Tests, auf Linux.
+# Vollständig getestet wird auf dem Mac, mit checks/alles-testen.sh (Plan, Abschnitt 7).
+
 on:
   push:
   pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Ein laufender Lauf wird zu Ende geführt: Die Mac-Rechner von GitHub haben lange Wartezeiten.
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 # Fremde Bausteine sind auf einen festen Stand gelegt (B15). Der Kommentar nennt die Version.
-
 jobs:
   kern:
-    name: Kern (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+    name: Kern
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: core
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Ohne die Vorlagen bauen
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/referenz"
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
       - name: Abhängigkeiten nach uv.lock
         run: uv sync --locked
-      - name: Erzeugter Protobuf-Code ist aktuell
-        run: uv run python scripts/gen_proto.py --check
-      - name: Stil
+      - name: Stil, Typen, Schichten, unbenutzter Code
         run: |
           uv run ruff format --check . ../checks
           uv run ruff check . ../checks
-      - name: Typen
-        run: uv run mypy
-      - name: Schichtenregel
-        run: uv run lint-imports
-      - name: Kein unbenutzter Code
-        run: uv run vulture
-      - name: Tests des Kerns, mit Abdeckung der Fachlogik
-        run: uv run pytest --cov
-      - name: Selbsttest der Bauregeln
-        run: uv run pytest ../checks/tests
+          uv run mypy
+          uv run lint-imports
+          uv run vulture
+      - name: Tests des Kerns
+        run: uv run pytest -q
       - name: Bauregeln
         run: uv run python ../checks/bauregeln.py
 
-  oberflaeche:
-    name: Oberfläche (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Ohne die Vorlagen bauen
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Abhängigkeiten nach package-lock.json
-        run: npm ci
-      - name: Erzeugter Protobuf-Code ist aktuell
-        run: npm run gen:check
-      - name: Typen
-        run: npm run type-check
-      - name: Stil und Regeln
-        run: |
-          npm run lint
-          npm run lint:boundaries
-          npm run lint:generic
-          npm run lint:css
-          npm run lint:unused
-      - name: Tests der Oberfläche
-        run: npm run test
-      - name: Bau
-        run: npm run build
-
   gateway:
-    name: Gateway (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+    name: Gateway
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: gateway
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Ohne die Vorlagen bauen
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/referenz"
       - name: Rust in der festgelegten Version (rust-toolchain.toml)
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: gateway
-      - name: Stil
-        run: cargo fmt --check
-      - name: Clippy ohne Warnungen
-        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Stil und Clippy
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
       - name: Tests des Gateways
         run: cargo test --locked
 
-  app:
-    name: App (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Ohne die Vorlagen bauen
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
-        with:
-          enable-cache: true
-      - name: Rust in der festgelegten Version (rust-toolchain.toml)
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: app
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Bibliotheken für das Fenster, Bildschirm und Sitzungsbus (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev xvfb dbus
-      - name: Kern einrichten
-        working-directory: core
-        run: uv sync --locked
-      - name: Oberfläche bauen
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
-      - name: Stil
-        working-directory: app
-        run: cargo fmt --check
-      - name: Clippy ohne Warnungen
-        working-directory: app
-        run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Tests der App (Linux, mit Bildschirm und Sitzungsbus)
-        if: runner.os == 'Linux'
-        working-directory: app
-        run: dbus-run-session -- xvfb-run -a cargo test --locked
-      - name: Tests der App
-        if: runner.os != 'Linux'
-        working-directory: app
-        run: cargo test --locked
-
-  gegenprobe:
-    name: Gegenprobe
+  oberflaeche:
+    name: Oberfläche
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Ohne die Vorlagen bauen
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
-        with:
-          enable-cache: true
-      - name: Rust in der festgelegten Version (rust-toolchain.toml)
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: gateway
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Kern einrichten
-        working-directory: core
-        run: uv sync --locked
-      - name: Oberfläche einrichten
+    defaults:
+      run:
         working-directory: frontend
-        run: npm ci
-      - name: Jeder absichtliche Verstoß und jeder rote Test macht seine Prüfung rot
-        run: python3 checks/gegenprobe.py
-
-  vertrag:
-    name: Vertrag
-    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Ohne die Vorlagen bauen
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/referenz"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Abhängigkeiten nach package-lock.json
-        working-directory: frontend
         run: npm ci
-      - name: Stil des Vertrags
-        working-directory: frontend
-        run: npm run lint:proto
-      - name: Tabelle der Projektnamen stimmt mit der Vorlage
-        run: node protocol/scripts/namen-tabelle.mjs --check
-      - name: Schema-ID ist aktuell
+      - name: Typen, Stil und Regeln
         run: |
-          bash protocol/scripts/schema-id.sh
-          git diff --exit-code -- protocol/schema_id.txt
-
-  ende-zu-ende:
-    name: Ende zu Ende (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Ohne die Vorlagen bauen
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/referenz"
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
-        with:
-          enable-cache: true
-      - name: Rust in der festgelegten Version (rust-toolchain.toml)
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: gateway
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Kern einrichten
-        working-directory: core
-        run: uv sync --locked
-      - name: Gateway bauen
-        working-directory: gateway
-        run: cargo build --locked
-      - name: Oberfläche bauen
-        working-directory: frontend
+          npm run type-check
+          npm run lint
+          npm run lint:generic
+          npm run lint:css
+          npm run lint:unused
+      - name: Tests und Bau
         run: |
-          npm ci
+          npm run test
           npm run build
-      - name: Browser für die Tests
-        working-directory: frontend
-        run: npx playwright install --with-deps chromium webkit
-      - name: Oberfläche, Gateway und Kern zusammen im Browser
-        working-directory: frontend
-        run: npm run test:e2e
