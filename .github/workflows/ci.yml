@@ -157,6 +157,34 @@ jobs:
         working-directory: app
         run: cargo test --locked
 
+  gegenprobe:
+    name: Gegenprobe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: gateway
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Kern einrichten
+        working-directory: core
+        run: uv sync --locked
+      - name: Oberfläche einrichten
+        working-directory: frontend
+        run: npm ci
+      - name: Jeder absichtliche Verstoß und jeder rote Test macht seine Prüfung rot
+        run: python3 checks/gegenprobe.py
+
   vertrag:
     name: Vertrag
     runs-on: ubuntu-latest

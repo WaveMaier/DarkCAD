@@ -3,10 +3,11 @@
   python3 checks/bauregeln.py            check this repository
   python3 checks/bauregeln.py <root>     check another tree (used by the self-test)
 
-Checked here: B7 (no reference to a DarkBot project outside referenz/), B8 (flat structure, no
-catch-all folders) and B12 (the topic table is the same at its three places, and all parts carry
-the same version number). The other machine checks live with their language: import rules,
-generated types, complexity, unused code.
+Checked here: B7 (no reference to a DarkBot project outside referenz/, and the gateway names the
+product only in its one product module), B8 (flat structure, no catch-all folders) and B12 (the
+topic table is the same at its three places, and all parts carry the same version number). The
+other machine checks live with their language: import rules, generated types, complexity, unused
+code.
 """
 
 import json
@@ -45,6 +46,16 @@ FOREIGN_EXEMPT = {
     "checks/bauregeln.py",
 }
 FOREIGN_EXEMPT_ROOTS = ("referenz", "design", "checks/tests")
+
+# The one file of the gateway that holds everything about the product, and how the other files
+# may refer to it: as the path to that module, as the crate, as the generated names of its topics.
+GATEWAY_SOURCE = "gateway/src"
+GATEWAY_PRODUCT = "darkcad.rs"
+PRODUCT = re.compile(r"darkcad", re.IGNORECASE)
+PRODUCT_PATH = re.compile(
+    r"\bcrate::darkcad\b|\bdarkcad_gateway(?:::darkcad)?\b|\bmod darkcad;"
+    r"|\b(?:TopicId|ProjectId)::Darkcad\w*"
+)
 
 TOPIC_PROTO = "protocol/schemas/darkbot/control/v1/topics.proto"
 TOPIC_GATEWAY = "gateway/src/darkcad.rs"
@@ -106,8 +117,20 @@ def no_foreign_projects(repo: Path) -> list[str]:
     return problems
 
 
-def _numbers(text: str, pattern: str) -> set[int]:
-    return {int(n) for n in re.findall(pattern, text)}
+def generic_gateway(repo: Path) -> list[str]:
+    """B7: outside its one product module the gateway does not name the product."""
+    root = repo / GATEWAY_SOURCE
+    problems = []
+    for path in sorted(root.rglob("*.rs")) if root.is_dir() else []:
+        relative = path.relative_to(repo).as_posix()
+        if path.name == GATEWAY_PRODUCT:
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if PRODUCT.search(PRODUCT_PATH.sub("", line)):
+                problems.append(
+                    f"B7: {relative}:{number} names the product outside {GATEWAY_PRODUCT}"
+                )
+    return problems
 
 
 def same_topic_table(repo: Path) -> list[str]:
@@ -160,6 +183,7 @@ def check(repo: Path) -> list[str]:
     return [
         *flat_structure(repo),
         *no_foreign_projects(repo),
+        *generic_gateway(repo),
         *same_topic_table(repo),
         *one_version(repo),
     ]

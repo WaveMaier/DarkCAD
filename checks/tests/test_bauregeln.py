@@ -83,3 +83,17 @@ def test_a_part_with_another_version_is_reported(tmp_path: Path) -> None:
     assert len(problems) == 1
     assert "different versions" in problems[0]
     assert "app/Cargo.toml 1.1.0" in problems[0]
+
+
+def test_the_gateway_may_refer_to_its_product_module(tmp_path: Path) -> None:
+    _write(tmp_path, "gateway/src/darkcad.rs", 'pub const ENV_PREFIX: &str = "DARKCAD_";\n')
+    _write(tmp_path, "gateway/src/lib.rs", "pub mod darkcad;\nuse crate::darkcad::ENV_PREFIX;\n")
+    _write(tmp_path, "gateway/src/main.rs", "use darkcad_gateway::darkcad::ENV_PREFIX;\n")
+    _write(tmp_path, "gateway/src/hub.rs", "const TOPIC: TopicId = TopicId::DarkcadStatus;\n")
+    assert bauregeln.check(tmp_path) == []
+
+
+def test_the_product_in_a_generic_file_of_the_gateway_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "gateway/src/session.rs", 'const COOKIE: &str = "darkcad_session";\n')
+    problems = bauregeln.check(tmp_path)
+    assert problems == ["B7: gateway/src/session.rs:1 names the product outside darkcad.rs"]
