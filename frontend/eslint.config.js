@@ -20,7 +20,7 @@ export default [
   { rules: { complexity: ["error", MAX_COMPLEXITY] } },
   { files: KIT_FILES, rules: { complexity: "off" } },
   {
-    files: ["**/*.{js,mjs}"],
+    files: ["**/*.{js,mjs}", "tests/**", "playwright.config.ts"],
     languageOptions: { globals: globals.node },
   },
   {
