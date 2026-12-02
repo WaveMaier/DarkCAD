@@ -95,11 +95,22 @@ def of_revision(revision: Revision) -> list[Chat]:
     return [c for c in chats.every() if (c.project, c.revision) == place and not c.archived]
 
 
-def _command(
-    action: str, target: str, key: str, make: Callable[[], str], request: Request
+def _command(  # noqa: PLR0913
+    action: str,
+    target: str,
+    key: str,
+    make: Callable[[], str],
+    request: Request,
+    *,
+    also: tuple[str, ...] = (),
+    is_done: Callable[[], bool] = lambda: False,
 ) -> Receipt:
-    """A command of the AI window. It changes app data only, so it needs no version: the
-    request id alone makes a repeat harmless. What `make` returns is the result, if any."""
+    """A command of the AI window. It needs no version: the request id alone makes a repeat
+    harmless. What `make` returns is the result, if any.
+
+    `also` names the locks `make` needs beyond the one of the session, so that all are taken
+    in their order at once. `is_done` says whether an interrupted command had got that far.
+    """
     done: list[str] = []
 
     def apply(_planned: str) -> None:
@@ -108,11 +119,11 @@ def _command(
     change = Change(
         action=action,
         target=target,
-        locks=(f"chat-{key}",),
+        locks=(f"chat-{key}", *also),
         current=lambda: "",
         plan=lambda: key,
         apply=apply,
-        is_done=lambda _planned: False,
+        is_done=lambda _planned: is_done(),
         describe=lambda planned: done[-1] if done and done[-1] else planned,
     )
     return commands.run(request, change)
@@ -194,13 +205,24 @@ def prompt(chat_id: str, text: str, request: Request, now: datetime) -> Receipt:
         for attached in chat.pending:
             note(chat, Kind.ATTACHMENT, USER, json.dumps(_kept(attached), ensure_ascii=False), now)
         note(chat, Kind.PROMPT, USER, said, now)
-        job = {"text": said, "attachments": [_kept(a) for a in chat.pending]}
+        job = {"text": said, "attachments": [_kept(a) for a in chat.pending]} | {
+            "request": request.id
+        }
         chats.give_job(chat.id, job)
         title = " ".join(said.split())[:_TITLE_LENGTH] if chat.title == _NEW_TITLE else chat.title
         chats.keep(chat, now, status=Status.WORKING, pending=(), title=title or chat.title)
         return ""
 
-    return _command("Auftrag", chat_id, f"{chat_id}-{request.id}", make, request)
+    # The message goes into the history of the revision: its lock is taken with the others.
+    return _command(
+        "Auftrag",
+        chat_id,
+        f"{chat_id}-{request.id}",
+        make,
+        request,
+        also=(locks.revision(_revision(chat)),),
+        is_done=lambda: chats.jobs().get(chat.id, {}).get("request") == request.id,
+    )
 
 
 def stop(chat_id: str) -> str:
