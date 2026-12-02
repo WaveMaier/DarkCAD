@@ -17,7 +17,7 @@
 
 use std::collections::{HashSet, VecDeque};
 use std::process::{ExitStatus, Stdio};
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
@@ -175,7 +175,7 @@ pub fn spawn(
     cfg: GatewayConfig,
     hub: Arc<StateHub>,
     shutdown: watch::Receiver<bool>,
-    give_up: Arc<OnceLock<String>>,
+    give_up: watch::Sender<Option<String>>,
 ) -> JoinHandle<()> {
     let owned = topics::state_topics()
         .filter(|t| t.project == PROJECT)
@@ -194,7 +194,11 @@ impl Feed {
         self.max_payload().saturating_add(ENVELOPE_RESERVE)
     }
 
-    async fn supervise(self, mut shutdown: watch::Receiver<bool>, give_up: Arc<OnceLock<String>>) {
+    async fn supervise(
+        self,
+        mut shutdown: watch::Receiver<bool>,
+        give_up: watch::Sender<Option<String>>,
+    ) {
         let window = Duration::from_millis(self.cfg.service_failure_window_ms);
         let backoff = Duration::from_millis(self.cfg.service_restart_backoff_ms);
         let mut failures: VecDeque<Instant> = VecDeque::new();
@@ -217,8 +221,7 @@ impl Feed {
                     failures.len()
                 );
                 error!(%reason, "background service is not restarted any more");
-                // The supervisor ends here, so the reason is set exactly once.
-                let _ = give_up.set(reason);
+                give_up.send_replace(Some(reason));
                 return;
             }
             let delay = backoff.saturating_mul(u32::try_from(failures.len()).unwrap_or(u32::MAX));

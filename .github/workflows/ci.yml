@@ -106,6 +106,57 @@ jobs:
       - name: Tests des Gateways
         run: cargo test --locked
 
+  app:
+    name: App (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Bibliotheken für das Fenster, Bildschirm und Sitzungsbus (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev xvfb dbus
+      - name: Kern einrichten
+        working-directory: core
+        run: uv sync --locked
+      - name: Oberfläche bauen
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Stil
+        working-directory: app
+        run: cargo fmt --check
+      - name: Clippy ohne Warnungen
+        working-directory: app
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Tests der App (Linux, mit Bildschirm und Sitzungsbus)
+        if: runner.os == 'Linux'
+        working-directory: app
+        run: dbus-run-session -- xvfb-run -a cargo test --locked
+      - name: Tests der App
+        if: runner.os != 'Linux'
+        working-directory: app
+        run: cargo test --locked
+
   vertrag:
     name: Vertrag
     runs-on: ubuntu-latest

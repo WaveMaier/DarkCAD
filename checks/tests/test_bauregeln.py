@@ -66,3 +66,20 @@ def test_a_topic_missing_in_the_gateway_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, bauregeln.TOPIC_GATEWAY, "// no topic bound\n")
     _write(tmp_path, bauregeln.TOPIC_FRONTEND, "TopicId.DARKCAD_STATUS\n")
     assert any("topic table of the gateway" in p for p in bauregeln.check(tmp_path))
+
+
+def test_the_same_version_in_every_part_passes(tmp_path: Path) -> None:
+    _write(tmp_path, "core/pyproject.toml", '[project]\nversion = "1.2.0"\n')
+    _write(tmp_path, "gateway/Cargo.toml", '[package]\nversion = "1.2.0"\n')
+    _write(tmp_path, "app/Cargo.toml", '[package]\nversion = "1.2.0"\n')
+    _write(tmp_path, "frontend/package.json", '{"version": "1.2.0"}')
+    assert bauregeln.check(tmp_path) == []
+
+
+def test_a_part_with_another_version_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "core/pyproject.toml", '[project]\nversion = "1.2.0"\n')
+    _write(tmp_path, "app/Cargo.toml", '[package]\nversion = "1.1.0"\n')
+    problems = bauregeln.check(tmp_path)
+    assert len(problems) == 1
+    assert "different versions" in problems[0]
+    assert "app/Cargo.toml 1.1.0" in problems[0]

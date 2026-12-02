@@ -8,25 +8,14 @@ use std::time::{Duration, Instant};
 use darkcad_gateway::darkcad::APP_SECRET_HEADER;
 use darkcad_gateway::proto::StateQuality;
 use darkcad_gateway::GatewayConfig;
+use futures_util::FutureExt;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::net::TcpStream;
 use tokio::process::Command;
 
 use super::{
-    fake_service, http, session, session_with, start, within, Client, Control, SECRET, WAIT,
+    fake_service, gave_up, http, session, session_with, start, within, Client, Control, SECRET,
 };
-
-/// Waits for the reason the gateway keeps once it stops restarting its service.
-async fn give_up_reason(gateway: &darkcad_gateway::Gateway) -> String {
-    let asked = Instant::now();
-    loop {
-        if let Some(reason) = gateway.give_up_reason() {
-            return reason.to_owned();
-        }
-        assert!(asked.elapsed() < WAIT, "the gateway did not give up");
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_service_that_keeps_failing_is_not_restarted_any_more_and_the_reason_is_kept() {
@@ -42,7 +31,7 @@ async fn a_service_that_keeps_failing_is_not_restarted_any_more_and_the_reason_i
     first.step("state=1").await;
     let mut watching = Client::subscribed(addr, &session).await;
     assert_eq!(watching.state().await.quality, StateQuality::Ok as i32);
-    assert_eq!(gateway.give_up_reason(), None);
+    assert!(!gave_up(&gateway));
 
     // Three failures in a row: an exit after a state, then two exits before any Hello.
     first.step("exit=3").await;
@@ -52,7 +41,7 @@ async fn a_service_that_keeps_failing_is_not_restarted_any_more_and_the_reason_i
         next.step("exit=3").await;
         next.gone().await;
     }
-    let reason = give_up_reason(&gateway).await;
+    let reason = within("the gateway gives up", gateway.gave_up()).await;
     assert!(reason.contains("3-mal"), "{reason}");
     assert!(reason.contains("Letzter Grund: "), "{reason}");
     // No fourth start, however long the backoff would have been.
@@ -68,7 +57,7 @@ async fn a_service_that_keeps_failing_is_not_restarted_any_more_and_the_reason_i
         late.state().await.quality,
         StateQuality::SourceDetached as i32
     );
-    assert_eq!(gateway.give_up_reason(), Some(reason.as_str()));
+    assert_eq!(gateway.gave_up().now_or_never(), Some(reason));
 
     gateway.shutdown().await;
 }
@@ -80,7 +69,7 @@ async fn a_service_program_that_cannot_be_started_is_given_up_with_its_reason() 
     config.service_max_failures = 2;
     config.service_restart_backoff_ms = 10;
     let gateway = darkcad_gateway::start(config).await.unwrap();
-    let reason = give_up_reason(&gateway).await;
+    let reason = within("the gateway gives up", gateway.gave_up()).await;
     assert!(reason.contains("2-mal"), "{reason}");
     assert!(reason.contains("Start fehlgeschlagen"), "{reason}");
     // The gateway serves without its service.
@@ -104,7 +93,7 @@ async fn failures_outside_the_window_do_not_add_up() {
         service.step("exit=1").await;
         service = control.started().await;
     }
-    assert_eq!(gateway.give_up_reason(), None);
+    assert!(!gave_up(&gateway));
     gateway.shutdown().await;
 }
 
@@ -145,8 +134,12 @@ async fn a_shutdown_leaves_no_service_behind() {
     assert!(asked.elapsed() >= grace, "killed before the grace was over");
     service.gone().await;
 
-    // A dropped handle shuts down as well.
+    // A dropped handle shuts down as well. The service has sent everything before: a service
+    // that still writes while its reader goes away ends with a write error instead.
     let (gateway, _control, mut service) = start(&["hello=1", "state=1"], |_| {}).await;
+    let addr = gateway.addr();
+    let mut client = Client::subscribed(addr, &session(addr).await).await;
+    assert_eq!(client.state().await.seq, 1);
     drop(gateway);
     assert_eq!(service.line().await.as_deref(), Some("stdin-closed"));
     service.gone().await;

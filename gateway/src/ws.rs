@@ -95,8 +95,10 @@ async fn run(app: Arc<AppState>, socket: WebSocket, _slot: SlotGuard) {
         missed: 0,
     };
     if client.handshake().await.is_ok() {
+        tracing::info!(connection = %client.id, "client connected");
         // Every way out of the loop has already closed or lost the connection.
         let _ = client.serve().await;
+        tracing::info!(connection = %client.id, "client disconnected");
     }
 }
 

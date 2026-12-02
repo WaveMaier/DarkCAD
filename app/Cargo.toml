@@ -1,0 +1,38 @@
+[package]
+name = "darkcad-app"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "DarkCAD app: one window, the gateway and through it the background service. No domain logic."
+
+[[bin]]
+name = "darkcad-app"
+path = "src/main.rs"
+
+[dependencies]
+# The gateway runs inside the app; it starts the background service.
+darkcad-gateway = { path = "../gateway" }
+# Window and event loop. x11 for the window under Linux, common-controls-v6 for the look of
+# system dialogs under Windows.
+tauri = { version = "2", default-features = false, features = ["wry", "x11", "common-controls-v6"] }
+# A second start shows the running window instead of starting a second app.
+tauri-plugin-single-instance = "2"
+# The system dialog that tells why the background service is not restarted any more.
+tauri-plugin-dialog = "2"
+# The app secret from the operating system's random source.
+getrandom = "0.3"
+tracing = "0.1"
+# Log output (stderr).
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+
+[build-dependencies]
+tauri-build = "2"
+
+[dev-dependencies]
+# Lists the processes the app started, to prove that none is left behind.
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
+# B11: a function does one thing and its branches are limited. The limit stands in clippy.toml
+# at the root of the repository.
+[lints.clippy]
+cognitive_complexity = "deny"

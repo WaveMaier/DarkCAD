@@ -45,3 +45,8 @@ serde_json = "1"
 # WebSocket client of the integration tests.
 tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+
+# B11: a function does one thing and its branches are limited. The limit stands in clippy.toml
+# at the root of the repository.
+[lints.clippy]
+cognitive_complexity = "deny"

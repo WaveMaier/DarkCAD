@@ -22,7 +22,7 @@ use darkcad_gateway::proto::{
     StateFull, Subscribe, Unsubscribe, Welcome,
 };
 use darkcad_gateway::{Gateway, GatewayConfig, PROTOCOL_MAJOR, PROTOCOL_MINOR, SCHEMA_ID};
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{FutureExt, SinkExt, StreamExt};
 use prost::Message as _;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
@@ -42,6 +42,11 @@ async fn within<T>(what: &str, future: impl std::future::Future<Output = T>) -> 
     tokio::time::timeout(WAIT, future)
         .await
         .unwrap_or_else(|_| panic!("timeout: {what}"))
+}
+
+/// Whether the gateway has stopped restarting its service.
+fn gave_up(gateway: &Gateway) -> bool {
+    gateway.gave_up().now_or_never().is_some()
 }
 
 /// The helper program that plays the background service. Cargo builds it and names its path, so

@@ -1,0 +1,3 @@
+# B11. Clippy measures cognitive complexity, not the number of branches that ruff and ESLint
+# count (limit 10 there). 15 is the usual limit for this measure.
+cognitive-complexity-threshold = 15

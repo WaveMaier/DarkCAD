@@ -12,3 +12,6 @@ dist/
 .import_linter_cache/
 test-results/
 playwright-report/
+
+# Von tauri-build erzeugt, je System verschieden.
+app/gen/

@@ -18,8 +18,9 @@ mod session;
 pub mod topics;
 mod ws;
 
+use std::future::Future;
 use std::net::{Ipv4Addr, SocketAddr};
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use thiserror::Error;
@@ -51,7 +52,7 @@ pub enum StartError {
 pub struct Gateway {
     addr: SocketAddr,
     shutdown: watch::Sender<bool>,
-    give_up: Arc<OnceLock<String>>,
+    give_up: watch::Receiver<Option<String>>,
     feed: JoinHandle<()>,
     server: JoinHandle<()>,
 }
@@ -62,10 +63,21 @@ impl Gateway {
         self.addr
     }
 
-    /// Why the gateway stopped restarting the background service, as a text for the user.
-    /// `None` as long as the service runs or is being restarted.
-    pub fn give_up_reason(&self) -> Option<&str> {
-        self.give_up.get().map(String::as_str)
+    /// Completes once the gateway stops restarting the background service, with the reason as a
+    /// text for the user. It never completes as long as the service runs or is being restarted.
+    pub fn gave_up(&self) -> impl Future<Output = String> + Send + 'static {
+        let mut give_up = self.give_up.clone();
+        async move {
+            let reason = match give_up.wait_for(Option::is_some).await {
+                Ok(reason) => reason.clone(),
+                Err(_) => None,
+            };
+            match reason {
+                Some(reason) => reason,
+                // The gateway was shut down without ever giving up.
+                None => std::future::pending().await,
+            }
+        }
     }
 
     /// Shuts the gateway down and returns when the background service is gone and the port is
@@ -88,8 +100,8 @@ pub async fn start(config: GatewayConfig) -> Result<Gateway, StartError> {
     let addr = listener.local_addr().map_err(StartError::Listen)?;
     let (shutdown, stop) = watch::channel(false);
     let hub = Arc::new(hub::StateHub::new(config.max_state_full_bytes as usize));
-    let give_up = Arc::new(OnceLock::new());
-    let feed = feed::spawn(config.clone(), hub.clone(), stop.clone(), give_up.clone());
+    let (gave_up, give_up) = watch::channel(None);
+    let feed = feed::spawn(config.clone(), hub.clone(), stop.clone(), gave_up);
     let router = http::router(http::AppState::new(config, hub, addr, stop.clone()));
     let server = tokio::spawn(async move {
         let mut stop = stop;

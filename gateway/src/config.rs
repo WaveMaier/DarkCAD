@@ -146,6 +146,19 @@ impl GatewayConfig {
         Self::from_lookup(|name| std::env::var(name))
     }
 
+    /// Reads the configuration from the environment, except for the app secret: the calling
+    /// program made it itself and hands it over.
+    pub fn from_env_with_secret(app_secret: String) -> Result<Self, ConfigError> {
+        let secret_var = app_secret_var();
+        Self::from_lookup(|name| {
+            if name == secret_var {
+                Ok(app_secret.clone())
+            } else {
+                std::env::var(name)
+            }
+        })
+    }
+
     fn from_lookup(lookup: impl Fn(&str) -> Result<String, VarError>) -> Result<Self, ConfigError> {
         let env = Env(lookup);
         let mut config = Self::new(

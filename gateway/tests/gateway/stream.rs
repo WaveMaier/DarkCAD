@@ -10,7 +10,7 @@ use darkcad_gateway::proto::{
 };
 use prost::Message;
 
-use super::{kill_hard, scratch, session, start, upgrade, within, Client, STATUS, WAIT};
+use super::{gave_up, kill_hard, scratch, session, start, upgrade, within, Client, STATUS, WAIT};
 
 const OK: i32 = StateQuality::Ok as i32;
 const DETACHED: i32 = StateQuality::SourceDetached as i32;
@@ -147,7 +147,7 @@ async fn a_silent_service_stays_ok() {
     let mut late = Client::subscribed(addr, &session).await;
     assert_eq!(late.state().await, before);
     control.no_start_within(Duration::from_millis(100)).await;
-    assert_eq!(gateway.give_up_reason(), None);
+    assert!(!gave_up(&gateway));
 
     gateway.shutdown().await;
 }
@@ -193,7 +193,7 @@ async fn a_killed_service_is_detached_at_once_and_its_restart_brings_a_higher_ge
     restarted.step("state=1").await;
     assert_eq!(key(&watching.state().await), (2, 1, OK));
     assert_eq!(key(&late.state().await), (2, 1, OK));
-    assert_eq!(gateway.give_up_reason(), None);
+    assert!(!gave_up(&gateway));
 
     gateway.shutdown().await;
 }

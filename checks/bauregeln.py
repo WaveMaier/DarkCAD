@@ -4,12 +4,15 @@
   python3 checks/bauregeln.py <root>     check another tree (used by the self-test)
 
 Checked here: B7 (no reference to a DarkBot project outside referenz/), B8 (flat structure, no
-catch-all folders) and B12 (the topic table is the same at its three places). The other machine
-checks live with their language: import rules, generated types, complexity, unused code.
+catch-all folders) and B12 (the topic table is the same at its three places, and all parts carry
+the same version number). The other machine checks live with their language: import rules,
+generated types, complexity, unused code.
 """
 
+import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 SOURCE_ROOTS = ("core/src/darkcad", "gateway/src", "frontend/src", "app/src")
@@ -46,6 +49,14 @@ FOREIGN_EXEMPT_ROOTS = ("referenz", "design", "checks/tests")
 TOPIC_PROTO = "protocol/schemas/darkbot/control/v1/topics.proto"
 TOPIC_GATEWAY = "gateway/src/darkcad.rs"
 TOPIC_FRONTEND = "frontend/src/core/realtime/topicTable.ts"
+
+# Where each part states its version: the file and the table that holds the key "version".
+VERSION_TOML = {
+    "core/pyproject.toml": "project",
+    "gateway/Cargo.toml": "package",
+    "app/Cargo.toml": "package",
+}
+VERSION_JSON = "frontend/package.json"
 
 
 def _folders(root: Path) -> list[Path]:
@@ -122,6 +133,22 @@ def same_topic_table(repo: Path) -> list[str]:
     return problems
 
 
+def one_version(repo: Path) -> list[str]:
+    """B12: core, gateway, app and frontend carry the same version number."""
+    versions = {}
+    for name, table in VERSION_TOML.items():
+        if (repo / name).is_file():
+            stated = tomllib.loads((repo / name).read_text(encoding="utf-8"))
+            versions[name] = stated.get(table, {}).get("version")
+    if (repo / VERSION_JSON).is_file():
+        stated = json.loads((repo / VERSION_JSON).read_text(encoding="utf-8"))
+        versions[VERSION_JSON] = stated.get("version")
+    if len(set(versions.values())) > 1:
+        stated = ", ".join(f"{name} {version}" for name, version in versions.items())
+        return [f"B12: the parts carry different versions: {stated}"]
+    return []
+
+
 def camel_to_upper(name: str) -> str:
     """DarkcadStatus or DARKCAD_STATUS -> DARKCAD_STATUS."""
     if name.isupper() or "_" in name:
@@ -130,7 +157,12 @@ def camel_to_upper(name: str) -> str:
 
 
 def check(repo: Path) -> list[str]:
-    return [*flat_structure(repo), *no_foreign_projects(repo), *same_topic_table(repo)]
+    return [
+        *flat_structure(repo),
+        *no_foreign_projects(repo),
+        *same_topic_table(repo),
+        *one_version(repo),
+    ]
 
 
 def main() -> int:
