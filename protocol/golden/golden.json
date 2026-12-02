@@ -1,38 +1,41 @@
 {
-  "engine_hello.bin": {
+  "engine_hello": {
     "message": "darkbot.control.v1.EngineFrame",
-    "hello": {
-      "project": 5,
-      "schema_id": "golden-schema",
-      "source_id": "darkcad-core-1",
-      "generation": 7,
-      "topics": [90]
-    }
+    "bytes_hex": "0a260805120d676f6c64656e2d736368656d611a0e6461726b6361642d636f72652d3120072a015a",
+    "project": 5,
+    "schema_id": "golden-schema",
+    "source_id": "darkcad-core-1",
+    "generation": "7",
+    "topics": [
+      90
+    ]
   },
-  "state_full_core_status.bin": {
+  "core_status": {
+    "message": "darkcad.v1.CoreStatus",
+    "bytes_hex": "0a05302e312e301001",
+    "core_version": "0.1.0",
+    "storage_state": 1
+  },
+  "state_full": {
     "message": "darkbot.control.v1.EngineFrame",
-    "state": {
-      "topic": 90,
-      "generation": 7,
-      "seq": 3,
-      "source_timestamp_unix_ns": 1700000000000000000,
-      "quality": 1,
-      "source_id": "darkcad-core-1",
-      "payload": {
-        "message": "darkcad.v1.CoreStatus",
-        "core_version": "0.1.0",
-        "storage_state": 1
-      }
-    }
+    "bytes_hex": "122d085a10071803208080a8b1e39fe7cb172801320e6461726b6361642d636f72652d313a090a05302e312e301001",
+    "topic": 90,
+    "generation": "7",
+    "seq": "3",
+    "source_timestamp_unix_ns": "1700000000000000000",
+    "quality": 1,
+    "source_id": "darkcad-core-1",
+    "payload": "core_status"
   },
-  "command_request.bin": {
+  "command_request": {
     "message": "darkbot.control.v1.CommandRequest",
+    "bytes_hex": "0805122436663163326136652d336631622d346331652d396135332d3064366131663063376231311a106461726b6361642e72756c652e6164642205426c6563682a420a4039663836643038313838346337643635396132666561613063353561643031356133626634663162326230623832326364313564366331356230663030613038320f0a0b496d6d6572204d657373696e6738959a97ece39fe7cb17",
     "project": 5,
     "request_id": "6f1c2a6e-3f1b-4c1e-9a53-0d6a1f0c7b11",
     "action": "darkcad.rule.add",
     "resource_id": "Blech",
     "expected_content_version": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
     "params_hex": "0a0b496d6d6572204d657373696e67",
-    "issued_at_unix_ns": 1700000000123456789
+    "issued_at_unix_ns": "1700000000123456789"
   }
 }

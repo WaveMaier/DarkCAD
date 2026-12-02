@@ -7,11 +7,18 @@ import boundaries from "./eslint.boundaries.js";
 const NO_TIMER = "No timers for data: state arrives by push, a query runs on an operation or on a new version.";
 const TIMERS = ["setInterval", "setTimeout"];
 
+// B11: the same limit as in the core (ruff, max-complexity).
+const MAX_COMPLEXITY = 10;
+// Taken from the reference kit as they are; several of their methods exceed the limit.
+const KIT_FILES = ["GatewayConnection", "TopicState", "TopicSubscriptions"].map((name) => `src/core/realtime/${name}.ts`);
+
 export default [
   { ignores: ["dist/**"] },
   { linterOptions: { reportUnusedDisableDirectives: "error" } },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  { rules: { complexity: ["error", MAX_COMPLEXITY] } },
+  { files: KIT_FILES, rules: { complexity: "off" } },
   {
     files: ["**/*.{js,mjs}"],
     languageOptions: { globals: globals.node },

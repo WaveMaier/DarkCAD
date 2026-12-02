@@ -1,0 +1,3 @@
+# Jede Datei bleibt auf jedem System Byte für Byte gleich: erzeugter Code, feste Beispiel-Bytes
+# und die eingefrorene Vorlage werden per Prüfsumme und Bytevergleich geprüft.
+* -text

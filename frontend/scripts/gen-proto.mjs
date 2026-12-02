@@ -14,8 +14,9 @@ import { fileURLToPath } from "node:url";
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const protocol = path.resolve(frontend, "../protocol");
-// The template writes to this path, relative to the folder buf generates from.
+// The out path of the template, relative to the folder buf generates from.
 const OUT = "../frontend/src/core/generated";
+const committed = path.resolve(protocol, OUT);
 const bufPackage = createRequire(import.meta.url).resolve("@bufbuild/buf/package.json");
 const buf = path.join(path.dirname(bufPackage), "bin", "buf");
 
@@ -57,7 +58,7 @@ if (process.argv.includes("--check")) {
   const scratch = mkdtempSync(path.join(tmpdir(), "gen-proto-"));
   try {
     generate(path.join(scratch, "protocol"));
-    const changed = differences(path.join(frontend, "src/core/generated"), path.resolve(scratch, "protocol", OUT));
+    const changed = differences(committed, path.resolve(scratch, "protocol", OUT));
     if (changed.length > 0) {
       for (const name of changed) console.error(`src/core/generated/${name}: not up to date`);
       console.error("Run `npm run gen` and commit the result.");
@@ -70,5 +71,5 @@ if (process.argv.includes("--check")) {
   }
 } else {
   generate(".");
-  console.log(`Generated protobuf code: ${filesOf(path.resolve(protocol, OUT)).length} files`);
+  console.log(`Generated protobuf code: ${filesOf(committed).length} files`);
 }

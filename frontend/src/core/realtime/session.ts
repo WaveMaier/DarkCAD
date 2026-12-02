@@ -1,7 +1,7 @@
 // Session bootstrap. The gateway issues a session only to the window the desktop shell opened:
 // the shell passes a secret in the URL fragment ("#secret=<value>"). This module takes it once
-// when it loads, keeps it in memory only and removes it from the address bar. It leaves this
-// module on the session request alone.
+// when it loads, keeps it in memory only and removes it from the address bar. The secret is sent
+// on the session request and nowhere else.
 
 const SESSION_PATH = "/api/v1/session";
 const SECRET_HEADER = "X-DarkCAD-App-Secret";

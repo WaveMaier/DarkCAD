@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { TopicId } from "@/core/realtime";
 import { subscriptionHarness } from "@/core/realtime/testHarness";
+import golden from "../../../../../protocol/golden/golden.json";
 import { useDarkcadStore } from "../store/darkcadStore";
 import { startDarkcadAdapter } from "./darkcadAdapter";
 
-// darkcad.v1.CoreStatus as bytes on the wire. The first is the payload of
-// protocol/golden/state_full_core_status.bin: core_version "0.1.0", storage_state OK.
-const VERSION_1_OK = Uint8Array.of(0x0a, 0x05, 0x30, 0x2e, 0x31, 0x2e, 0x30, 0x10, 0x01);
+// darkcad.v1.CoreStatus as bytes on the wire. The first is the golden payload of the contract
+// (protocol/golden/golden.json, core_status): core_version "0.1.0", storage_state OK.
+const VERSION_1_OK = Uint8Array.from(golden.core_status.bytes_hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));
 // core_version "0.2.0", storage_state MISSING.
 const VERSION_2_MISSING = Uint8Array.of(0x0a, 0x05, 0x30, 0x2e, 0x32, 0x2e, 0x30, 0x10, 0x02);
 
@@ -32,7 +33,7 @@ describe("the topic darkcad.status in the store", () => {
   it("decodes a CoreStatus payload into the store, with its transport metadata", () => {
     const h = subscribed();
     h.state(3n, { generation: 7n, payload: VERSION_1_OK });
-    expect(section().projection).toEqual({ coreVersion: "0.1.0", storageState: "OK" });
+    expect(section().projection).toEqual({ coreVersion: golden.core_status.core_version, storageState: "OK" });
     expect(section().meta).toMatchObject({ generation: 7n, seq: 3n, sourceId: "source-1" });
     expect(section().status).toBe("LIVE");
   });

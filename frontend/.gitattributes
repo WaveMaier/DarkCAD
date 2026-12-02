@@ -1,2 +1,0 @@
-# gen:check compares the generated code byte for byte with what buf writes (LF on every system).
-src/core/generated/** text eol=lf
