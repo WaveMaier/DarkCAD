@@ -13,6 +13,8 @@ def run() -> int:
     # Python of the constructor is allowed (decision E2). Whether a call may pass is decided by
     # the door before it reaches this server.
     os.environ["FREECAD_ALLOW_UNSAFE_CODE"] = "true"
+    # DarkCAD opens and saves the model itself, at its fixed place: no question for that.
+    os.environ["FREECAD_ALLOW_UNREVIEWED_FILE_OPERATIONS"] = "true"
     os.environ["FREECAD_TRANSPORT"] = "stdio"
     sys.argv = ["freecad-mcp"]
     # Loaded only here: the server is large, and no other command of DarkCAD needs it.

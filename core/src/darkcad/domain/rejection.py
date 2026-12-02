@@ -45,6 +45,7 @@ class Code(Enum):
     MODEL_REOPENED = "model-reopened"
     ACTIVE_ELSEWHERE = "active-elsewhere"
     CAD_UNREACHABLE = "cad-unreachable"
+    CONFIG_UNREADABLE = "config-unreadable"
 
 
 class Rejection(Exception):

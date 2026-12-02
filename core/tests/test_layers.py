@@ -61,7 +61,8 @@ def _write(call: ast.Call) -> str | None:
         return None
     owner = function.value.id if isinstance(function.value, ast.Name) else ""
     name = function.attr
-    if owner == "shutil" or (owner == "os" and name in OS_WRITERS):
+    # shutil.which only looks for a program; everything else of shutil copies, moves or removes.
+    if (owner == "shutil" and name != "which") or (owner == "os" and name in OS_WRITERS):
         return f"{owner}.{name}"
     # A path is replaced by one other path; a text replaces one part by another.
     moves_a_path = name == "replace" and len(call.args) == 1

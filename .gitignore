@@ -18,3 +18,7 @@ app/gen/
 
 # Messung der Testabdeckung.
 .coverage
+
+# Gebautes Programm darkcad.
+packaging/build/
+packaging/dist/

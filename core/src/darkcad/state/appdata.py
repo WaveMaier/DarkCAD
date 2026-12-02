@@ -37,12 +37,29 @@ def storage_root() -> Path | None:
     override = os.environ.get(_STORAGE_ENV)
     if override:
         return Path(override)
+    location = setting("ablage")
+    return Path(location) if location is not None else None
+
+
+def setting(name: str) -> str | None:
+    """One setting from the settings file of the app data, if it is set."""
     settings = app_data_dir() / _SETTINGS_FILE
     if not settings.is_file():
         return None
     with settings.open("rb") as handle:
-        location = tomllib.load(handle).get("ablage")
-    return Path(location) if isinstance(location, str) and location else None
+        value = tomllib.load(handle).get(name)
+    return value if isinstance(value, str) and value else None
+
+
+def mcp_program() -> Path:
+    """Where the copy of the program `darkcad` lies that the entries of the AIs point to.
+
+    It is a fixed place outside of the app, so an update of the app does not move it.
+    """
+    program = "darkcad.exe" if sys.platform == "win32" else "darkcad"
+    if sys.platform == "win32":
+        return Path(os.environ["LOCALAPPDATA"]) / "DarkCAD" / "darkcad" / program
+    return Path.home() / ".local" / "lib" / "darkcad" / program
 
 
 def check_format() -> None:

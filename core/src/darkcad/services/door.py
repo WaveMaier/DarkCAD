@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from darkcad import gate
-from darkcad.connectors.base import Connector, ConnectorError, OpenDocument
+from darkcad.connectors.base import Connector, ConnectorError, OpenDocument, Step
 from darkcad.connectors.freecad import server
 from darkcad.connectors.freecad.connector import FreecadConnector
 from darkcad.domain import history
@@ -250,7 +250,7 @@ class Door:
             )
         if still_open is not None:
             if still_open.unsaved and not release.state(left).locked:
-                self._connector.save(still_open.name)
+                self._connector.save(still_open.name, layout.model_file(root, left))
             self._connector.close(still_open.name)
 
     def _bind(self, revision: Revision, takeovers: int) -> None:
@@ -307,7 +307,7 @@ class Door:
             now = self._situation(revision, self._documents(revision))
             gate.admit(saving, now)
             assert now.model is not None
-            self._connector.save(now.model.name)
+            self._connector.save(now.model.name, layout.model_file(commands.root(), revision))
             self._unsaved.clear()
             self._saved_at = time.monotonic()
         return f"Gespeichert: {layout.model_file(commands.root(), revision).name}"
@@ -384,7 +384,7 @@ class Door:
             gate.admit(call, now)
             assert now.model is not None
             if call.tool_class is not ToolClass.VIEW:
-                self._save_if_due(now.model.name)
+                self._save_if_due(now.model.name, layout.model_file(commands.root(), revision))
             before = self._imprint(revision) if runs_python else None
             answer = self._connector.call(tool, arguments, now.model.name)
             if before is not None:
@@ -421,9 +421,9 @@ class Door:
             )
         return self._connector.documents()
 
-    def _save_if_due(self, document: str) -> None:
+    def _save_if_due(self, document: str, model: Path) -> None:
         if self._unsaved and time.monotonic() - self._saved_at > AUTOSAVE_SECONDS:
-            self._connector.save(document)
+            self._connector.save(document, model)
             self._unsaved.clear()
             self._saved_at = time.monotonic()
 
@@ -551,6 +551,16 @@ def open_in_freecad(revision: Revision) -> None:
         open_for_user(connector, revision)
     except ConnectorError as down:
         raise Rejection(Code.CAD_UNREACHABLE, str(down)) from down
+    finally:
+        connector.end()
+
+
+def check_connection(revision: Revision | None) -> list[Step]:
+    """The button "MCP verbinden": connects to FreeCAD and checks step by step."""
+    connector = FreecadConnector()
+    try:
+        model = layout.model_file(commands.root(), revision) if revision is not None else None
+        return connector.check(model)
     finally:
         connector.end()
 

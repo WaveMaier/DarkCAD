@@ -34,6 +34,15 @@ class OpenDocument:
     unsaved: bool
 
 
+@dataclass(frozen=True)
+class Step:
+    """One step of the check of the connection, with what it found."""
+
+    name: str
+    passed: bool
+    text: str
+
+
 class ConnectorError(Exception):
     """The CAD program cannot be reached. The text says so to the AI, and what to do."""
 
@@ -51,14 +60,21 @@ class Connector(Protocol):
     def open_model(self, model: Path, identifier: str) -> None:
         """Opens the model of a revision; creates it first if the revision has none yet."""
 
-    def save(self, document: str) -> None:
-        """Saves a document where it lies."""
+    def save(self, document: str, model: Path) -> None:
+        """Saves a document to its model file and makes sure the file was really written."""
 
     def close(self, document: str) -> None:
         """Closes a document without saving it."""
 
     def call(self, tool: str, arguments: Mapping[str, object], document: str) -> dict[str, object]:
         """Runs a tool on that document and returns its answer as the AI gets it."""
+
+    def check(self, model: Path | None) -> list[Step]:
+        """Connects, starting the CAD program if it is closed, and checks step by step.
+
+        With a model: also that it is open, and nothing else. The check ends at the first step
+        that fails; its text says what to do.
+        """
 
     def end(self) -> None:
         """Lets go of the CAD program. It keeps running."""

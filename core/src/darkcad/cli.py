@@ -21,7 +21,7 @@ from darkcad.domain.rejection import Code, Rejection
 from darkcad.domain.rules import DrawingRules, ProjectRules, RubrikRules, Scope
 from darkcad.domain.stand import OutputsState, ReportState
 from darkcad.reporter import service
-from darkcad.services import app, door, history, projects, release, rules
+from darkcad.services import app, clients, door, history, projects, release, rules
 
 # The fingerprint of the app's secret, given by the app to its background service.
 APP_SECRET_ENV = "DARKCAD_APP_SECRET_SHA256"
@@ -126,6 +126,33 @@ def _oeffnen(args: argparse.Namespace) -> int:
     return OK
 
 
+def _verbinden(args: argparse.Namespace) -> int:
+    revision = _revision(args) if args.projekt is not None else None
+    steps = door.check_connection(revision)
+    for step in steps:
+        print(f"{'✓' if step.passed else '✗'} {step.name}: {step.text}")
+    return OK if all(step.passed for step in steps) else REJECTED
+
+
+def _ki_liste(_args: argparse.Namespace) -> int:
+    for client in clients.clients():
+        print(f"{client.key:<12} {client.label:<12} {clients.state(client).value}")
+    return OK
+
+
+def _ki_eintragen(args: argparse.Namespace) -> int:
+    chosen = clients.clients() if args.ki == "alle" else [clients.find(args.ki)]
+    for client in chosen:
+        if args.ki != "alle" or client.installed():
+            print(clients.enter(client))
+    return OK
+
+
+def _ki_zurueckspielen(args: argparse.Namespace) -> int:
+    print(clients.play_back(clients.find(args.ki)))
+    return OK
+
+
 def _entsperren(args: argparse.Namespace) -> int:
     secret, login = _secret_line(), Login(_secret_line(), _secret_line())
     return _answer(release.unlock(_revision(args), secret, login, _request(args), _now()))
@@ -139,117 +166,172 @@ def _zugang_aendern(_args: argparse.Namespace) -> int:
 
 
 Handler = Callable[[argparse.Namespace], int]
+type Commands = argparse._SubParsersAction[argparse.ArgumentParser]
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="darkcad", description="DarkCAD-Kern")
-    parser.add_argument("--version", action="version", version=f"darkcad {version('darkcad')}")
-    commands = parser.add_subparsers(dest="command", required=True, metavar="befehl")
+def _command(commands: Commands, name: str, handler: Handler, text: str) -> argparse.ArgumentParser:
+    added = commands.add_parser(name, help=text, description=text)
+    added.set_defaults(handler=handler)
+    return added
 
-    def command(name: str, handler: Handler, text: str) -> argparse.ArgumentParser:
-        added = commands.add_parser(name, help=text, description=text)
-        added.set_defaults(handler=handler)
-        return added
 
-    def revision(added: argparse.ArgumentParser) -> None:
-        added.add_argument("projekt", type=int, help="Nummer des Projekts")
-        added.add_argument("--revision", type=int, help="Nummer der Revision, sonst die letzte")
+def _for_revision(added: argparse.ArgumentParser) -> None:
+    added.add_argument("projekt", type=int, help="Nummer des Projekts")
+    added.add_argument("--revision", type=int, help="Nummer der Revision, sonst die letzte")
 
-    def scope(added: argparse.ArgumentParser) -> None:
-        which = added.add_mutually_exclusive_group(required=True)
-        which.add_argument("--rubrik", help="Regeln einer Rubrik")
-        which.add_argument("--zeichnungen", action="store_true", help="Regeln für Zeichnungen")
-        which.add_argument("--projekt", type=int, help="Regeln eines Projekts, nach Nummer")
-        added.add_argument("--revision", type=int, help="Nummer der Revision, sonst die letzte")
 
-    def request(added: argparse.ArgumentParser, expects: bool) -> None:
-        added.add_argument("--anfrage", required=True, help="Anfrage-ID, je Befehl eine neue")
-        if expects:
-            added.add_argument("--erwartet", required=True, help="die Version, die du gesehen hast")
+def _for_rules(added: argparse.ArgumentParser) -> None:
+    which = added.add_mutually_exclusive_group(required=True)
+    which.add_argument("--rubrik", help="Regeln einer Rubrik")
+    which.add_argument("--zeichnungen", action="store_true", help="Regeln für Zeichnungen")
+    which.add_argument("--projekt", type=int, help="Regeln eines Projekts, nach Nummer")
+    added.add_argument("--revision", type=int, help="Nummer der Revision, sonst die letzte")
 
-    command(
-        "dienst",
-        _dienst,
-        "Hintergrunddienst: meldet jeden neuen Zustand an die App, bis sie endet",
+
+def _with_request(added: argparse.ArgumentParser, expects: bool) -> None:
+    added.add_argument("--anfrage", required=True, help="Anfrage-ID, je Befehl eine neue")
+    if expects:
+        added.add_argument("--erwartet", required=True, help="die Version, die du gesehen hast")
+
+
+def _storage_commands(commands: Commands) -> None:
+    """Projects, revisions, rules and history."""
+    _command(commands, "projekte", _projekte, "Alle Projekte mit ihren Revisionen")
+    _for_revision(
+        _command(commands, "projekt", _projekt, "Stand einer Revision, mit ihrer Version")
     )
-    command("mcp", lambda _args: mcp.main(), "Die Tür für eine KI: MCP-Server über stdio")
-    command(
-        "bruecke",
-        lambda _args: door.bridge_server(),
-        "Der eingebaute Server der FreeCAD-Bridge. DarkCAD startet ihn selbst",
-    )
-    revision(
-        command(
-            "freecad-oeffnen",
-            _oeffnen,
-            "Öffnet eine Revision in FreeCAD. Der Benutzer hat Vorrang vor jeder KI",
-        )
-    )
-    command("projekte", _projekte, "Alle Projekte mit ihren Revisionen")
-    revision(command("projekt", _projekt, "Stand einer Revision, mit ihrer Version"))
-    revision(command("historie", _historie, "Historie einer Revision"))
-
-    added = command(
+    _for_revision(_command(commands, "historie", _historie, "Historie einer Revision"))
+    added = _command(
+        commands,
         "projekt-anlegen",
         lambda args: _answer(projects.create(args.rubrik, args.name, _request(args))),
         "Neues Projekt mit der nächsten Nummer und Rev1.0",
     )
     added.add_argument("--rubrik", required=True)
     added.add_argument("--name", required=True)
-    request(added, expects=False)
-
-    added = command(
+    _with_request(added, expects=False)
+    added = _command(
+        commands,
         "revision-anlegen",
         lambda args: _answer(projects.create_revision(_revision(args), _request(args), _now())),
         "Neue Revision eines Projekts aus einer seiner Revisionen",
     )
-    revision(added)
-    request(added, expects=False)
+    _for_revision(added)
+    _with_request(added, expects=False)
 
-    scope(command("regeln", _regeln, "Regeln einer Rubrik, für Zeichnungen oder eines Projekts"))
-    added = command(
+    text = "Regeln einer Rubrik, für Zeichnungen oder eines Projekts"
+    _for_rules(_command(commands, "regeln", _regeln, text))
+    add = _command(
+        commands,
         "regel-hinzufuegen",
         lambda args: _answer(rules.add(_scope(args), args.text, _request(args))),
         "Eine Regel anhängen",
     )
-    added.add_argument("--text", required=True)
-    added_change = command(
+    add.add_argument("--text", required=True)
+    change = _command(
+        commands,
         "regel-aendern",
         lambda args: _answer(rules.change(_scope(args), args.nummer, args.text, _request(args))),
         "Den Wortlaut einer Regel ändern",
     )
-    added_change.add_argument("--nummer", type=int, required=True)
-    added_change.add_argument("--text", required=True)
-    added_remove = command(
+    change.add_argument("--nummer", type=int, required=True)
+    change.add_argument("--text", required=True)
+    remove = _command(
+        commands,
         "regel-loeschen",
         lambda args: _answer(rules.remove(_scope(args), args.nummer, _request(args))),
         "Eine Regel löschen",
     )
-    added_remove.add_argument("--nummer", type=int, required=True)
-    for edit in (added, added_change, added_remove):
-        scope(edit)
-        request(edit, expects=True)
+    remove.add_argument("--nummer", type=int, required=True)
+    for edit in (add, change, remove):
+        _for_rules(edit)
+        _with_request(edit, expects=True)
 
-    added = command(
+
+def _release_commands(commands: Commands) -> None:
+    """CAD Lock, unlocking and who may unlock."""
+    added = _command(
+        commands,
         "sperren",
         lambda args: _answer(release.lock(_revision(args), _secret_line(), _request(args), _now())),
         "CAD Lock. Nur aus der App: ihr Geheimnis kommt über die Standardeingabe",
     )
-    revision(added)
-    request(added, expects=True)
-    added = command(
+    _for_revision(added)
+    _with_request(added, expects=True)
+    added = _command(
+        commands,
         "entsperren",
         _entsperren,
         "Entsperren. Standardeingabe: Geheimnis der App, Benutzer, Passwort, je eine Zeile",
     )
-    revision(added)
-    request(added, expects=True)
-    command(
+    _for_revision(added)
+    _with_request(added, expects=True)
+    _command(
+        commands,
         "zugang-aendern",
         _zugang_aendern,
         "Benutzer und Passwort zum Entsperren ändern. Standardeingabe: alter Benutzer, altes "
         "Passwort, neuer Benutzer, neues Passwort, je eine Zeile",
     )
+
+
+def _door_commands(commands: Commands) -> None:
+    """The door for the AIs, FreeCAD and the list of AIs."""
+    _command(
+        commands, "mcp", lambda _args: mcp.main(), "Die Tür für eine KI: MCP-Server über stdio"
+    )
+    _command(
+        commands,
+        "bruecke",
+        lambda _args: door.bridge_server(),
+        "Der eingebaute Server der FreeCAD-Bridge. DarkCAD startet ihn selbst",
+    )
+    _for_revision(
+        _command(
+            commands,
+            "freecad-oeffnen",
+            _oeffnen,
+            "Öffnet eine Revision in FreeCAD. Der Benutzer hat Vorrang vor jeder KI",
+        )
+    )
+    added = _command(
+        commands,
+        "verbinden",
+        _verbinden,
+        "Startet FreeCAD, wenn nötig, und prüft die Verbindung Schritt für Schritt",
+    )
+    added.add_argument("projekt", type=int, nargs="?", help="Nummer des Projekts, das offen ist")
+    added.add_argument("--revision", type=int, help="Nummer der Revision, sonst die letzte")
+    _command(commands, "ki-liste", _ki_liste, "Bei welcher KI die Tür eingetragen ist")
+    added = _command(
+        commands,
+        "ki-eintragen",
+        _ki_eintragen,
+        "Trägt die Tür bei einer KI ein und entfernt den alten Eintrag freecad",
+    )
+    added.add_argument("ki", help="claude-code, claude-chat, codex, cursor, vscode oder alle")
+    added = _command(
+        commands,
+        "ki-zurueckspielen",
+        _ki_zurueckspielen,
+        "Spielt die letzte Sicherungskopie der Konfiguration einer KI zurück",
+    )
+    added.add_argument("ki")
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="darkcad", description="DarkCAD-Kern")
+    parser.add_argument("--version", action="version", version=f"darkcad {version('darkcad')}")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="befehl")
+    _command(
+        commands,
+        "dienst",
+        _dienst,
+        "Hintergrunddienst: meldet jeden neuen Zustand an die App, bis sie endet",
+    )
+    _storage_commands(commands)
+    _release_commands(commands)
+    _door_commands(commands)
     return parser
 
 
