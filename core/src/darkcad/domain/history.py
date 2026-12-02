@@ -37,6 +37,13 @@ class Kind(Enum):
     REPORT = "Prüfbericht"
     LOCK = "CAD Lock"
     UNLOCK = "Entsperrt"
+    # The AI window: what the user wrote, with its attachments, what Claude answered, what
+    # DarkCAD notes about a run, and a run that failed.
+    PROMPT = "Auftrag"
+    ATTACHMENT = "Anhang"
+    ANSWER = "Antwort"
+    NOTE = "Vermerk"
+    FAILURE = "Fehler"
 
 
 @dataclass(frozen=True)

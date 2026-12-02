@@ -54,16 +54,21 @@ class Active:
     constructor: str | None
 
 
-def start(role: Role, who: str, now: datetime) -> Session:
-    """A new session. Its process takes the lock `locks.session(id)` and holds it."""
+def start(role: Role, who: str, now: datetime, history_file: str = "") -> Session:
+    """A new session. Its process takes the lock `locks.session(id)` and holds it.
+
+    It writes into a history file of its own, unless it is given one: a session of the AI
+    window writes into the file of its conversation.
+    """
     new = Session(
         id=secrets.token_hex(8),
         role=role,
         who=" ".join(who.split()) or "KI",
         since=now,
-        history_file="",
+        history_file=history_file,
     )
-    new = replace(new, history_file=history.file_name(now, new.who))
+    if not history_file:
+        new = replace(new, history_file=history.file_name(now, new.who))
     save(new)
     return new
 
@@ -117,24 +122,40 @@ def set_active(new: Active) -> None:
     files.write(app_data_dir() / _ACTIVE, json.dumps(asdict(new)).encode())
 
 
-def issue_ticket(role: Role) -> str:
+@dataclass(frozen=True)
+class Ticket:
+    """What DarkCAD decides about a session it starts itself."""
+
+    role: Role
+    # For a session of the AI window: the revision it belongs to for good, as project and
+    # revision number, and the history file of its conversation.
+    place: tuple[int, int] | None = None
+    history_file: str = ""
+
+
+def issue_ticket(ticket: Ticket) -> str:
     """A ticket DarkCAD hands to a session it starts itself, so that it gets this role.
 
     Without a ticket a session is a constructor: an AI from outside cannot choose its role.
     """
-    ticket = secrets.token_hex(16)
-    files.write(app_data_dir() / _TICKETS / ticket, role.value.encode())
-    return ticket
+    name = secrets.token_hex(16)
+    kept = {"role": ticket.role.value, "place": ticket.place, "history_file": ticket.history_file}
+    files.write(app_data_dir() / _TICKETS / name, json.dumps(kept).encode())
+    return name
 
 
-def redeem(ticket: str) -> Role | None:
-    """The role a ticket stands for. A ticket counts once."""
+def redeem(ticket: str) -> Ticket | None:
+    """What a ticket stands for. A ticket counts once."""
     if not ticket.isalnum():
         return None
-    kept = app_data_dir() / _TICKETS / ticket
-    role = files.read(kept)
-    files.remove(kept)
-    return Role(role.decode()) if role is not None else None
+    file = app_data_dir() / _TICKETS / ticket
+    content = files.read(file)
+    files.remove(file)
+    if content is None:
+        return None
+    kept = json.loads(content)
+    place = (kept["place"][0], kept["place"][1]) if kept["place"] else None
+    return Ticket(Role(kept["role"]), place, kept["history_file"])
 
 
 def _file(session_id: str) -> Path:

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file darkcad/v1/app.proto.
  */
 export const file_darkcad_v1_app: GenFile = /*@__PURE__*/
-  fileDesc("ChRkYXJrY2FkL3YxL2FwcC5wcm90bxIKZGFya2NhZC52MSIyCg1Qcm9qZWN0c1N0YXRlEg8KB3ZlcnNpb24YASABKAkSEAoIcHJvamVjdHMYAiABKA0iHQoKUnVsZXNTdGF0ZRIPCgd2ZXJzaW9uGAEgASgJIosBCglBaVNlc3Npb24SCwoDd2hvGAEgASgJEh4KBHJvbGUYAiABKA4yEC5kYXJrY2FkLnYxLlJvbGUSFAoMc2luY2VfdW5peF9zGAMgASgDEhgKEGxhc3RfY2FsbF91bml4X3MYBCABKAMSDwoHcHJvamVjdBgFIAEoDRIQCghyZXZpc2lvbhgGIAEoDSI3CgdNY3BQYXJ0EgwKBG5hbWUYASABKAkSDQoFcGxhY2UYAiABKAkSDwoHcHJlc2VudBgDIAEoCCI8Cg5Db25uZWN0aW9uU3RlcBIMCgRuYW1lGAEgASgJEg4KBnBhc3NlZBgCIAEoCBIMCgR0ZXh0GAMgASgJIvIBCg9Db25uZWN0aW9uU3RhdGUSGQoRZnJlZWNhZF9jb25uZWN0ZWQYASABKAgSLgoKbGFzdF9jaGVjaxgCIAMoCzIaLmRhcmtjYWQudjEuQ29ubmVjdGlvblN0ZXASJwoIc2Vzc2lvbnMYAyADKAsyFS5kYXJrY2FkLnYxLkFpU2Vzc2lvbhIWCg5hY3RpdmVfcHJvamVjdBgEIAEoDRIXCg9hY3RpdmVfcmV2aXNpb24YBSABKA0SIgoFcGFydHMYBiADKAsyEy5kYXJrY2FkLnYxLk1jcFBhcnQSFgoOYnJpZGdlX2FkZHJlc3MYByABKAkibgoIQWlDbGllbnQSCwoDa2V5GAEgASgJEg0KBWxhYmVsGAIgASgJEiYKBXN0YXRlGAMgASgOMhcuZGFya2NhZC52MS5DbGllbnRTdGF0ZRIeChZjb25uZWN0ZWRfc2luY2VfdW5peF9zGAQgASgDIjUKDENsaWVudHNTdGF0ZRIlCgdjbGllbnRzGAEgAygLMhQuZGFya2NhZC52MS5BaUNsaWVudCIwCgtSZXZpc2lvblJlZhIPCgdwcm9qZWN0GAEgASgNEhAKCHJldmlzaW9uGAIgASgNImYKCVJ1bGVTY29wZRIQCgZydWJyaWsYASABKAlIABISCghkcmF3aW5ncxgCIAEoCEgAEioKB3Byb2plY3QYAyABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmSABCBwoFc2NvcGUiLgoNUHJvamVjdHNRdWVyeRIOCgZvZmZzZXQYASABKA0SDQoFbGltaXQYAiABKA0iWAoMSGlzdG9yeVF1ZXJ5EikKCHJldmlzaW9uGAEgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZhIOCgZvZmZzZXQYAiABKA0SDQoFbGltaXQYAyABKA0iyAEKDFF1ZXJ5UmVxdWVzdBItCghwcm9qZWN0cxgBIAEoCzIZLmRhcmtjYWQudjEuUHJvamVjdHNRdWVyeUgAEisKCHJldmlzaW9uGAIgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZkgAEisKB2hpc3RvcnkYAyABKAsyGC5kYXJrY2FkLnYxLkhpc3RvcnlRdWVyeUgAEiYKBXJ1bGVzGAQgASgLMhUuZGFya2NhZC52MS5SdWxlU2NvcGVIAEIHCgVxdWVyeSJZCgtSZXZpc2lvblJvdxIOCgZudW1iZXIYASABKA0SEgoKaWRlbnRpZmllchgCIAEoCRIOCgZsb2NrZWQYAyABKAgSFgoOY2hhbmdlZF91bml4X3MYBCABKAMiZgoKUHJvamVjdFJvdxIOCgZudW1iZXIYASABKA0SDgoGcnVicmlrGAIgASgJEgwKBG5hbWUYAyABKAkSKgoJcmV2aXNpb25zGAQgAygLMhcuZGFya2NhZC52MS5SZXZpc2lvblJvdyJGCgtQcm9qZWN0TGlzdBIoCghwcm9qZWN0cxgBIAMoCzIWLmRhcmtjYWQudjEuUHJvamVjdFJvdxINCgV0b3RhbBgCIAEoDSIlCgdGaWxlUm93EgwKBG5hbWUYASABKAkSDAoEc2l6ZRgCIAEoBCJsCgtSZXBvcnRQb2ludBINCgVydWxlcxgBIAEoCRIOCgZudW1iZXIYAiABKA0SDAoEcnVsZRgDIAEoCRIOCgZyZXN1bHQYBCABKAkSDgoGcmVhc29uGAUgASgJEhAKCG1lYXN1cmVkGAYgASgJIjgKCFJ1bGVMaXN0Eg0KBXJ1bGVzGAEgAygJEg8KB3ZlcnNpb24YAiABKAkSDAoEZnJlZRgDIAEoCCLFAwoOUmV2aXNpb25EZXRhaWwSKQoIcmV2aXNpb24YASABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmEhIKCmlkZW50aWZpZXIYAiABKAkSDgoGcnVicmlrGAMgASgJEg4KBmZvbGRlchgEIAEoCRIOCgZsb2NrZWQYBSABKAgSDwoHdmVyc2lvbhgGIAEoCRInCgZyZXBvcnQYByABKA4yFy5kYXJrY2FkLnYxLlJlcG9ydFN0YXRlEi8KDW91dHB1dHNfc3RhdGUYCCABKA4yGC5kYXJrY2FkLnYxLk91dHB1dHNTdGF0ZRIjCgZpbnB1dHMYCSADKAsyEy5kYXJrY2FkLnYxLkZpbGVSb3cSIgoFbW9kZWwYCiABKAsyEy5kYXJrY2FkLnYxLkZpbGVSb3cSJAoHb3V0cHV0cxgLIAMoCzITLmRhcmtjYWQudjEuRmlsZVJvdxIjCgVydWxlcxgMIAEoCzIULmRhcmtjYWQudjEuUnVsZUxpc3QSLAoLb3Blbl9wb2ludHMYDSADKAsyFy5kYXJrY2FkLnYxLlJlcG9ydFBvaW50EhcKD2hpc3RvcnlfZW50cmllcxgOIAEoDSJMCgxIaXN0b3J5RW50cnkSCwoDd2hvGAEgASgJEhMKC3RpbWVfdW5peF9zGAIgASgDEgwKBGtpbmQYAyABKAkSDAoEdGV4dBgEIAEoCSJHCgtIaXN0b3J5UGFnZRIpCgdlbnRyaWVzGAEgAygLMhguZGFya2NhZC52MS5IaXN0b3J5RW50cnkSDQoFdG90YWwYAiABKA0i2wEKDVF1ZXJ5UmVzcG9uc2USEAoIcmVqZWN0ZWQYASABKAkSKwoIcHJvamVjdHMYAiABKAsyFy5kYXJrY2FkLnYxLlByb2plY3RMaXN0SAASLgoIcmV2aXNpb24YAyABKAsyGi5kYXJrY2FkLnYxLlJldmlzaW9uRGV0YWlsSAASKgoHaGlzdG9yeRgEIAEoCzIXLmRhcmtjYWQudjEuSGlzdG9yeVBhZ2VIABIlCgVydWxlcxgFIAEoCzIULmRhcmtjYWQudjEuUnVsZUxpc3RIAEIICgZyZXN1bHQiMwoTQ3JlYXRlUHJvamVjdFBhcmFtcxIOCgZydWJyaWsYASABKAkSDAoEbmFtZRgCIAEoCSI7Cg5SZXZpc2lvblBhcmFtcxIpCghyZXZpc2lvbhgBIAEoCzIXLmRhcmtjYWQudjEuUmV2aXNpb25SZWYiUAoKUnVsZVBhcmFtcxIkCgVzY29wZRgBIAEoCzIVLmRhcmtjYWQudjEuUnVsZVNjb3BlEg4KBm51bWJlchgCIAEoDRIMCgR0ZXh0GAMgASgJIlkKDFVubG9ja1BhcmFtcxIpCghyZXZpc2lvbhgBIAEoCzIXLmRhcmtjYWQudjEuUmV2aXNpb25SZWYSDAoEdXNlchgCIAEoCRIQCghwYXNzd29yZBgDIAEoCSIbCgxDbGllbnRQYXJhbXMSCwoDa2V5GAEgASgJKkQKBFJvbGUSFAoQUk9MRV9VTlNQRUNJRklFRBAAEhQKEFJPTEVfQ09OU1RSVUNUT1IQARIQCgxST0xFX0NIRUNLRVIQAip/CgtDbGllbnRTdGF0ZRIcChhDTElFTlRfU1RBVEVfVU5TUEVDSUZJRUQQABIeChpDTElFTlRfU1RBVEVfTk9UX0lOU1RBTExFRBABEhgKFENMSUVOVF9TVEFURV9NSVNTSU5HEAISGAoUQ0xJRU5UX1NUQVRFX0VOVEVSRUQQAyp1CgtSZXBvcnRTdGF0ZRIcChhSRVBPUlRfU1RBVEVfVU5TUEVDSUZJRUQQABIVChFSRVBPUlRfU1RBVEVfTk9ORRABEhYKElJFUE9SVF9TVEFURV9WQUxJRBACEhkKFVJFUE9SVF9TVEFURV9PVVREQVRFRBADKpcBCgxPdXRwdXRzU3RhdGUSHQoZT1VUUFVUU19TVEFURV9VTlNQRUNJRklFRBAAEhYKEk9VVFBVVFNfU1RBVEVfTk9ORRABEhkKFU9VVFBVVFNfU1RBVEVfQ1VSUkVOVBACEhoKFk9VVFBVVFNfU1RBVEVfT1VUREFURUQQAxIZChVPVVRQVVRTX1NUQVRFX0NIQU5HRUQQBGIGcHJvdG8z");
+  fileDesc("ChRkYXJrY2FkL3YxL2FwcC5wcm90bxIKZGFya2NhZC52MSIyCg1Qcm9qZWN0c1N0YXRlEg8KB3ZlcnNpb24YASABKAkSEAoIcHJvamVjdHMYAiABKA0iHQoKUnVsZXNTdGF0ZRIPCgd2ZXJzaW9uGAEgASgJIosBCglBaVNlc3Npb24SCwoDd2hvGAEgASgJEh4KBHJvbGUYAiABKA4yEC5kYXJrY2FkLnYxLlJvbGUSFAoMc2luY2VfdW5peF9zGAMgASgDEhgKEGxhc3RfY2FsbF91bml4X3MYBCABKAMSDwoHcHJvamVjdBgFIAEoDRIQCghyZXZpc2lvbhgGIAEoDSI3CgdNY3BQYXJ0EgwKBG5hbWUYASABKAkSDQoFcGxhY2UYAiABKAkSDwoHcHJlc2VudBgDIAEoCCI8Cg5Db25uZWN0aW9uU3RlcBIMCgRuYW1lGAEgASgJEg4KBnBhc3NlZBgCIAEoCBIMCgR0ZXh0GAMgASgJIvIBCg9Db25uZWN0aW9uU3RhdGUSGQoRZnJlZWNhZF9jb25uZWN0ZWQYASABKAgSLgoKbGFzdF9jaGVjaxgCIAMoCzIaLmRhcmtjYWQudjEuQ29ubmVjdGlvblN0ZXASJwoIc2Vzc2lvbnMYAyADKAsyFS5kYXJrY2FkLnYxLkFpU2Vzc2lvbhIWCg5hY3RpdmVfcHJvamVjdBgEIAEoDRIXCg9hY3RpdmVfcmV2aXNpb24YBSABKA0SIgoFcGFydHMYBiADKAsyEy5kYXJrY2FkLnYxLk1jcFBhcnQSFgoOYnJpZGdlX2FkZHJlc3MYByABKAkibgoIQWlDbGllbnQSCwoDa2V5GAEgASgJEg0KBWxhYmVsGAIgASgJEiYKBXN0YXRlGAMgASgOMhcuZGFya2NhZC52MS5DbGllbnRTdGF0ZRIeChZjb25uZWN0ZWRfc2luY2VfdW5peF9zGAQgASgDIjUKDENsaWVudHNTdGF0ZRIlCgdjbGllbnRzGAEgAygLMhQuZGFya2NhZC52MS5BaUNsaWVudCIwCgtSZXZpc2lvblJlZhIPCgdwcm9qZWN0GAEgASgNEhAKCHJldmlzaW9uGAIgASgNImYKCVJ1bGVTY29wZRIQCgZydWJyaWsYASABKAlIABISCghkcmF3aW5ncxgCIAEoCEgAEioKB3Byb2plY3QYAyABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmSABCBwoFc2NvcGUiLgoNUHJvamVjdHNRdWVyeRIOCgZvZmZzZXQYASABKA0SDQoFbGltaXQYAiABKA0iWAoMSGlzdG9yeVF1ZXJ5EikKCHJldmlzaW9uGAEgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZhIOCgZvZmZzZXQYAiABKA0SDQoFbGltaXQYAyABKA0irgIKDFF1ZXJ5UmVxdWVzdBItCghwcm9qZWN0cxgBIAEoCzIZLmRhcmtjYWQudjEuUHJvamVjdHNRdWVyeUgAEisKCHJldmlzaW9uGAIgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZkgAEisKB2hpc3RvcnkYAyABKAsyGC5kYXJrY2FkLnYxLkhpc3RvcnlRdWVyeUgAEiYKBXJ1bGVzGAQgASgLMhUuZGFya2NhZC52MS5SdWxlU2NvcGVIABIsCghhaV9jaGF0cxgFIAEoCzIYLmRhcmtjYWQudjEuQWlDaGF0c1F1ZXJ5SAASNgoNYWlfdHJhbnNjcmlwdBgGIAEoCzIdLmRhcmtjYWQudjEuQWlUcmFuc2NyaXB0UXVlcnlIAEIHCgVxdWVyeSJZCgtSZXZpc2lvblJvdxIOCgZudW1iZXIYASABKA0SEgoKaWRlbnRpZmllchgCIAEoCRIOCgZsb2NrZWQYAyABKAgSFgoOY2hhbmdlZF91bml4X3MYBCABKAMiZgoKUHJvamVjdFJvdxIOCgZudW1iZXIYASABKA0SDgoGcnVicmlrGAIgASgJEgwKBG5hbWUYAyABKAkSKgoJcmV2aXNpb25zGAQgAygLMhcuZGFya2NhZC52MS5SZXZpc2lvblJvdyJGCgtQcm9qZWN0TGlzdBIoCghwcm9qZWN0cxgBIAMoCzIWLmRhcmtjYWQudjEuUHJvamVjdFJvdxINCgV0b3RhbBgCIAEoDSIlCgdGaWxlUm93EgwKBG5hbWUYASABKAkSDAoEc2l6ZRgCIAEoBCJsCgtSZXBvcnRQb2ludBINCgVydWxlcxgBIAEoCRIOCgZudW1iZXIYAiABKA0SDAoEcnVsZRgDIAEoCRIOCgZyZXN1bHQYBCABKAkSDgoGcmVhc29uGAUgASgJEhAKCG1lYXN1cmVkGAYgASgJIjgKCFJ1bGVMaXN0Eg0KBXJ1bGVzGAEgAygJEg8KB3ZlcnNpb24YAiABKAkSDAoEZnJlZRgDIAEoCCLFAwoOUmV2aXNpb25EZXRhaWwSKQoIcmV2aXNpb24YASABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmEhIKCmlkZW50aWZpZXIYAiABKAkSDgoGcnVicmlrGAMgASgJEg4KBmZvbGRlchgEIAEoCRIOCgZsb2NrZWQYBSABKAgSDwoHdmVyc2lvbhgGIAEoCRInCgZyZXBvcnQYByABKA4yFy5kYXJrY2FkLnYxLlJlcG9ydFN0YXRlEi8KDW91dHB1dHNfc3RhdGUYCCABKA4yGC5kYXJrY2FkLnYxLk91dHB1dHNTdGF0ZRIjCgZpbnB1dHMYCSADKAsyEy5kYXJrY2FkLnYxLkZpbGVSb3cSIgoFbW9kZWwYCiABKAsyEy5kYXJrY2FkLnYxLkZpbGVSb3cSJAoHb3V0cHV0cxgLIAMoCzITLmRhcmtjYWQudjEuRmlsZVJvdxIjCgVydWxlcxgMIAEoCzIULmRhcmtjYWQudjEuUnVsZUxpc3QSLAoLb3Blbl9wb2ludHMYDSADKAsyFy5kYXJrY2FkLnYxLlJlcG9ydFBvaW50EhcKD2hpc3RvcnlfZW50cmllcxgOIAEoDSJMCgxIaXN0b3J5RW50cnkSCwoDd2hvGAEgASgJEhMKC3RpbWVfdW5peF9zGAIgASgDEgwKBGtpbmQYAyABKAkSDAoEdGV4dBgEIAEoCSJHCgtIaXN0b3J5UGFnZRIpCgdlbnRyaWVzGAEgAygLMhguZGFya2NhZC52MS5IaXN0b3J5RW50cnkSDQoFdG90YWwYAiABKA0iugIKDVF1ZXJ5UmVzcG9uc2USEAoIcmVqZWN0ZWQYASABKAkSKwoIcHJvamVjdHMYAiABKAsyFy5kYXJrY2FkLnYxLlByb2plY3RMaXN0SAASLgoIcmV2aXNpb24YAyABKAsyGi5kYXJrY2FkLnYxLlJldmlzaW9uRGV0YWlsSAASKgoHaGlzdG9yeRgEIAEoCzIXLmRhcmtjYWQudjEuSGlzdG9yeVBhZ2VIABIlCgVydWxlcxgFIAEoCzIULmRhcmtjYWQudjEuUnVsZUxpc3RIABIqCghhaV9jaGF0cxgGIAEoCzIWLmRhcmtjYWQudjEuQWlDaGF0TGlzdEgAEjEKDWFpX3RyYW5zY3JpcHQYByABKAsyGC5kYXJrY2FkLnYxLkFpVHJhbnNjcmlwdEgAQggKBnJlc3VsdCIuCgVBaVJ1bhIPCgdjaGF0X2lkGAEgASgJEhQKDHNpbmNlX3VuaXhfcxgCIAEoAyKZAQoHQWlTdGF0ZRInCgVsb2dpbhgBIAEoDjIYLmRhcmtjYWQudjEuQWlMb2dpblN0YXRlEhQKDGxvZ2luX2RldGFpbBgCIAEoCRIXCg9wcm9ncmFtX3ZlcnNpb24YAyABKAkSHwoEcnVucxgEIAMoCzIRLmRhcmtjYWQudjEuQWlSdW4SFQoNY2hhdHNfdmVyc2lvbhgFIAEoCSLEAQoGQWlDaGF0Eg8KB2NoYXRfaWQYASABKAkSDQoFdGl0bGUYAiABKAkSHgoEcm9sZRgDIAEoDjIQLmRhcmtjYWQudjEuUm9sZRIpCghyZXZpc2lvbhgEIAEoCzIXLmRhcmtjYWQudjEuUmV2aXNpb25SZWYSKAoGc3RhdHVzGAUgASgOMhguZGFya2NhZC52MS5BaUNoYXRTdGF0dXMSFgoOdXBkYXRlZF91bml4X3MYBiABKAMSDQoFbW9kZWwYByABKAkiVgoMQWlBdHRhY2htZW50EgwKBG5hbWUYASABKAkSKgoEa2luZBgCIAEoDjIcLmRhcmtjYWQudjEuQWlBdHRhY2htZW50S2luZBIMCgRzaXplGAMgASgEIoABCgZBaUl0ZW0SJAoEa2luZBgBIAEoDjIWLmRhcmtjYWQudjEuQWlJdGVtS2luZBIMCgR0ZXh0GAIgASgJEhMKC3RpbWVfdW5peF9zGAMgASgDEi0KC2F0dGFjaG1lbnRzGAQgAygLMhguZGFya2NhZC52MS5BaUF0dGFjaG1lbnQiOQoMQWlDaGF0c1F1ZXJ5EikKCHJldmlzaW9uGAEgASgLMhcuZGFya2NhZC52MS5SZXZpc2lvblJlZiIvCgpBaUNoYXRMaXN0EiEKBWNoYXRzGAEgAygLMhIuZGFya2NhZC52MS5BaUNoYXQiQwoRQWlUcmFuc2NyaXB0UXVlcnkSDwoHY2hhdF9pZBgBIAEoCRIOCgZvZmZzZXQYAiABKA0SDQoFbGltaXQYAyABKA0iawoMQWlUcmFuc2NyaXB0EiEKBWl0ZW1zGAEgAygLMhIuZGFya2NhZC52MS5BaUl0ZW0SDQoFdG90YWwYAiABKA0SKQoHcGVuZGluZxgDIAMoCzIYLmRhcmtjYWQudjEuQWlBdHRhY2htZW50IjMKE0NyZWF0ZVByb2plY3RQYXJhbXMSDgoGcnVicmlrGAEgASgJEgwKBG5hbWUYAiABKAkiOwoOUmV2aXNpb25QYXJhbXMSKQoIcmV2aXNpb24YASABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmIlAKClJ1bGVQYXJhbXMSJAoFc2NvcGUYASABKAsyFS5kYXJrY2FkLnYxLlJ1bGVTY29wZRIOCgZudW1iZXIYAiABKA0SDAoEdGV4dBgDIAEoCSJZCgxVbmxvY2tQYXJhbXMSKQoIcmV2aXNpb24YASABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmEgwKBHVzZXIYAiABKAkSEAoIcGFzc3dvcmQYAyABKAkiGwoMQ2xpZW50UGFyYW1zEgsKA2tleRgBIAEoCSJfChJBaUNoYXRDcmVhdGVQYXJhbXMSKQoIcmV2aXNpb24YASABKAsyFy5kYXJrY2FkLnYxLlJldmlzaW9uUmVmEh4KBHJvbGUYAiABKA4yEC5kYXJrY2FkLnYxLlJvbGUiYgoPQWlDaGF0U2V0UGFyYW1zEg8KB2NoYXRfaWQYASABKAkSDwoFdGl0bGUYAiABKAlIABIPCgVtb2RlbBgDIAEoCUgAEhIKCGFyY2hpdmVkGAQgASgISABCCAoGY2hhbmdlIi8KDkFpUHJvbXB0UGFyYW1zEg8KB2NoYXRfaWQYASABKAkSDAoEdGV4dBgCIAEoCSIzCgxBaUNoYXRQYXJhbXMSDwoHY2hhdF9pZBgBIAEoCRISCgphdHRhY2htZW50GAIgASgJKkQKBFJvbGUSFAoQUk9MRV9VTlNQRUNJRklFRBAAEhQKEFJPTEVfQ09OU1RSVUNUT1IQARIQCgxST0xFX0NIRUNLRVIQAip/CgtDbGllbnRTdGF0ZRIcChhDTElFTlRfU1RBVEVfVU5TUEVDSUZJRUQQABIeChpDTElFTlRfU1RBVEVfTk9UX0lOU1RBTExFRBABEhgKFENMSUVOVF9TVEFURV9NSVNTSU5HEAISGAoUQ0xJRU5UX1NUQVRFX0VOVEVSRUQQAyp1CgtSZXBvcnRTdGF0ZRIcChhSRVBPUlRfU1RBVEVfVU5TUEVDSUZJRUQQABIVChFSRVBPUlRfU1RBVEVfTk9ORRABEhYKElJFUE9SVF9TVEFURV9WQUxJRBACEhkKFVJFUE9SVF9TVEFURV9PVVREQVRFRBADKpcBCgxPdXRwdXRzU3RhdGUSHQoZT1VUUFVUU19TVEFURV9VTlNQRUNJRklFRBAAEhYKEk9VVFBVVFNfU1RBVEVfTk9ORRABEhkKFU9VVFBVVFNfU1RBVEVfQ1VSUkVOVBACEhoKFk9VVFBVVFNfU1RBVEVfT1VUREFURUQQAxIZChVPVVRQVVRTX1NUQVRFX0NIQU5HRUQQBCrRAQoMQWlMb2dpblN0YXRlEh4KGkFJX0xPR0lOX1NUQVRFX1VOU1BFQ0lGSUVEEAASHAoYQUlfTE9HSU5fU1RBVEVfU0lHTkVEX0lOEAESIAocQUlfTE9HSU5fU1RBVEVfTk9UX1NJR05FRF9JThACEiMKH0FJX0xPR0lOX1NUQVRFX05PVF9TVUJTQ1JJUFRJT04QAxIgChxBSV9MT0dJTl9TVEFURV9OT1RfSU5TVEFMTEVEEAQSGgoWQUlfTE9HSU5fU1RBVEVfVU5LTk9XThAFKn4KDEFpQ2hhdFN0YXR1cxIeChpBSV9DSEFUX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE0FJX0NIQVRfU1RBVFVTX0lETEUQARIaChZBSV9DSEFUX1NUQVRVU19XT1JLSU5HEAISGQoVQUlfQ0hBVF9TVEFUVVNfRkFJTEVEEAMqjgEKEEFpQXR0YWNobWVudEtpbmQSIgoeQUlfQVRUQUNITUVOVF9LSU5EX1VOU1BFQ0lGSUVEEAASHAoYQUlfQVRUQUNITUVOVF9LSU5EX0lNQUdFEAESGwoXQUlfQVRUQUNITUVOVF9LSU5EX1RFWFQQAhIbChdBSV9BVFRBQ0hNRU5UX0tJTkRfRklMRRADKqABCgpBaUl0ZW1LaW5kEhwKGEFJX0lURU1fS0lORF9VTlNQRUNJRklFRBAAEhcKE0FJX0lURU1fS0lORF9QUk9NUFQQARIVChFBSV9JVEVNX0tJTkRfVEVYVBACEhUKEUFJX0lURU1fS0lORF9UT09MEAMSFQoRQUlfSVRFTV9LSU5EX05PVEUQBBIWChJBSV9JVEVNX0tJTkRfRVJST1IQBWIGcHJvdG8z");
 
 /**
  * Thema darkcad.projects: ändert sich, sobald sich an einem Projekt etwas ändert, auch durch
@@ -493,6 +493,22 @@ export type QueryRequest = Message<"darkcad.v1.QueryRequest"> & {
      */
     value: RuleScope;
     case: "rules";
+  } | {
+    /**
+     * Die Sitzungen des KI-Fensters zu einer Revision.
+     *
+     * @generated from field: darkcad.v1.AiChatsQuery ai_chats = 5;
+     */
+    value: AiChatsQuery;
+    case: "aiChats";
+  } | {
+    /**
+     * Der Verlauf einer Sitzung des KI-Fensters.
+     *
+     * @generated from field: darkcad.v1.AiTranscriptQuery ai_transcript = 6;
+     */
+    value: AiTranscriptQuery;
+    case: "aiTranscript";
   } | { case: undefined; value?: undefined };
 };
 
@@ -867,7 +883,7 @@ export type HistoryEntry = Message<"darkcad.v1.HistoryEntry"> & {
   timeUnixS: bigint;
 
   /**
-   * Die Art des Eintrags, z. B. "text" oder "call".
+   * Die Art des Eintrags, wie sie in der Historie steht, z. B. "Klartext" oder "Aufruf".
    *
    * @generated from field: string kind = 3;
    */
@@ -966,6 +982,22 @@ export type QueryResponse = Message<"darkcad.v1.QueryResponse"> & {
      */
     value: RuleList;
     case: "rules";
+  } | {
+    /**
+     * Die Sitzungen des KI-Fensters.
+     *
+     * @generated from field: darkcad.v1.AiChatList ai_chats = 6;
+     */
+    value: AiChatList;
+    case: "aiChats";
+  } | {
+    /**
+     * Der Verlauf einer Sitzung.
+     *
+     * @generated from field: darkcad.v1.AiTranscript ai_transcript = 7;
+     */
+    value: AiTranscript;
+    case: "aiTranscript";
   } | { case: undefined; value?: undefined };
 };
 
@@ -975,6 +1007,335 @@ export type QueryResponse = Message<"darkcad.v1.QueryResponse"> & {
  */
 export const QueryResponseSchema: GenMessage<QueryResponse> = /*@__PURE__*/
   messageDesc(file_darkcad_v1_app, 22);
+
+/**
+ * Ein Auftrag, der gerade läuft.
+ *
+ * @generated from message darkcad.v1.AiRun
+ */
+export type AiRun = Message<"darkcad.v1.AiRun"> & {
+  /**
+   * Die Sitzung des KI-Fensters.
+   *
+   * @generated from field: string chat_id = 1;
+   */
+  chatId: string;
+
+  /**
+   * Seit wann er läuft, in Sekunden seit 1970.
+   *
+   * @generated from field: int64 since_unix_s = 2;
+   */
+  sinceUnixS: bigint;
+};
+
+/**
+ * Describes the message darkcad.v1.AiRun.
+ * Use `create(AiRunSchema)` to create a new message.
+ */
+export const AiRunSchema: GenMessage<AiRun> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 23);
+
+/**
+ * Thema darkcad.ai: der Anmeldezustand, die laufenden Aufträge und der Stand der Sitzungen.
+ *
+ * @generated from message darkcad.v1.AiState
+ */
+export type AiState = Message<"darkcad.v1.AiState"> & {
+  /**
+   * Der Anmeldezustand.
+   *
+   * @generated from field: darkcad.v1.AiLoginState login = 1;
+   */
+  login: AiLoginState;
+
+  /**
+   * Ein Satz zum Anmeldezustand: was fehlt, oder bis wann die Anmeldung gilt.
+   *
+   * @generated from field: string login_detail = 2;
+   */
+  loginDetail: string;
+
+  /**
+   * Die feste Version von Claude Code, die DarkCAD benutzt.
+   *
+   * @generated from field: string program_version = 3;
+   */
+  programVersion: string;
+
+  /**
+   * Die Aufträge, die gerade laufen.
+   *
+   * @generated from field: repeated darkcad.v1.AiRun runs = 4;
+   */
+  runs: AiRun[];
+
+  /**
+   * Ändert sich mit jeder Änderung an einer Sitzung oder ihrem Verlauf.
+   *
+   * @generated from field: string chats_version = 5;
+   */
+  chatsVersion: string;
+};
+
+/**
+ * Describes the message darkcad.v1.AiState.
+ * Use `create(AiStateSchema)` to create a new message.
+ */
+export const AiStateSchema: GenMessage<AiState> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 24);
+
+/**
+ * Eine Sitzung des KI-Fensters. Sie gehört fest zu einer Revision und hat genau eine Rolle.
+ *
+ * @generated from message darkcad.v1.AiChat
+ */
+export type AiChat = Message<"darkcad.v1.AiChat"> & {
+  /**
+   * Die feste Kennung der Sitzung.
+   *
+   * @generated from field: string chat_id = 1;
+   */
+  chatId: string;
+
+  /**
+   * Ihr Titel.
+   *
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * Ihre Rolle.
+   *
+   * @generated from field: darkcad.v1.Role role = 3;
+   */
+  role: Role;
+
+  /**
+   * Ihre Revision.
+   *
+   * @generated from field: darkcad.v1.RevisionRef revision = 4;
+   */
+  revision?: RevisionRef | undefined;
+
+  /**
+   * Ihr Zustand.
+   *
+   * @generated from field: darkcad.v1.AiChatStatus status = 5;
+   */
+  status: AiChatStatus;
+
+  /**
+   * Wann sich zuletzt etwas getan hat, in Sekunden seit 1970.
+   *
+   * @generated from field: int64 updated_unix_s = 6;
+   */
+  updatedUnixS: bigint;
+
+  /**
+   * Das Modell, z. B. "opus".
+   *
+   * @generated from field: string model = 7;
+   */
+  model: string;
+};
+
+/**
+ * Describes the message darkcad.v1.AiChat.
+ * Use `create(AiChatSchema)` to create a new message.
+ */
+export const AiChatSchema: GenMessage<AiChat> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 25);
+
+/**
+ * Ein Anhang einer Nachricht.
+ *
+ * @generated from message darkcad.v1.AiAttachment
+ */
+export type AiAttachment = Message<"darkcad.v1.AiAttachment"> & {
+  /**
+   * Der Dateiname, unter dem er liegt.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Seine Art.
+   *
+   * @generated from field: darkcad.v1.AiAttachmentKind kind = 2;
+   */
+  kind: AiAttachmentKind;
+
+  /**
+   * Seine Größe in Byte.
+   *
+   * @generated from field: uint64 size = 3;
+   */
+  size: bigint;
+};
+
+/**
+ * Describes the message darkcad.v1.AiAttachment.
+ * Use `create(AiAttachmentSchema)` to create a new message.
+ */
+export const AiAttachmentSchema: GenMessage<AiAttachment> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 26);
+
+/**
+ * Eine Zeile im Verlauf einer Sitzung.
+ *
+ * @generated from message darkcad.v1.AiItem
+ */
+export type AiItem = Message<"darkcad.v1.AiItem"> & {
+  /**
+   * Ihre Art.
+   *
+   * @generated from field: darkcad.v1.AiItemKind kind = 1;
+   */
+  kind: AiItemKind;
+
+  /**
+   * Ihr Text.
+   *
+   * @generated from field: string text = 2;
+   */
+  text: string;
+
+  /**
+   * Wann, in Sekunden seit 1970.
+   *
+   * @generated from field: int64 time_unix_s = 3;
+   */
+  timeUnixS: bigint;
+
+  /**
+   * Die Anhänge einer Nachricht von dir.
+   *
+   * @generated from field: repeated darkcad.v1.AiAttachment attachments = 4;
+   */
+  attachments: AiAttachment[];
+};
+
+/**
+ * Describes the message darkcad.v1.AiItem.
+ * Use `create(AiItemSchema)` to create a new message.
+ */
+export const AiItemSchema: GenMessage<AiItem> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 27);
+
+/**
+ * Abfrage: die Sitzungen einer Revision.
+ *
+ * @generated from message darkcad.v1.AiChatsQuery
+ */
+export type AiChatsQuery = Message<"darkcad.v1.AiChatsQuery"> & {
+  /**
+   * Die Revision.
+   *
+   * @generated from field: darkcad.v1.RevisionRef revision = 1;
+   */
+  revision?: RevisionRef | undefined;
+};
+
+/**
+ * Describes the message darkcad.v1.AiChatsQuery.
+ * Use `create(AiChatsQuerySchema)` to create a new message.
+ */
+export const AiChatsQuerySchema: GenMessage<AiChatsQuery> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 28);
+
+/**
+ * Die Sitzungen einer Revision, die neueste zuerst.
+ *
+ * @generated from message darkcad.v1.AiChatList
+ */
+export type AiChatList = Message<"darkcad.v1.AiChatList"> & {
+  /**
+   * Die Sitzungen.
+   *
+   * @generated from field: repeated darkcad.v1.AiChat chats = 1;
+   */
+  chats: AiChat[];
+};
+
+/**
+ * Describes the message darkcad.v1.AiChatList.
+ * Use `create(AiChatListSchema)` to create a new message.
+ */
+export const AiChatListSchema: GenMessage<AiChatList> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 29);
+
+/**
+ * Abfrage: eine Seite des Verlaufs einer Sitzung.
+ *
+ * @generated from message darkcad.v1.AiTranscriptQuery
+ */
+export type AiTranscriptQuery = Message<"darkcad.v1.AiTranscriptQuery"> & {
+  /**
+   * Die Sitzung.
+   *
+   * @generated from field: string chat_id = 1;
+   */
+  chatId: string;
+
+  /**
+   * Wie viele der neuesten Zeilen übersprungen werden.
+   *
+   * @generated from field: uint32 offset = 2;
+   */
+  offset: number;
+
+  /**
+   * Wie viele Zeilen höchstens kommen. 0 meint die größte Seite.
+   *
+   * @generated from field: uint32 limit = 3;
+   */
+  limit: number;
+};
+
+/**
+ * Describes the message darkcad.v1.AiTranscriptQuery.
+ * Use `create(AiTranscriptQuerySchema)` to create a new message.
+ */
+export const AiTranscriptQuerySchema: GenMessage<AiTranscriptQuery> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 30);
+
+/**
+ * Zeilen des Verlaufs, die älteste zuerst.
+ *
+ * @generated from message darkcad.v1.AiTranscript
+ */
+export type AiTranscript = Message<"darkcad.v1.AiTranscript"> & {
+  /**
+   * Die Zeilen dieser Seite.
+   *
+   * @generated from field: repeated darkcad.v1.AiItem items = 1;
+   */
+  items: AiItem[];
+
+  /**
+   * Wie viele Zeilen es insgesamt gibt.
+   *
+   * @generated from field: uint32 total = 2;
+   */
+  total: number;
+
+  /**
+   * Anhänge, die an der nächsten Nachricht hängen werden.
+   *
+   * @generated from field: repeated darkcad.v1.AiAttachment pending = 3;
+   */
+  pending: AiAttachment[];
+};
+
+/**
+ * Describes the message darkcad.v1.AiTranscript.
+ * Use `create(AiTranscriptSchema)` to create a new message.
+ */
+export const AiTranscriptSchema: GenMessage<AiTranscript> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 31);
 
 /**
  * Aktion darkcad.project.create
@@ -1002,7 +1363,7 @@ export type CreateProjectParams = Message<"darkcad.v1.CreateProjectParams"> & {
  * Use `create(CreateProjectParamsSchema)` to create a new message.
  */
 export const CreateProjectParamsSchema: GenMessage<CreateProjectParams> = /*@__PURE__*/
-  messageDesc(file_darkcad_v1_app, 23);
+  messageDesc(file_darkcad_v1_app, 32);
 
 /**
  * Aktionen darkcad.revision.create, darkcad.revision.lock, darkcad.freecad.open und
@@ -1024,7 +1385,7 @@ export type RevisionParams = Message<"darkcad.v1.RevisionParams"> & {
  * Use `create(RevisionParamsSchema)` to create a new message.
  */
 export const RevisionParamsSchema: GenMessage<RevisionParams> = /*@__PURE__*/
-  messageDesc(file_darkcad_v1_app, 24);
+  messageDesc(file_darkcad_v1_app, 33);
 
 /**
  * Aktionen darkcad.rule.add (Text), darkcad.rule.change (Nummer und Text) und
@@ -1060,7 +1421,7 @@ export type RuleParams = Message<"darkcad.v1.RuleParams"> & {
  * Use `create(RuleParamsSchema)` to create a new message.
  */
 export const RuleParamsSchema: GenMessage<RuleParams> = /*@__PURE__*/
-  messageDesc(file_darkcad_v1_app, 25);
+  messageDesc(file_darkcad_v1_app, 34);
 
 /**
  * Aktion darkcad.revision.unlock. Das Passwort steht nur hier, nie in einem Argument.
@@ -1095,7 +1456,7 @@ export type UnlockParams = Message<"darkcad.v1.UnlockParams"> & {
  * Use `create(UnlockParamsSchema)` to create a new message.
  */
 export const UnlockParamsSchema: GenMessage<UnlockParams> = /*@__PURE__*/
-  messageDesc(file_darkcad_v1_app, 26);
+  messageDesc(file_darkcad_v1_app, 35);
 
 /**
  * Aktion darkcad.client.enter
@@ -1116,7 +1477,144 @@ export type ClientParams = Message<"darkcad.v1.ClientParams"> & {
  * Use `create(ClientParamsSchema)` to create a new message.
  */
 export const ClientParamsSchema: GenMessage<ClientParams> = /*@__PURE__*/
-  messageDesc(file_darkcad_v1_app, 27);
+  messageDesc(file_darkcad_v1_app, 36);
+
+/**
+ * Aktion darkcad.ai.chat.create. Die Antwort nennt die Kennung der neuen Sitzung.
+ *
+ * @generated from message darkcad.v1.AiChatCreateParams
+ */
+export type AiChatCreateParams = Message<"darkcad.v1.AiChatCreateParams"> & {
+  /**
+   * Die Revision, zu der die Sitzung fest gehört.
+   *
+   * @generated from field: darkcad.v1.RevisionRef revision = 1;
+   */
+  revision?: RevisionRef | undefined;
+
+  /**
+   * Die Rolle, die sie für immer hat.
+   *
+   * @generated from field: darkcad.v1.Role role = 2;
+   */
+  role: Role;
+};
+
+/**
+ * Describes the message darkcad.v1.AiChatCreateParams.
+ * Use `create(AiChatCreateParamsSchema)` to create a new message.
+ */
+export const AiChatCreateParamsSchema: GenMessage<AiChatCreateParams> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 37);
+
+/**
+ * Aktion darkcad.ai.chat.set: eine Sitzung umbenennen, ihr Modell wählen oder sie ablegen.
+ *
+ * @generated from message darkcad.v1.AiChatSetParams
+ */
+export type AiChatSetParams = Message<"darkcad.v1.AiChatSetParams"> & {
+  /**
+   * Die Sitzung.
+   *
+   * @generated from field: string chat_id = 1;
+   */
+  chatId: string;
+
+  /**
+   * Genau eine Änderung.
+   *
+   * @generated from oneof darkcad.v1.AiChatSetParams.change
+   */
+  change: {
+    /**
+     * Der neue Titel.
+     *
+     * @generated from field: string title = 2;
+     */
+    value: string;
+    case: "title";
+  } | {
+    /**
+     * Das neue Modell, z. B. "opus" oder "sonnet".
+     *
+     * @generated from field: string model = 3;
+     */
+    value: string;
+    case: "model";
+  } | {
+    /**
+     * Die Sitzung ablegen: Sie erscheint nicht mehr im Fenster. Ihr Verlauf bleibt in der Historie.
+     *
+     * @generated from field: bool archived = 4;
+     */
+    value: boolean;
+    case: "archived";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message darkcad.v1.AiChatSetParams.
+ * Use `create(AiChatSetParamsSchema)` to create a new message.
+ */
+export const AiChatSetParamsSchema: GenMessage<AiChatSetParams> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 38);
+
+/**
+ * Aktion darkcad.ai.prompt: eine Nachricht an Claude. Die wartenden Anhänge gehen mit.
+ *
+ * @generated from message darkcad.v1.AiPromptParams
+ */
+export type AiPromptParams = Message<"darkcad.v1.AiPromptParams"> & {
+  /**
+   * Die Sitzung.
+   *
+   * @generated from field: string chat_id = 1;
+   */
+  chatId: string;
+
+  /**
+   * Der Text der Nachricht.
+   *
+   * @generated from field: string text = 2;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message darkcad.v1.AiPromptParams.
+ * Use `create(AiPromptParamsSchema)` to create a new message.
+ */
+export const AiPromptParamsSchema: GenMessage<AiPromptParams> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 39);
+
+/**
+ * Aktionen darkcad.ai.stop (den laufenden Auftrag abbrechen) und darkcad.ai.attachment.remove
+ * (einen wartenden Anhang wieder wegnehmen, mit seinem Namen).
+ *
+ * @generated from message darkcad.v1.AiChatParams
+ */
+export type AiChatParams = Message<"darkcad.v1.AiChatParams"> & {
+  /**
+   * Die Sitzung.
+   *
+   * @generated from field: string chat_id = 1;
+   */
+  chatId: string;
+
+  /**
+   * Der Dateiname des Anhangs. Nur bei darkcad.ai.attachment.remove.
+   *
+   * @generated from field: string attachment = 2;
+   */
+  attachment: string;
+};
+
+/**
+ * Describes the message darkcad.v1.AiChatParams.
+ * Use `create(AiChatParamsSchema)` to create a new message.
+ */
+export const AiChatParamsSchema: GenMessage<AiChatParams> = /*@__PURE__*/
+  messageDesc(file_darkcad_v1_app, 40);
 
 /**
  * Die Rolle einer KI an der Tür.
@@ -1281,4 +1779,196 @@ export enum OutputsState {
  */
 export const OutputsStateSchema: GenEnum<OutputsState> = /*@__PURE__*/
   enumDesc(file_darkcad_v1_app, 3);
+
+/**
+ * Der Anmeldezustand von Claude Code im KI-Fenster. DarkCAD sieht nur den Zustand, nie das Token.
+ *
+ * @generated from enum darkcad.v1.AiLoginState
+ */
+export enum AiLoginState {
+  /**
+   * Kein Wert gesetzt.
+   *
+   * @generated from enum value: AI_LOGIN_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Mit dem Abo angemeldet.
+   *
+   * @generated from enum value: AI_LOGIN_STATE_SIGNED_IN = 1;
+   */
+  SIGNED_IN = 1,
+
+  /**
+   * Nicht angemeldet.
+   *
+   * @generated from enum value: AI_LOGIN_STATE_NOT_SIGNED_IN = 2;
+   */
+  NOT_SIGNED_IN = 2,
+
+  /**
+   * Angemeldet, aber nicht mit dem Abo. Damit startet nichts.
+   *
+   * @generated from enum value: AI_LOGIN_STATE_NOT_SUBSCRIPTION = 3;
+   */
+  NOT_SUBSCRIPTION = 3,
+
+  /**
+   * Das Programm Claude Code liegt nicht an seinem Ort.
+   *
+   * @generated from enum value: AI_LOGIN_STATE_NOT_INSTALLED = 4;
+   */
+  NOT_INSTALLED = 4,
+
+  /**
+   * Der Zustand ließ sich nicht lesen.
+   *
+   * @generated from enum value: AI_LOGIN_STATE_UNKNOWN = 5;
+   */
+  UNKNOWN = 5,
+}
+
+/**
+ * Describes the enum darkcad.v1.AiLoginState.
+ */
+export const AiLoginStateSchema: GenEnum<AiLoginState> = /*@__PURE__*/
+  enumDesc(file_darkcad_v1_app, 4);
+
+/**
+ * Wie es um eine Sitzung des KI-Fensters steht.
+ *
+ * @generated from enum darkcad.v1.AiChatStatus
+ */
+export enum AiChatStatus {
+  /**
+   * Kein Wert gesetzt.
+   *
+   * @generated from enum value: AI_CHAT_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Es läuft nichts.
+   *
+   * @generated from enum value: AI_CHAT_STATUS_IDLE = 1;
+   */
+  IDLE = 1,
+
+  /**
+   * Ein Auftrag läuft.
+   *
+   * @generated from enum value: AI_CHAT_STATUS_WORKING = 2;
+   */
+  WORKING = 2,
+
+  /**
+   * Der letzte Auftrag ist fehlgeschlagen oder wurde abgebrochen.
+   *
+   * @generated from enum value: AI_CHAT_STATUS_FAILED = 3;
+   */
+  FAILED = 3,
+}
+
+/**
+ * Describes the enum darkcad.v1.AiChatStatus.
+ */
+export const AiChatStatusSchema: GenEnum<AiChatStatus> = /*@__PURE__*/
+  enumDesc(file_darkcad_v1_app, 5);
+
+/**
+ * Die Art eines Anhangs.
+ *
+ * @generated from enum darkcad.v1.AiAttachmentKind
+ */
+export enum AiAttachmentKind {
+  /**
+   * Kein Wert gesetzt.
+   *
+   * @generated from enum value: AI_ATTACHMENT_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Ein Bild: Claude bekommt es als Bild.
+   *
+   * @generated from enum value: AI_ATTACHMENT_KIND_IMAGE = 1;
+   */
+  IMAGE = 1,
+
+  /**
+   * Ein Text: Claude bekommt den Inhalt.
+   *
+   * @generated from enum value: AI_ATTACHMENT_KIND_TEXT = 2;
+   */
+  TEXT = 2,
+
+  /**
+   * Jede andere Datei: Sie liegt in Inputs/, Claude erfährt Name und Ort.
+   *
+   * @generated from enum value: AI_ATTACHMENT_KIND_FILE = 3;
+   */
+  FILE = 3,
+}
+
+/**
+ * Describes the enum darkcad.v1.AiAttachmentKind.
+ */
+export const AiAttachmentKindSchema: GenEnum<AiAttachmentKind> = /*@__PURE__*/
+  enumDesc(file_darkcad_v1_app, 6);
+
+/**
+ * Die Art einer Zeile im Verlauf.
+ *
+ * @generated from enum darkcad.v1.AiItemKind
+ */
+export enum AiItemKind {
+  /**
+   * Kein Wert gesetzt.
+   *
+   * @generated from enum value: AI_ITEM_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * Was du geschrieben hast.
+   *
+   * @generated from enum value: AI_ITEM_KIND_PROMPT = 1;
+   */
+  PROMPT = 1,
+
+  /**
+   * Was Claude geantwortet hat.
+   *
+   * @generated from enum value: AI_ITEM_KIND_TEXT = 2;
+   */
+  TEXT = 2,
+
+  /**
+   * Ein Werkzeug, das Claude an der Tür aufgerufen hat.
+   *
+   * @generated from enum value: AI_ITEM_KIND_TOOL = 3;
+   */
+  TOOL = 3,
+
+  /**
+   * Ein Vermerk von DarkCAD.
+   *
+   * @generated from enum value: AI_ITEM_KIND_NOTE = 4;
+   */
+  NOTE = 4,
+
+  /**
+   * Ein Fehler oder eine Ablehnung.
+   *
+   * @generated from enum value: AI_ITEM_KIND_ERROR = 5;
+   */
+  ERROR = 5,
+}
+
+/**
+ * Describes the enum darkcad.v1.AiItemKind.
+ */
+export const AiItemKindSchema: GenEnum<AiItemKind> = /*@__PURE__*/
+  enumDesc(file_darkcad_v1_app, 7);
 

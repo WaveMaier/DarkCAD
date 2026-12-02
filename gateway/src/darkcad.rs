@@ -62,6 +62,13 @@ pub const TOPICS: &[TopicSpec] = &[
         wire_name: "darkcad.clients",
         payload_type: "darkcad.v1.ClientsState",
     },
+    TopicSpec {
+        id: TopicId::DarkcadAi,
+        class: TopicClass::State,
+        project: ProjectId::Darkcad,
+        wire_name: "darkcad.ai",
+        payload_type: "darkcad.v1.AiState",
+    },
 ];
 
 /// An action the gateway passes on to the core.
@@ -86,6 +93,13 @@ pub(crate) const ALLOWED_ACTIONS: &[(&str, AllowedAction)] = &[
     ("darkcad.revision.lock", FROM_APP),
     ("darkcad.revision.unlock", FROM_APP),
     ("darkcad.client.enter", PLAIN),
+    ("darkcad.ai.chat.create", PLAIN),
+    ("darkcad.ai.chat.set", PLAIN),
+    ("darkcad.ai.prompt", PLAIN),
+    ("darkcad.ai.stop", PLAIN),
+    ("darkcad.ai.attachment.remove", PLAIN),
+    ("darkcad.ai.login", PLAIN),
+    ("darkcad.ai.logout", PLAIN),
 ];
 
 /// The command of the core that runs the background service.
@@ -96,6 +110,8 @@ pub(crate) const COMMAND: &str = "app-befehl";
 pub(crate) const QUERY: &str = "app-abfrage";
 pub(crate) const FILE: &str = "app-datei";
 pub(crate) const ADD_FILE: &str = "app-datei-hinzufuegen";
+pub(crate) const ATTACHMENT: &str = "app-anhang";
+pub(crate) const ADD_ATTACHMENT: &str = "app-anhang-hinzufuegen";
 /// The exit code of the core for a call it refuses; its reason is on the error output.
 pub(crate) const REFUSED: i32 = 3;
 /// The areas of a project a file can be read from.
@@ -109,7 +125,7 @@ mod tests {
     #[test]
     fn the_table_starts_with_the_status_topic_and_holds_only_darkcad() {
         let table = topics::descriptors();
-        assert_eq!(table.len(), 5);
+        assert_eq!(table.len(), 6);
         let status = &table[0];
         assert_eq!(status.topic, 90);
         assert_eq!(status.class, TopicClass::State as i32);

@@ -91,7 +91,7 @@ layers = [
     "darkcad.cli",
     "darkcad.appcalls | darkcad.mcp | darkcad.reporter",
     "darkcad.services",
-    "darkcad.connectors.freecad",
+    "darkcad.connectors.freecad | darkcad.agents",
     "darkcad.gate",
     "darkcad.state",
     "darkcad.store",

@@ -13,12 +13,17 @@ use std::process::ExitCode;
 use std::sync::Mutex;
 
 use darkcad_gateway::{Gateway, GatewayConfig};
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::webview::{NewWindowFeatures, NewWindowResponse};
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tracing::{error, info, warn};
 
 const WINDOW: &str = "main";
 const TITLE: &str = "DarkCAD";
+/// The AI window: the one further window the page may open, at this path of the gateway.
+const AI_WINDOW: &str = "ai";
+const AI_TITLE: &str = "DarkCAD AI";
+const AI_PATH: &str = "/ai";
 /// The size the window opens with and the smallest it can get, in logical pixels.
 const SIZE: (f64, f64) = (1440.0, 900.0);
 const MIN_SIZE: (f64, f64) = (1024.0, 700.0);
@@ -87,12 +92,50 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     let page = Url::parse(&format!("http://{}/#secret={secret}", gateway.addr()))?;
     tauri::async_runtime::spawn(report_give_up(app.clone(), gateway.gave_up()));
     app.manage(Running(Mutex::new(Some(gateway))));
+    let (opener, own) = (app.clone(), page.clone());
     WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(page))
         .title(TITLE)
         .inner_size(SIZE.0, SIZE.1)
         .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
+        .on_new_window(move |url, features| ai_window(&opener, &own, &url, features))
         .build()?;
     Ok(())
+}
+
+/// The page asks for a further window. The app opens exactly one: its own AI window, the page
+/// `/ai` of its own gateway. Every other address is refused, so no page from elsewhere ever
+/// gets a window of this app.
+fn ai_window(
+    app: &AppHandle,
+    own: &Url,
+    wanted: &Url,
+    features: NewWindowFeatures,
+) -> NewWindowResponse<Wry> {
+    if wanted.origin() != own.origin() || wanted.path() != AI_PATH {
+        warn!(url = %wanted, "a window for another address was refused");
+        return NewWindowResponse::Deny;
+    }
+    if let Some(open) = app.get_webview_window(AI_WINDOW) {
+        // It is open already: it comes to the front instead of a second one.
+        let _ = open.set_focus();
+        return NewWindowResponse::Deny;
+    }
+    // The window starts empty; the page that asked for it loads its address into it.
+    let Ok(blank) = Url::parse("about:blank") else {
+        return NewWindowResponse::Deny;
+    };
+    let built = WebviewWindowBuilder::new(app, AI_WINDOW, WebviewUrl::External(blank))
+        .window_features(features)
+        .title(AI_TITLE)
+        .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
+        .build();
+    match built {
+        Ok(window) => NewWindowResponse::Create { window },
+        Err(e) => {
+            warn!(error = %e, "the AI window could not be opened");
+            NewWindowResponse::Deny
+        }
+    }
 }
 
 /// The built app brings the core and the interface along in its resources. An app started

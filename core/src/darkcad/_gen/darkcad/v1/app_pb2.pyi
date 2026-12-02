@@ -34,6 +34,38 @@ class OutputsState(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     OUTPUTS_STATE_CURRENT: _ClassVar[OutputsState]
     OUTPUTS_STATE_OUTDATED: _ClassVar[OutputsState]
     OUTPUTS_STATE_CHANGED: _ClassVar[OutputsState]
+
+class AiLoginState(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    AI_LOGIN_STATE_UNSPECIFIED: _ClassVar[AiLoginState]
+    AI_LOGIN_STATE_SIGNED_IN: _ClassVar[AiLoginState]
+    AI_LOGIN_STATE_NOT_SIGNED_IN: _ClassVar[AiLoginState]
+    AI_LOGIN_STATE_NOT_SUBSCRIPTION: _ClassVar[AiLoginState]
+    AI_LOGIN_STATE_NOT_INSTALLED: _ClassVar[AiLoginState]
+    AI_LOGIN_STATE_UNKNOWN: _ClassVar[AiLoginState]
+
+class AiChatStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    AI_CHAT_STATUS_UNSPECIFIED: _ClassVar[AiChatStatus]
+    AI_CHAT_STATUS_IDLE: _ClassVar[AiChatStatus]
+    AI_CHAT_STATUS_WORKING: _ClassVar[AiChatStatus]
+    AI_CHAT_STATUS_FAILED: _ClassVar[AiChatStatus]
+
+class AiAttachmentKind(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    AI_ATTACHMENT_KIND_UNSPECIFIED: _ClassVar[AiAttachmentKind]
+    AI_ATTACHMENT_KIND_IMAGE: _ClassVar[AiAttachmentKind]
+    AI_ATTACHMENT_KIND_TEXT: _ClassVar[AiAttachmentKind]
+    AI_ATTACHMENT_KIND_FILE: _ClassVar[AiAttachmentKind]
+
+class AiItemKind(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    AI_ITEM_KIND_UNSPECIFIED: _ClassVar[AiItemKind]
+    AI_ITEM_KIND_PROMPT: _ClassVar[AiItemKind]
+    AI_ITEM_KIND_TEXT: _ClassVar[AiItemKind]
+    AI_ITEM_KIND_TOOL: _ClassVar[AiItemKind]
+    AI_ITEM_KIND_NOTE: _ClassVar[AiItemKind]
+    AI_ITEM_KIND_ERROR: _ClassVar[AiItemKind]
 ROLE_UNSPECIFIED: Role
 ROLE_CONSTRUCTOR: Role
 ROLE_CHECKER: Role
@@ -50,6 +82,26 @@ OUTPUTS_STATE_NONE: OutputsState
 OUTPUTS_STATE_CURRENT: OutputsState
 OUTPUTS_STATE_OUTDATED: OutputsState
 OUTPUTS_STATE_CHANGED: OutputsState
+AI_LOGIN_STATE_UNSPECIFIED: AiLoginState
+AI_LOGIN_STATE_SIGNED_IN: AiLoginState
+AI_LOGIN_STATE_NOT_SIGNED_IN: AiLoginState
+AI_LOGIN_STATE_NOT_SUBSCRIPTION: AiLoginState
+AI_LOGIN_STATE_NOT_INSTALLED: AiLoginState
+AI_LOGIN_STATE_UNKNOWN: AiLoginState
+AI_CHAT_STATUS_UNSPECIFIED: AiChatStatus
+AI_CHAT_STATUS_IDLE: AiChatStatus
+AI_CHAT_STATUS_WORKING: AiChatStatus
+AI_CHAT_STATUS_FAILED: AiChatStatus
+AI_ATTACHMENT_KIND_UNSPECIFIED: AiAttachmentKind
+AI_ATTACHMENT_KIND_IMAGE: AiAttachmentKind
+AI_ATTACHMENT_KIND_TEXT: AiAttachmentKind
+AI_ATTACHMENT_KIND_FILE: AiAttachmentKind
+AI_ITEM_KIND_UNSPECIFIED: AiItemKind
+AI_ITEM_KIND_PROMPT: AiItemKind
+AI_ITEM_KIND_TEXT: AiItemKind
+AI_ITEM_KIND_TOOL: AiItemKind
+AI_ITEM_KIND_NOTE: AiItemKind
+AI_ITEM_KIND_ERROR: AiItemKind
 
 class ProjectsState(_message.Message):
     __slots__ = ("version", "projects")
@@ -174,16 +226,20 @@ class HistoryQuery(_message.Message):
     def __init__(self, revision: _Optional[_Union[RevisionRef, _Mapping]] = ..., offset: _Optional[int] = ..., limit: _Optional[int] = ...) -> None: ...
 
 class QueryRequest(_message.Message):
-    __slots__ = ("projects", "revision", "history", "rules")
+    __slots__ = ("projects", "revision", "history", "rules", "ai_chats", "ai_transcript")
     PROJECTS_FIELD_NUMBER: _ClassVar[int]
     REVISION_FIELD_NUMBER: _ClassVar[int]
     HISTORY_FIELD_NUMBER: _ClassVar[int]
     RULES_FIELD_NUMBER: _ClassVar[int]
+    AI_CHATS_FIELD_NUMBER: _ClassVar[int]
+    AI_TRANSCRIPT_FIELD_NUMBER: _ClassVar[int]
     projects: ProjectsQuery
     revision: RevisionRef
     history: HistoryQuery
     rules: RuleScope
-    def __init__(self, projects: _Optional[_Union[ProjectsQuery, _Mapping]] = ..., revision: _Optional[_Union[RevisionRef, _Mapping]] = ..., history: _Optional[_Union[HistoryQuery, _Mapping]] = ..., rules: _Optional[_Union[RuleScope, _Mapping]] = ...) -> None: ...
+    ai_chats: AiChatsQuery
+    ai_transcript: AiTranscriptQuery
+    def __init__(self, projects: _Optional[_Union[ProjectsQuery, _Mapping]] = ..., revision: _Optional[_Union[RevisionRef, _Mapping]] = ..., history: _Optional[_Union[HistoryQuery, _Mapping]] = ..., rules: _Optional[_Union[RuleScope, _Mapping]] = ..., ai_chats: _Optional[_Union[AiChatsQuery, _Mapping]] = ..., ai_transcript: _Optional[_Union[AiTranscriptQuery, _Mapping]] = ...) -> None: ...
 
 class RevisionRow(_message.Message):
     __slots__ = ("number", "identifier", "locked", "changed_unix_s")
@@ -304,18 +360,116 @@ class HistoryPage(_message.Message):
     def __init__(self, entries: _Optional[_Iterable[_Union[HistoryEntry, _Mapping]]] = ..., total: _Optional[int] = ...) -> None: ...
 
 class QueryResponse(_message.Message):
-    __slots__ = ("rejected", "projects", "revision", "history", "rules")
+    __slots__ = ("rejected", "projects", "revision", "history", "rules", "ai_chats", "ai_transcript")
     REJECTED_FIELD_NUMBER: _ClassVar[int]
     PROJECTS_FIELD_NUMBER: _ClassVar[int]
     REVISION_FIELD_NUMBER: _ClassVar[int]
     HISTORY_FIELD_NUMBER: _ClassVar[int]
     RULES_FIELD_NUMBER: _ClassVar[int]
+    AI_CHATS_FIELD_NUMBER: _ClassVar[int]
+    AI_TRANSCRIPT_FIELD_NUMBER: _ClassVar[int]
     rejected: str
     projects: ProjectList
     revision: RevisionDetail
     history: HistoryPage
     rules: RuleList
-    def __init__(self, rejected: _Optional[str] = ..., projects: _Optional[_Union[ProjectList, _Mapping]] = ..., revision: _Optional[_Union[RevisionDetail, _Mapping]] = ..., history: _Optional[_Union[HistoryPage, _Mapping]] = ..., rules: _Optional[_Union[RuleList, _Mapping]] = ...) -> None: ...
+    ai_chats: AiChatList
+    ai_transcript: AiTranscript
+    def __init__(self, rejected: _Optional[str] = ..., projects: _Optional[_Union[ProjectList, _Mapping]] = ..., revision: _Optional[_Union[RevisionDetail, _Mapping]] = ..., history: _Optional[_Union[HistoryPage, _Mapping]] = ..., rules: _Optional[_Union[RuleList, _Mapping]] = ..., ai_chats: _Optional[_Union[AiChatList, _Mapping]] = ..., ai_transcript: _Optional[_Union[AiTranscript, _Mapping]] = ...) -> None: ...
+
+class AiRun(_message.Message):
+    __slots__ = ("chat_id", "since_unix_s")
+    CHAT_ID_FIELD_NUMBER: _ClassVar[int]
+    SINCE_UNIX_S_FIELD_NUMBER: _ClassVar[int]
+    chat_id: str
+    since_unix_s: int
+    def __init__(self, chat_id: _Optional[str] = ..., since_unix_s: _Optional[int] = ...) -> None: ...
+
+class AiState(_message.Message):
+    __slots__ = ("login", "login_detail", "program_version", "runs", "chats_version")
+    LOGIN_FIELD_NUMBER: _ClassVar[int]
+    LOGIN_DETAIL_FIELD_NUMBER: _ClassVar[int]
+    PROGRAM_VERSION_FIELD_NUMBER: _ClassVar[int]
+    RUNS_FIELD_NUMBER: _ClassVar[int]
+    CHATS_VERSION_FIELD_NUMBER: _ClassVar[int]
+    login: AiLoginState
+    login_detail: str
+    program_version: str
+    runs: _containers.RepeatedCompositeFieldContainer[AiRun]
+    chats_version: str
+    def __init__(self, login: _Optional[_Union[AiLoginState, str]] = ..., login_detail: _Optional[str] = ..., program_version: _Optional[str] = ..., runs: _Optional[_Iterable[_Union[AiRun, _Mapping]]] = ..., chats_version: _Optional[str] = ...) -> None: ...
+
+class AiChat(_message.Message):
+    __slots__ = ("chat_id", "title", "role", "revision", "status", "updated_unix_s", "model")
+    CHAT_ID_FIELD_NUMBER: _ClassVar[int]
+    TITLE_FIELD_NUMBER: _ClassVar[int]
+    ROLE_FIELD_NUMBER: _ClassVar[int]
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    UPDATED_UNIX_S_FIELD_NUMBER: _ClassVar[int]
+    MODEL_FIELD_NUMBER: _ClassVar[int]
+    chat_id: str
+    title: str
+    role: Role
+    revision: RevisionRef
+    status: AiChatStatus
+    updated_unix_s: int
+    model: str
+    def __init__(self, chat_id: _Optional[str] = ..., title: _Optional[str] = ..., role: _Optional[_Union[Role, str]] = ..., revision: _Optional[_Union[RevisionRef, _Mapping]] = ..., status: _Optional[_Union[AiChatStatus, str]] = ..., updated_unix_s: _Optional[int] = ..., model: _Optional[str] = ...) -> None: ...
+
+class AiAttachment(_message.Message):
+    __slots__ = ("name", "kind", "size")
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    KIND_FIELD_NUMBER: _ClassVar[int]
+    SIZE_FIELD_NUMBER: _ClassVar[int]
+    name: str
+    kind: AiAttachmentKind
+    size: int
+    def __init__(self, name: _Optional[str] = ..., kind: _Optional[_Union[AiAttachmentKind, str]] = ..., size: _Optional[int] = ...) -> None: ...
+
+class AiItem(_message.Message):
+    __slots__ = ("kind", "text", "time_unix_s", "attachments")
+    KIND_FIELD_NUMBER: _ClassVar[int]
+    TEXT_FIELD_NUMBER: _ClassVar[int]
+    TIME_UNIX_S_FIELD_NUMBER: _ClassVar[int]
+    ATTACHMENTS_FIELD_NUMBER: _ClassVar[int]
+    kind: AiItemKind
+    text: str
+    time_unix_s: int
+    attachments: _containers.RepeatedCompositeFieldContainer[AiAttachment]
+    def __init__(self, kind: _Optional[_Union[AiItemKind, str]] = ..., text: _Optional[str] = ..., time_unix_s: _Optional[int] = ..., attachments: _Optional[_Iterable[_Union[AiAttachment, _Mapping]]] = ...) -> None: ...
+
+class AiChatsQuery(_message.Message):
+    __slots__ = ("revision",)
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    revision: RevisionRef
+    def __init__(self, revision: _Optional[_Union[RevisionRef, _Mapping]] = ...) -> None: ...
+
+class AiChatList(_message.Message):
+    __slots__ = ("chats",)
+    CHATS_FIELD_NUMBER: _ClassVar[int]
+    chats: _containers.RepeatedCompositeFieldContainer[AiChat]
+    def __init__(self, chats: _Optional[_Iterable[_Union[AiChat, _Mapping]]] = ...) -> None: ...
+
+class AiTranscriptQuery(_message.Message):
+    __slots__ = ("chat_id", "offset", "limit")
+    CHAT_ID_FIELD_NUMBER: _ClassVar[int]
+    OFFSET_FIELD_NUMBER: _ClassVar[int]
+    LIMIT_FIELD_NUMBER: _ClassVar[int]
+    chat_id: str
+    offset: int
+    limit: int
+    def __init__(self, chat_id: _Optional[str] = ..., offset: _Optional[int] = ..., limit: _Optional[int] = ...) -> None: ...
+
+class AiTranscript(_message.Message):
+    __slots__ = ("items", "total", "pending")
+    ITEMS_FIELD_NUMBER: _ClassVar[int]
+    TOTAL_FIELD_NUMBER: _ClassVar[int]
+    PENDING_FIELD_NUMBER: _ClassVar[int]
+    items: _containers.RepeatedCompositeFieldContainer[AiItem]
+    total: int
+    pending: _containers.RepeatedCompositeFieldContainer[AiAttachment]
+    def __init__(self, items: _Optional[_Iterable[_Union[AiItem, _Mapping]]] = ..., total: _Optional[int] = ..., pending: _Optional[_Iterable[_Union[AiAttachment, _Mapping]]] = ...) -> None: ...
 
 class CreateProjectParams(_message.Message):
     __slots__ = ("rubrik", "name")
@@ -356,3 +510,39 @@ class ClientParams(_message.Message):
     KEY_FIELD_NUMBER: _ClassVar[int]
     key: str
     def __init__(self, key: _Optional[str] = ...) -> None: ...
+
+class AiChatCreateParams(_message.Message):
+    __slots__ = ("revision", "role")
+    REVISION_FIELD_NUMBER: _ClassVar[int]
+    ROLE_FIELD_NUMBER: _ClassVar[int]
+    revision: RevisionRef
+    role: Role
+    def __init__(self, revision: _Optional[_Union[RevisionRef, _Mapping]] = ..., role: _Optional[_Union[Role, str]] = ...) -> None: ...
+
+class AiChatSetParams(_message.Message):
+    __slots__ = ("chat_id", "title", "model", "archived")
+    CHAT_ID_FIELD_NUMBER: _ClassVar[int]
+    TITLE_FIELD_NUMBER: _ClassVar[int]
+    MODEL_FIELD_NUMBER: _ClassVar[int]
+    ARCHIVED_FIELD_NUMBER: _ClassVar[int]
+    chat_id: str
+    title: str
+    model: str
+    archived: bool
+    def __init__(self, chat_id: _Optional[str] = ..., title: _Optional[str] = ..., model: _Optional[str] = ..., archived: _Optional[bool] = ...) -> None: ...
+
+class AiPromptParams(_message.Message):
+    __slots__ = ("chat_id", "text")
+    CHAT_ID_FIELD_NUMBER: _ClassVar[int]
+    TEXT_FIELD_NUMBER: _ClassVar[int]
+    chat_id: str
+    text: str
+    def __init__(self, chat_id: _Optional[str] = ..., text: _Optional[str] = ...) -> None: ...
+
+class AiChatParams(_message.Message):
+    __slots__ = ("chat_id", "attachment")
+    CHAT_ID_FIELD_NUMBER: _ClassVar[int]
+    ATTACHMENT_FIELD_NUMBER: _ClassVar[int]
+    chat_id: str
+    attachment: str
+    def __init__(self, chat_id: _Optional[str] = ..., attachment: _Optional[str] = ...) -> None: ...

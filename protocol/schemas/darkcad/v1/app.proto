@@ -171,6 +171,10 @@ message QueryRequest {
     HistoryQuery history = 3;
     // Die Regeln einer Regeldatei.
     RuleScope rules = 4;
+    // Die Sitzungen des KI-Fensters zu einer Revision.
+    AiChatsQuery ai_chats = 5;
+    // Der Verlauf einer Sitzung des KI-Fensters.
+    AiTranscriptQuery ai_transcript = 6;
   }
 }
 
@@ -304,7 +308,7 @@ message HistoryEntry {
   string who = 1;
   // Wann, in Sekunden seit 1970.
   int64 time_unix_s = 2;
-  // Die Art des Eintrags, z. B. "text" oder "call".
+  // Die Art des Eintrags, wie sie in der Historie steht, z. B. "Klartext" oder "Aufruf".
   string kind = 3;
   // Der Text des Eintrags.
   string text = 4;
@@ -332,7 +336,163 @@ message QueryResponse {
     HistoryPage history = 4;
     // Die Regeln.
     RuleList rules = 5;
+    // Die Sitzungen des KI-Fensters.
+    AiChatList ai_chats = 6;
+    // Der Verlauf einer Sitzung.
+    AiTranscript ai_transcript = 7;
   }
+}
+
+// --- KI-Fenster ----------------------------------------------------------------------------
+
+// Der Anmeldezustand von Claude Code im KI-Fenster. DarkCAD sieht nur den Zustand, nie das Token.
+enum AiLoginState {
+  // Kein Wert gesetzt.
+  AI_LOGIN_STATE_UNSPECIFIED = 0;
+  // Mit dem Abo angemeldet.
+  AI_LOGIN_STATE_SIGNED_IN = 1;
+  // Nicht angemeldet.
+  AI_LOGIN_STATE_NOT_SIGNED_IN = 2;
+  // Angemeldet, aber nicht mit dem Abo. Damit startet nichts.
+  AI_LOGIN_STATE_NOT_SUBSCRIPTION = 3;
+  // Das Programm Claude Code liegt nicht an seinem Ort.
+  AI_LOGIN_STATE_NOT_INSTALLED = 4;
+  // Der Zustand ließ sich nicht lesen.
+  AI_LOGIN_STATE_UNKNOWN = 5;
+}
+
+// Ein Auftrag, der gerade läuft.
+message AiRun {
+  // Die Sitzung des KI-Fensters.
+  string chat_id = 1;
+  // Seit wann er läuft, in Sekunden seit 1970.
+  int64 since_unix_s = 2;
+}
+
+// Thema darkcad.ai: der Anmeldezustand, die laufenden Aufträge und der Stand der Sitzungen.
+message AiState {
+  // Der Anmeldezustand.
+  AiLoginState login = 1;
+  // Ein Satz zum Anmeldezustand: was fehlt, oder bis wann die Anmeldung gilt.
+  string login_detail = 2;
+  // Die feste Version von Claude Code, die DarkCAD benutzt.
+  string program_version = 3;
+  // Die Aufträge, die gerade laufen.
+  repeated AiRun runs = 4;
+  // Ändert sich mit jeder Änderung an einer Sitzung oder ihrem Verlauf.
+  string chats_version = 5;
+}
+
+// Wie es um eine Sitzung des KI-Fensters steht.
+enum AiChatStatus {
+  // Kein Wert gesetzt.
+  AI_CHAT_STATUS_UNSPECIFIED = 0;
+  // Es läuft nichts.
+  AI_CHAT_STATUS_IDLE = 1;
+  // Ein Auftrag läuft.
+  AI_CHAT_STATUS_WORKING = 2;
+  // Der letzte Auftrag ist fehlgeschlagen oder wurde abgebrochen.
+  AI_CHAT_STATUS_FAILED = 3;
+}
+
+// Eine Sitzung des KI-Fensters. Sie gehört fest zu einer Revision und hat genau eine Rolle.
+message AiChat {
+  // Die feste Kennung der Sitzung.
+  string chat_id = 1;
+  // Ihr Titel.
+  string title = 2;
+  // Ihre Rolle.
+  Role role = 3;
+  // Ihre Revision.
+  RevisionRef revision = 4;
+  // Ihr Zustand.
+  AiChatStatus status = 5;
+  // Wann sich zuletzt etwas getan hat, in Sekunden seit 1970.
+  int64 updated_unix_s = 6;
+  // Das Modell, z. B. "opus".
+  string model = 7;
+}
+
+// Die Art eines Anhangs.
+enum AiAttachmentKind {
+  // Kein Wert gesetzt.
+  AI_ATTACHMENT_KIND_UNSPECIFIED = 0;
+  // Ein Bild: Claude bekommt es als Bild.
+  AI_ATTACHMENT_KIND_IMAGE = 1;
+  // Ein Text: Claude bekommt den Inhalt.
+  AI_ATTACHMENT_KIND_TEXT = 2;
+  // Jede andere Datei: Sie liegt in Inputs/, Claude erfährt Name und Ort.
+  AI_ATTACHMENT_KIND_FILE = 3;
+}
+
+// Ein Anhang einer Nachricht.
+message AiAttachment {
+  // Der Dateiname, unter dem er liegt.
+  string name = 1;
+  // Seine Art.
+  AiAttachmentKind kind = 2;
+  // Seine Größe in Byte.
+  uint64 size = 3;
+}
+
+// Die Art einer Zeile im Verlauf.
+enum AiItemKind {
+  // Kein Wert gesetzt.
+  AI_ITEM_KIND_UNSPECIFIED = 0;
+  // Was du geschrieben hast.
+  AI_ITEM_KIND_PROMPT = 1;
+  // Was Claude geantwortet hat.
+  AI_ITEM_KIND_TEXT = 2;
+  // Ein Werkzeug, das Claude an der Tür aufgerufen hat.
+  AI_ITEM_KIND_TOOL = 3;
+  // Ein Vermerk von DarkCAD.
+  AI_ITEM_KIND_NOTE = 4;
+  // Ein Fehler oder eine Ablehnung.
+  AI_ITEM_KIND_ERROR = 5;
+}
+
+// Eine Zeile im Verlauf einer Sitzung.
+message AiItem {
+  // Ihre Art.
+  AiItemKind kind = 1;
+  // Ihr Text.
+  string text = 2;
+  // Wann, in Sekunden seit 1970.
+  int64 time_unix_s = 3;
+  // Die Anhänge einer Nachricht von dir.
+  repeated AiAttachment attachments = 4;
+}
+
+// Abfrage: die Sitzungen einer Revision.
+message AiChatsQuery {
+  // Die Revision.
+  RevisionRef revision = 1;
+}
+
+// Die Sitzungen einer Revision, die neueste zuerst.
+message AiChatList {
+  // Die Sitzungen.
+  repeated AiChat chats = 1;
+}
+
+// Abfrage: eine Seite des Verlaufs einer Sitzung.
+message AiTranscriptQuery {
+  // Die Sitzung.
+  string chat_id = 1;
+  // Wie viele der neuesten Zeilen übersprungen werden.
+  uint32 offset = 2;
+  // Wie viele Zeilen höchstens kommen. 0 meint die größte Seite.
+  uint32 limit = 3;
+}
+
+// Zeilen des Verlaufs, die älteste zuerst.
+message AiTranscript {
+  // Die Zeilen dieser Seite.
+  repeated AiItem items = 1;
+  // Wie viele Zeilen es insgesamt gibt.
+  uint32 total = 2;
+  // Anhänge, die an der nächsten Nachricht hängen werden.
+  repeated AiAttachment pending = 3;
 }
 
 // --- Befehle: die Parameter je Aktion ----------------------------------------------------
@@ -377,4 +537,44 @@ message UnlockParams {
 message ClientParams {
   // Der Schlüssel der KI, z. B. "claude-code".
   string key = 1;
+}
+
+// Aktion darkcad.ai.chat.create. Die Antwort nennt die Kennung der neuen Sitzung.
+message AiChatCreateParams {
+  // Die Revision, zu der die Sitzung fest gehört.
+  RevisionRef revision = 1;
+  // Die Rolle, die sie für immer hat.
+  Role role = 2;
+}
+
+// Aktion darkcad.ai.chat.set: eine Sitzung umbenennen, ihr Modell wählen oder sie ablegen.
+message AiChatSetParams {
+  // Die Sitzung.
+  string chat_id = 1;
+  // Genau eine Änderung.
+  oneof change {
+    // Der neue Titel.
+    string title = 2;
+    // Das neue Modell, z. B. "opus" oder "sonnet".
+    string model = 3;
+    // Die Sitzung ablegen: Sie erscheint nicht mehr im Fenster. Ihr Verlauf bleibt in der Historie.
+    bool archived = 4;
+  }
+}
+
+// Aktion darkcad.ai.prompt: eine Nachricht an Claude. Die wartenden Anhänge gehen mit.
+message AiPromptParams {
+  // Die Sitzung.
+  string chat_id = 1;
+  // Der Text der Nachricht.
+  string text = 2;
+}
+
+// Aktionen darkcad.ai.stop (den laufenden Auftrag abbrechen) und darkcad.ai.attachment.remove
+// (einen wartenden Anhang wieder wegnehmen, mit seinem Namen).
+message AiChatParams {
+  // Die Sitzung.
+  string chat_id = 1;
+  // Der Dateiname des Anhangs. Nur bei darkcad.ai.attachment.remove.
+  string attachment = 2;
 }

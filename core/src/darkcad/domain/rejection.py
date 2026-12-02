@@ -51,6 +51,12 @@ class Code(Enum):
     ACTIVE_ELSEWHERE = "active-elsewhere"
     CAD_UNREACHABLE = "cad-unreachable"
     CONFIG_UNREADABLE = "config-unreadable"
+    OTHER_PROJECT = "other-project"
+    # The AI window.
+    UNKNOWN_CHAT = "unknown-chat"
+    RUN_OPEN = "run-open"
+    NOT_SIGNED_IN = "not-signed-in"
+    ATTACHMENT_REFUSED = "attachment-refused"
 
 
 class Rejection(Exception):

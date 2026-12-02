@@ -19,7 +19,7 @@ from darkcad.domain.rejection import Rejection
 from darkcad.domain.report import RuleResult
 from darkcad.domain.rules import DrawingRules, ProjectRules, RubrikRules, Rules, Scope
 from darkcad.domain.status import CoreStatus
-from darkcad.services import clients, commands, history, projects, release, rules
+from darkcad.services import chat, clients, commands, history, projects, release, rules
 from darkcad.services.projects import Listed
 from darkcad.state import appdata, connection, sessions
 from darkcad.state.sessions import Session
@@ -73,6 +73,7 @@ class Shown:
     rules: str
     connection: Connection
     clients: tuple[ClientRow, ...]
+    ai: chat.AiShown
 
 
 @dataclass(frozen=True)
@@ -105,7 +106,12 @@ def shown() -> Shown:
         # The storage cannot be reached: the status says so, and there is nothing to list.
         listed, about_rules = [], ""
     return Shown(
-        status, _projects_state(listed), about_rules, _connection(living), _clients(living)
+        status,
+        _projects_state(listed),
+        about_rules,
+        _connection(living),
+        _clients(living),
+        chat.shown(),
     )
 
 
@@ -165,7 +171,9 @@ def _clients(living: tuple[Session, ...]) -> tuple[ClientRow, ...]:
 class Feed:
     """Hands every new picture to a listener: once at start, then only on change."""
 
-    def __init__(self) -> None:
+    def __init__(self, on_change: Callable[[], None] = lambda: None) -> None:
+        # Called before every new look: who works on what has changed does so first.
+        self._on_change = on_change
         # Read once: the watches and the picture always speak of the same folder.
         self._root = appdata.storage_root()
         # Higher with every start, so a receiver tells a restarted feed from an old one.
@@ -207,6 +215,7 @@ class Feed:
 
     def _publish(self) -> None:
         with self._lock:
+            self._on_change()
             picture = shown()
             if picture == self._last or self._listener is None:
                 return

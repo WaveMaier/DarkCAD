@@ -42,6 +42,9 @@ class Service:
         hello = self.next_frame()
         for _ in hello.hello.topics:
             self.next_frame()
+        # Right after its start the service reads the sign-in of the AI window and reports it.
+        while not self.silent_for(1.0):
+            pass
         return hello
 
     def next_state(self, topic: int) -> stream_pb2.StateFull:

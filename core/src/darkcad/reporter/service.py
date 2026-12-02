@@ -10,6 +10,7 @@ import traceback
 from typing import BinaryIO
 
 from darkcad.reporter import frames
+from darkcad.services.chat_runs import Runner
 from darkcad.services.overview import Feed, Shown
 
 # The exit code of a service that ends because one of its threads has failed.
@@ -58,11 +59,14 @@ def _end_the_service(failure: threading.ExceptHookArgs) -> None:
 def run(stdin: BinaryIO, stdout: BinaryIO) -> int:
     """Send the hello and the current state, then every change, until the parent closes stdin."""
     threading.excepthook = _end_the_service
-    feed = Feed()
+    runner = Runner()
+    feed = Feed(on_change=runner.look)
+    runner.start()
     feed.start(_Sender(stdout, feed.generation).send)
     try:
         while stdin.read(4096):
             pass
     finally:
         feed.stop()
+        runner.stop()
     return 0

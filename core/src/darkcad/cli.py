@@ -342,6 +342,17 @@ def _app_datei_hinzufuegen(args: argparse.Namespace) -> int:
     return OK
 
 
+def _app_anhang(args: argparse.Namespace) -> int:
+    appcalls.read_attachment(args.sitzung, args.name, sys.stdout.buffer)
+    return OK
+
+
+def _app_anhang_hinzufuegen(args: argparse.Namespace) -> int:
+    answer = appcalls.add_attachment(args.sitzung, args.name, args.anfrage, sys.stdin.buffer)
+    sys.stdout.buffer.write(answer)
+    return OK
+
+
 def _app_commands(commands: Commands) -> None:
     """What the gateway calls for the interface. Requests and answers are Protobuf."""
     added = _command(
@@ -369,6 +380,20 @@ def _app_commands(commands: Commands) -> None:
         added.add_argument("name")
         if name != "app-datei":
             added.add_argument("anfrage", help="Anfrage-ID")
+    added = _command(
+        commands, "app-anhang", _app_anhang, "Schreibt einen Anhang des KI-Fensters aus"
+    )
+    added.add_argument("sitzung")
+    added.add_argument("name")
+    added = _command(
+        commands,
+        "app-anhang-hinzufuegen",
+        _app_anhang_hinzufuegen,
+        "Nimmt den Inhalt der Standardeingabe als Anhang für die nächste Nachricht",
+    )
+    added.add_argument("sitzung")
+    added.add_argument("name")
+    added.add_argument("anfrage", help="Anfrage-ID")
 
 
 def _parser() -> argparse.ArgumentParser:

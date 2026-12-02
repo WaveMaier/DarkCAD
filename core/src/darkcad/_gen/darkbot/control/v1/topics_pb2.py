@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x64\x61rkbot/control/v1/topics.proto\x12\x12\x64\x61rkbot.control.v1\"\xd8\x01\n\x0fTopicDescriptor\x12*\n\x05topic\x18\x01 \x01(\x0e\x32\x1b.darkbot.control.v1.TopicId\x12-\n\x05\x63lass\x18\x02 \x01(\x0e\x32\x1e.darkbot.control.v1.TopicClass\x12.\n\x07project\x18\x03 \x01(\x0e\x32\x1d.darkbot.control.v1.ProjectId\x12\x11\n\twire_name\x18\x04 \x01(\t\x12\x14\n\x0cpayload_type\x18\x05 \x01(\t\x12\x11\n\tavailable\x18\x06 \x01(\x08*E\n\tProjectId\x12\x1a\n\x16PROJECT_ID_UNSPECIFIED\x10\x00\x12\x16\n\x12PROJECT_ID_DARKCAD\x10\x05\"\x04\x08\x01\x10\x04*W\n\nTopicClass\x12\x1b\n\x17TOPIC_CLASS_UNSPECIFIED\x10\x00\x12\x15\n\x11TOPIC_CLASS_STATE\x10\x01\x12\x15\n\x11TOPIC_CLASS_EVENT\x10\x02*\xc0\x01\n\x07TopicId\x12\x18\n\x14TOPIC_ID_UNSPECIFIED\x10\x00\x12\x1b\n\x17TOPIC_ID_DARKCAD_STATUS\x10Z\x12\x1d\n\x19TOPIC_ID_DARKCAD_PROJECTS\x10[\x12\x1a\n\x16TOPIC_ID_DARKCAD_RULES\x10\\\x12\x1f\n\x1bTOPIC_ID_DARKCAD_CONNECTION\x10]\x12\x1c\n\x18TOPIC_ID_DARKCAD_CLIENTS\x10^\"\x04\x08\x01\x10Yb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x64\x61rkbot/control/v1/topics.proto\x12\x12\x64\x61rkbot.control.v1\"\xd8\x01\n\x0fTopicDescriptor\x12*\n\x05topic\x18\x01 \x01(\x0e\x32\x1b.darkbot.control.v1.TopicId\x12-\n\x05\x63lass\x18\x02 \x01(\x0e\x32\x1e.darkbot.control.v1.TopicClass\x12.\n\x07project\x18\x03 \x01(\x0e\x32\x1d.darkbot.control.v1.ProjectId\x12\x11\n\twire_name\x18\x04 \x01(\t\x12\x14\n\x0cpayload_type\x18\x05 \x01(\t\x12\x11\n\tavailable\x18\x06 \x01(\x08*E\n\tProjectId\x12\x1a\n\x16PROJECT_ID_UNSPECIFIED\x10\x00\x12\x16\n\x12PROJECT_ID_DARKCAD\x10\x05\"\x04\x08\x01\x10\x04*W\n\nTopicClass\x12\x1b\n\x17TOPIC_CLASS_UNSPECIFIED\x10\x00\x12\x15\n\x11TOPIC_CLASS_STATE\x10\x01\x12\x15\n\x11TOPIC_CLASS_EVENT\x10\x02*\xd9\x01\n\x07TopicId\x12\x18\n\x14TOPIC_ID_UNSPECIFIED\x10\x00\x12\x1b\n\x17TOPIC_ID_DARKCAD_STATUS\x10Z\x12\x1d\n\x19TOPIC_ID_DARKCAD_PROJECTS\x10[\x12\x1a\n\x16TOPIC_ID_DARKCAD_RULES\x10\\\x12\x1f\n\x1bTOPIC_ID_DARKCAD_CONNECTION\x10]\x12\x1c\n\x18TOPIC_ID_DARKCAD_CLIENTS\x10^\x12\x17\n\x13TOPIC_ID_DARKCAD_AI\x10_\"\x04\x08\x01\x10Yb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -36,7 +36,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_TOPICCLASS']._serialized_start=345
   _globals['_TOPICCLASS']._serialized_end=432
   _globals['_TOPICID']._serialized_start=435
-  _globals['_TOPICID']._serialized_end=627
+  _globals['_TOPICID']._serialized_end=652
   _globals['_TOPICDESCRIPTOR']._serialized_start=56
   _globals['_TOPICDESCRIPTOR']._serialized_end=272
 # @@protoc_insertion_point(module_scope)

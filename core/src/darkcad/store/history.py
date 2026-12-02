@@ -14,6 +14,12 @@ def append(folder: Path, file: str, entry: Entry) -> None:
     files.write(folder / file, history.render([*entries, entry]).encode())
 
 
+def read_file(folder: Path, file: str) -> list[Entry]:
+    """The entries of one history file, in the order they were written."""
+    kept = files.read(folder / file)
+    return history.parse(kept.decode()) if kept is not None else []
+
+
 def read(folder: Path) -> list[Entry]:
     """Every entry of every history file, the oldest first."""
     entries: list[Entry] = []

@@ -83,3 +83,11 @@ test("rules for all projects are changed on their page, and the settings show th
   await expect(page.getByRole("row", { name: /Robust MCP Bridge/ })).toContainText("Aus");
   await expect(page.getByRole("row", { name: /Claude Code/ })).toBeVisible();
 });
+
+test("the button ✦ AI opens the AI window, which asks for a project and names the state of Claude Code", async ({ page, context }) => {
+  await page.goto(stack.url());
+  const [ai] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: "DarkCAD AI" }).click()]);
+  await expect(ai.getByText("Open a project first")).toBeVisible();
+  // No fixed version of Claude Code is entered in this repository: nothing can start, and the window says so.
+  await expect(ai.getByText("Claude Code not installed").first()).toBeVisible();
+});

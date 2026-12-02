@@ -5,8 +5,9 @@ from functools import partial
 
 from darkcad.domain import rules, version
 from darkcad.domain.command import Receipt, Request
+from darkcad.domain.project import Revision
 from darkcad.domain.rejection import Code, Rejection
-from darkcad.domain.rules import ProjectRules, RubrikRules, Rules, Scope
+from darkcad.domain.rules import DrawingRules, ProjectRules, RubrikRules, Rules, Scope
 from darkcad.services import commands, release
 from darkcad.services.commands import Change
 from darkcad.state import locks
@@ -17,6 +18,15 @@ def read(scope: Scope) -> tuple[Rules, str]:
     """The rules of a rule file and their version."""
     current = projects.read_rules(commands.root(), scope)
     return current, _version(current)
+
+
+def scopes_of(revision: Revision) -> dict[str, Scope]:
+    """Every rule file that applies to a revision, by the name a report uses for it."""
+    return {
+        "Rubrik": RubrikRules(revision.project.rubrik),
+        "Projekt": ProjectRules(revision),
+        "Zeichnungen": DrawingRules(),
+    }
 
 
 def add(scope: Scope, text: str, request: Request) -> Receipt:

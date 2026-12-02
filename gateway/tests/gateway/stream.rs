@@ -49,7 +49,7 @@ async fn a_subscriber_gets_the_current_state_and_every_newer_one() {
     assert_eq!(key(&late.state().await), (4, 6, OK));
 
     // Anything outside the table is unknown.
-    for unknown in [0, 1, 89, 95, 1000] {
+    for unknown in [0, 1, 89, 96, 1000] {
         let ack = first.subscribe(unknown).await;
         assert_eq!(ack.status, AckStatus::Rejected as i32, "{unknown}");
         assert_eq!(ack.reason, AckReason::UnknownTopic as i32, "{unknown}");

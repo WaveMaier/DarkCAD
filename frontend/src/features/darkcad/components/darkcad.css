@@ -69,3 +69,5 @@
 .v8-app .dc-points li:last-child{border:0}
 .v8-app .dc-points p{margin:4px 0 0;color:var(--v8-muted)}
 .v8-app .dc-history{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0}
+/* Der Knopf „✦ AI“ oben rechts: der runde Knopf der Leiste, so breit wie seine Beschriftung */
+.v8-app .top-right .round.dc-ai-open{min-width:max-content;padding:0 12px;font-size:12px;font-weight:610}

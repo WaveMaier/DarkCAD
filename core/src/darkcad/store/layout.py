@@ -15,6 +15,8 @@ MODEL = "FreeCAD"
 MODEL_SUFFIX = ".FCStd"
 OUTPUTS = "Outputs"
 HISTORY = "Historie"
+# Pictures and texts of a conversation in the AI window, inside the history.
+ATTACHMENTS = "Anhänge"
 # What a revision consists of. CAD Lock protects all of it but the history.
 PROTECTED = (INPUTS, MODEL, OUTPUTS, RULES)
 REVISION_FOLDERS = (*PROTECTED, HISTORY)

@@ -84,6 +84,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/api/v1/file",
             get(files::read).merge(post(files::add).layer(file_limit)),
         )
+        .route(
+            "/api/v1/attachment",
+            get(files::read_attachment).merge(post(files::add_attachment).layer(file_limit)),
+        )
         .fallback(spa)
         .layer(middleware::from_fn_with_state(state.clone(), enforce_host))
         .layer(header(

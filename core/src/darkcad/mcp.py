@@ -14,8 +14,6 @@ from typing import Any, BinaryIO
 from darkcad.services import door
 from darkcad.services.door import Door
 
-# The ticket DarkCAD gives to a session it starts itself. It decides the role of the session.
-TICKET_ENV = "DARKCAD_MCP_TICKET"
 _PROTOCOL = "2025-06-18"
 _UNKNOWN_METHOD = -32601
 _FAILED = -32603
@@ -28,7 +26,7 @@ class _Server:
     def door(self, who: str = "KI") -> Door:
         """The session of this AI. It begins with the first message that needs it."""
         if self._door is None:
-            self._door = door.connect(who, os.environ.get(TICKET_ENV, ""))
+            self._door = door.connect(who, os.environ.get(door.TICKET_ENV, ""))
         return self._door
 
     def end(self) -> None:

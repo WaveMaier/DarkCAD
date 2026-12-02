@@ -1,6 +1,7 @@
-//! File routes `GET` and `POST /api/v1/file`. A file is never named by a path: only by project,
-//! revision, area and file name. The core resolves these and refuses everything that is not a
-//! plain file in that folder of the project.
+//! File routes `GET` and `POST /api/v1/file` and `/api/v1/attachment`. A file is never named by
+//! a path: only by project, revision, area and file name, an attachment of a conversation by its
+//! session and its file name. The core resolves these and refuses everything that is not a plain
+//! file in that folder.
 
 use std::sync::Arc;
 
@@ -11,7 +12,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use tracing::warn;
 
-use crate::darkcad::{ADD_FILE, FILE, FILE_AREAS, REFUSED};
+use crate::darkcad::{ADD_ATTACHMENT, ADD_FILE, ATTACHMENT, FILE, FILE_AREAS, REFUSED};
 use crate::http::{AppState, PROTOBUF};
 use crate::{core, http, session};
 
@@ -39,6 +40,32 @@ impl FileRef {
             .iter()
             .all(|n| !n.is_empty() && n.len() <= 9 && n.bytes().all(|b| b.is_ascii_digit()));
         (numbers && !file.name.is_empty()).then_some(file)
+    }
+}
+
+/// One attachment of a conversation as the query string of its route names it.
+struct AttachmentRef {
+    session: String,
+    name: String,
+    request_id: String,
+}
+
+impl AttachmentRef {
+    /// `None` if the session is no plain id or the name is missing.
+    fn from_query(query: Option<&str>) -> Option<Self> {
+        let value = |name| param(query.unwrap_or(""), name).unwrap_or_default();
+        let attachment = Self {
+            session: value("session"),
+            name: value("name"),
+            request_id: value("request_id"),
+        };
+        let plain = !attachment.session.is_empty()
+            && attachment.session.len() <= 64
+            && attachment
+                .session
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric());
+        (plain && !attachment.name.is_empty()).then_some(attachment)
     }
 }
 
@@ -84,11 +111,8 @@ pub async fn read(
     headers: HeaderMap,
     RawQuery(query): RawQuery,
 ) -> Response {
-    if !session::has_valid_session(&headers, &app.sessions) {
-        return (StatusCode::UNAUTHORIZED, "session required").into_response();
-    }
-    if let Err(why) = session::check_fetch_site(&headers) {
-        return (StatusCode::FORBIDDEN, why).into_response();
+    if let Err(refused) = guard_read(&app, &headers) {
+        return refused;
     }
     let Some(file) = FileRef::from_query(query.as_deref()) else {
         return (
@@ -109,10 +133,15 @@ pub async fn read(
         &file.area,
         &file.name,
     ];
-    match core::call(&app.cfg, &line, Vec::new()).await {
+    shown(&app, &line, &file.name).await
+}
+
+/// Reads a file from the core with a fixed call and answers with its content.
+async fn shown(app: &AppState, line: &[&str], name: &str) -> Response {
+    match core::call(&app.cfg, line, Vec::new()).await {
         Ok(answer) if answer.code == Some(0) => (
             [
-                (CONTENT_TYPE, content_type(&file.name)),
+                (CONTENT_TYPE, content_type(name)),
                 (CACHE_CONTROL, "no-store"),
                 // The page itself shows a PDF in a frame; nobody else may frame it, and
                 // nothing in a file runs as a script.
@@ -133,6 +162,15 @@ pub async fn read(
             (StatusCode::BAD_GATEWAY, "the core did not answer").into_response()
         }
     }
+}
+
+/// What a request that only reads a file has to bring: a session, from the page itself.
+#[allow(clippy::result_large_err)]
+fn guard_read(app: &AppState, headers: &HeaderMap) -> Result<(), Response> {
+    if !session::has_valid_session(headers, &app.sessions) {
+        return Err((StatusCode::UNAUTHORIZED, "session required").into_response());
+    }
+    session::check_fetch_site(headers).map_err(|why| (StatusCode::FORBIDDEN, why).into_response())
 }
 
 /// `POST /api/v1/file?project=&revision=&name=&request_id=`: the body becomes a file in the
@@ -161,7 +199,12 @@ pub async fn add(
         &file.name,
         &file.request_id,
     ];
-    match core::call(&app.cfg, &line, body.to_vec()).await {
+    added(&app, &line, body).await
+}
+
+/// Hands a body to the core with a fixed call and answers with the core's `CommandResponse`.
+async fn added(app: &AppState, line: &[&str], body: Bytes) -> Response {
+    match core::call(&app.cfg, line, body.to_vec()).await {
         Ok(answer) if answer.code == Some(0) => (
             [(CONTENT_TYPE, PROTOBUF), (CACHE_CONTROL, "no-store")],
             answer.stdout,
@@ -172,6 +215,46 @@ pub async fn add(
             (StatusCode::BAD_GATEWAY, "the core did not answer").into_response()
         }
     }
+}
+
+/// `GET /api/v1/attachment?session=&name=`: a picture or a text of a conversation.
+pub async fn read_attachment(
+    State(app): State<Arc<AppState>>,
+    headers: HeaderMap,
+    RawQuery(query): RawQuery,
+) -> Response {
+    if let Err(refused) = guard_read(&app, &headers) {
+        return refused;
+    }
+    let Some(attachment) = AttachmentRef::from_query(query.as_deref()) else {
+        return (StatusCode::BAD_REQUEST, "session and name required").into_response();
+    };
+    let line = [ATTACHMENT, "--", &attachment.session, &attachment.name];
+    shown(&app, &line, &attachment.name).await
+}
+
+/// `POST /api/v1/attachment?session=&name=&request_id=`: the body becomes an attachment of the
+/// next message of the conversation. The answer is a `CommandResponse`.
+pub async fn add_attachment(
+    State(app): State<Arc<AppState>>,
+    headers: HeaderMap,
+    RawQuery(query): RawQuery,
+    body: Bytes,
+) -> Response {
+    if let Err(refused) = http::guard_change(&app, &headers) {
+        return refused;
+    }
+    let Some(attachment) = AttachmentRef::from_query(query.as_deref()) else {
+        return (StatusCode::BAD_REQUEST, "session and name required").into_response();
+    };
+    let line = [
+        ADD_ATTACHMENT,
+        "--",
+        &attachment.session,
+        &attachment.name,
+        &attachment.request_id,
+    ];
+    added(&app, &line, body).await
 }
 
 #[cfg(test)]

@@ -23,12 +23,13 @@ Das Gateway liest keine der Nachrichten. Es prüft Sitzung, Herkunft, CSRF-Token
 | 92 | `darkcad.rules` | eine Version über die Regeldateien für alle Projekte |
 | 93 | `darkcad.connection` | FreeCAD, seine Bridge, verbundene KIs, aktive Revision |
 | 94 | `darkcad.clients` | die KI-Liste |
+| 95 | `darkcad.ai` | KI-Fenster: Anmeldezustand, laufende Aufträge, Stand der Sitzungen |
 
 Ändert sich die Version eines Themas, fragt die Oberfläche neu ab, was sie gerade zeigt. Ohne Bedienung und ohne Änderung sendet sie nichts. Der Hintergrunddienst beobachtet dafür die Ablage und die App-Daten. Er fragt nichts im Takt ab.
 
 ## Aktionen
 
-`darkcad.project.create`, `darkcad.revision.create`, `darkcad.rule.add`, `darkcad.rule.change`, `darkcad.rule.delete`, `darkcad.freecad.open`, `darkcad.freecad.connect`, `darkcad.revision.lock`, `darkcad.revision.unlock`, `darkcad.client.enter`.
+`darkcad.project.create`, `darkcad.revision.create`, `darkcad.rule.add`, `darkcad.rule.change`, `darkcad.rule.delete`, `darkcad.freecad.open`, `darkcad.freecad.connect`, `darkcad.revision.lock`, `darkcad.revision.unlock`, `darkcad.client.enter`. Für das KI-Fenster: `darkcad.ai.chat.create`, `darkcad.ai.chat.set`, `darkcad.ai.prompt`, `darkcad.ai.stop`, `darkcad.ai.attachment.remove`, `darkcad.ai.login`, `darkcad.ai.logout`. Seine Anhänge laufen über `/api/v1/attachment`.
 
 Nur bei `lock` und `unlock` gibt das Gateway das Geheimnis der App mit, als erste Zeile der Standardeingabe. Das Passwort zum Entsperren steht in den Parametern des Befehls, nie in einem Argument.
 

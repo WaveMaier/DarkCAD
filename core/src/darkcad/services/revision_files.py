@@ -87,12 +87,26 @@ def clean_name(name: str) -> str:
     return plain
 
 
+def put_input(revision: Revision, name: str, content: bytes, now: datetime) -> str:
+    """Writes a file into Inputs/ and notes it in the history. Returns the name it got.
+
+    The caller holds the lock of the revision and has made sure it is not locked.
+    """
+    root = commands.root()
+    plain = clean_name(name)
+    files.write(layout.revision_dir(root, revision) / layout.INPUTS / plain, content)
+    text = f"Datei in Inputs gelegt: {plain} (SHA-256 {files.checksum_of(content)})"
+    entry = history.entry(now, Kind.TEXT, _USER, text)
+    folder = layout.revision_dir(root, revision) / layout.HISTORY
+    history_files.append(folder, history.file_name(entry.time, entry.who), entry)
+    return plain
+
+
 def add_input(
     revision: Revision, name: str, content: bytes, request: Request, now: datetime
 ) -> Receipt:
     """Puts a file into Inputs/ of a revision. A file of that name is replaced."""
     root = commands.root()
-    target = layout.revision_dir(root, revision) / layout.INPUTS
 
     def plan() -> str:
         release.refuse_if_locked(root, revision)
@@ -104,12 +118,8 @@ def add_input(
             )
         return files.checksum_of(content)
 
-    def apply(planned: str) -> None:
-        files.write(target / clean_name(name), content)
-        text = f"Datei in Inputs gelegt: {clean_name(name)} (SHA-256 {planned})"
-        entry = history.entry(now, Kind.TEXT, _USER, text)
-        folder = layout.revision_dir(root, revision) / layout.HISTORY
-        history_files.append(folder, history.file_name(entry.time, entry.who), entry)
+    def apply(_planned: str) -> None:
+        put_input(revision, name, content, now)
 
     def current() -> str:
         there = project_files.file_in(root, revision, layout.INPUTS, clean_name(name))

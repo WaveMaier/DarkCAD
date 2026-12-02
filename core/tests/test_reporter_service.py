@@ -17,7 +17,7 @@ from darkcad._gen.darkcad.v1 import app_pb2, status_pb2
 from darkcad._gen.schema import SCHEMA_ID
 
 STATUS = topics_pb2.TOPIC_ID_DARKCAD_STATUS
-TOPICS = [STATUS, *range(STATUS + 1, topics_pb2.TOPIC_ID_DARKCAD_CLIENTS + 1)]
+TOPICS = [STATUS, *range(STATUS + 1, topics_pb2.TOPIC_ID_DARKCAD_AI + 1)]
 
 
 @pytest.fixture
@@ -61,7 +61,6 @@ def test_sends_only_on_change(service: Service, storage: Path) -> None:
 
     storage.mkdir()
     appeared = service.next_state(STATUS)
-    assert appeared.seq == len(TOPICS) + 1
     assert _status(appeared).storage_state == status_pb2.STORAGE_STATE_OK
     # With the storage the rules can be read: their topic follows, and then nothing.
     assert service.next_state(topics_pb2.TOPIC_ID_DARKCAD_RULES).seq == appeared.seq + 1

@@ -1,5 +1,14 @@
 import { create, fromBinary, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
 import {
+  AiAttachmentKind as WireAttachmentKind,
+  AiChatCreateParamsSchema,
+  AiChatParamsSchema,
+  AiChatSetParamsSchema,
+  AiChatStatus as WireChatStatus,
+  AiItemKind as WireItemKind,
+  AiLoginState as WireLoginState,
+  AiPromptParamsSchema,
+  AiStateSchema,
   ClientParamsSchema,
   ClientState as WireClientState,
   ClientsStateSchema,
@@ -16,6 +25,7 @@ import {
   RuleScopeSchema,
   RulesStateSchema,
   UnlockParamsSchema,
+  type AiAttachment as WireAttachment,
   type QueryResponse,
   type RuleList as WireRuleList,
 } from "@/core/generated/darkcad/v1/app_pb";
@@ -23,9 +33,13 @@ import { CoreStatusSchema, StorageState } from "@/core/generated/darkcad/v1/stat
 import { ProjectId, TopicId, fileUrl, sendCommand, sendFile, sendQuery, type CommandResult } from "@/core/realtime";
 import type { TopicSubscriptions } from "@/core/realtime/TopicSubscriptions";
 import type {
+  AiAttachment,
+  AiChat,
+  AiTranscript,
   ClientState,
   FileArea,
   HistoryPage,
+  LoginState,
   OutputsState,
   ProjectList,
   ReportState,
@@ -65,6 +79,36 @@ const OUTPUTS_STATE: Record<WireOutputsState, OutputsState> = {
   [WireOutputsState.CHANGED]: "CHANGED",
 };
 
+const LOGIN_STATE: Record<WireLoginState, LoginState> = {
+  [WireLoginState.UNSPECIFIED]: "UNKNOWN",
+  [WireLoginState.SIGNED_IN]: "SIGNED_IN",
+  [WireLoginState.NOT_SIGNED_IN]: "NOT_SIGNED_IN",
+  [WireLoginState.NOT_SUBSCRIPTION]: "NOT_SUBSCRIPTION",
+  [WireLoginState.NOT_INSTALLED]: "NOT_INSTALLED",
+  [WireLoginState.UNKNOWN]: "UNKNOWN",
+};
+const CHAT_STATUS: Record<WireChatStatus, AiChat["status"]> = {
+  [WireChatStatus.UNSPECIFIED]: "IDLE",
+  [WireChatStatus.IDLE]: "IDLE",
+  [WireChatStatus.WORKING]: "WORKING",
+  [WireChatStatus.FAILED]: "FAILED",
+};
+const ATTACHMENT_KIND: Record<WireAttachmentKind, AiAttachment["kind"]> = {
+  [WireAttachmentKind.UNSPECIFIED]: "FILE",
+  [WireAttachmentKind.IMAGE]: "IMAGE",
+  [WireAttachmentKind.TEXT]: "TEXT",
+  [WireAttachmentKind.FILE]: "FILE",
+};
+// The class of a line in the terminal, by its kind (the classes of the window's stylesheet).
+const ITEM_LINE: Record<WireItemKind, string> = {
+  [WireItemKind.UNSPECIFIED]: "sys",
+  [WireItemKind.PROMPT]: "u",
+  [WireItemKind.TEXT]: "ai",
+  [WireItemKind.TOOL]: "tool",
+  [WireItemKind.NOTE]: "sys",
+  [WireItemKind.ERROR]: "err",
+};
+
 /** Feeds the topics of DarkCAD into the store. Called once at startup, before the connection opens. */
 export function startDarkcadAdapter(topics: TopicSubscriptions): void {
   // A payload that cannot be decoded throws here, before the store changes: the realtime layer
@@ -94,6 +138,19 @@ export function startDarkcadAdapter(topics: TopicSubscriptions): void {
         })),
         parts: state.parts.map((p) => ({ name: p.name, place: p.place, present: p.present })),
         bridgeAddress: state.bridgeAddress,
+        active: state.activeProject > 0 ? { project: state.activeProject, revision: state.activeRevision } : null,
+      },
+    });
+  });
+  topics.onState(TopicId.DARKCAD_AI, (bytes) => {
+    const state = fromBinary(AiStateSchema, bytes);
+    useDarkcadStore.setState({
+      ai: {
+        login: LOGIN_STATE[state.login] ?? "UNKNOWN",
+        loginDetail: state.loginDetail,
+        programVersion: state.programVersion,
+        running: state.runs.map((run) => run.chatId),
+        chatsVersion: state.chatsVersion,
       },
     });
   });
@@ -196,6 +253,36 @@ export async function loadRules(scope: RuleScope): Promise<RuleList> {
   return ruleList(answer.value);
 }
 
+const attachment = (a: WireAttachment): AiAttachment => ({ name: a.name, kind: ATTACHMENT_KIND[a.kind] ?? "FILE", size: Number(a.size) });
+
+/** The sessions of the AI window that belong to a revision, the one changed last first. */
+export async function loadChats(ref: RevisionRef): Promise<AiChat[]> {
+  const answer = await ask({ case: "aiChats", value: { revision: ref } });
+  if (answer.case !== "aiChats") throw new Error(NO_ANSWER);
+  return answer.value.chats.map((c) => ({
+    id: c.chatId,
+    title: c.title,
+    checker: c.role === Role.CHECKER,
+    status: CHAT_STATUS[c.status] ?? "IDLE",
+    updated: Number(c.updatedUnixS),
+    model: c.model,
+  }));
+}
+
+export async function loadTranscript(chatId: string, limit: number): Promise<AiTranscript> {
+  const answer = await ask({ case: "aiTranscript", value: { chatId, offset: 0, limit } });
+  if (answer.case !== "aiTranscript") throw new Error(NO_ANSWER);
+  return {
+    total: answer.value.total,
+    pending: answer.value.pending.map(attachment),
+    items: answer.value.items.map((i) => ({
+      line: ITEM_LINE[i.kind] ?? "sys",
+      text: i.text,
+      attachments: i.attachments.map(attachment),
+    })),
+  };
+}
+
 // --- commands ------------------------------------------------------------------------------
 
 const command = (action: string, params: Uint8Array, expected = "") => sendCommand(ProjectId.DARKCAD, action, params, expected);
@@ -244,13 +331,46 @@ export function enterClient(key: string): Promise<CommandResult> {
   return command("darkcad.client.enter", toBinary(ClientParamsSchema, create(ClientParamsSchema, { key })));
 }
 
+/** A new session of the AI window for a revision, with the role it keeps. The result is its id. */
+export function createChat(ref: RevisionRef, checker: boolean): Promise<CommandResult> {
+  const params = create(AiChatCreateParamsSchema, { revision: ref, role: checker ? Role.CHECKER : Role.CONSTRUCTOR });
+  return command("darkcad.ai.chat.create", toBinary(AiChatCreateParamsSchema, params));
+}
+
+/** One change of a session: its title, its model, or putting it away. */
+export type ChatChange = { case: "title"; value: string } | { case: "model"; value: string } | { case: "archived"; value: true };
+
+export function setChat(chatId: string, change: ChatChange): Promise<CommandResult> {
+  return command("darkcad.ai.chat.set", toBinary(AiChatSetParamsSchema, create(AiChatSetParamsSchema, { chatId, change })));
+}
+
+export function sendPrompt(chatId: string, text: string): Promise<CommandResult> {
+  return command("darkcad.ai.prompt", toBinary(AiPromptParamsSchema, create(AiPromptParamsSchema, { chatId, text })));
+}
+
+const chatParams = (chatId: string, attachmentName = "") =>
+  toBinary(AiChatParamsSchema, create(AiChatParamsSchema, { chatId, attachment: attachmentName }));
+
+export function stopRun(chatId: string): Promise<CommandResult> {
+  return command("darkcad.ai.stop", chatParams(chatId));
+}
+
+export function removeAttachment(chatId: string, name: string): Promise<CommandResult> {
+  return command("darkcad.ai.attachment.remove", chatParams(chatId, name));
+}
+
+/** Starts the sign-in or the sign-out of Claude Code itself. DarkCAD has no sign-in window. */
+export function sign(direction: "login" | "logout"): Promise<CommandResult> {
+  return command(`darkcad.ai.${direction}`, new Uint8Array());
+}
+
 // --- files ---------------------------------------------------------------------------------
 
 const place = (ref: RevisionRef) => ({ project: String(ref.project), revision: String(ref.revision) });
 
 /** Where the interface reads a file of a revision from, for the preview. */
 export function fileAddress(ref: RevisionRef, area: FileArea, name: string): string {
-  return fileUrl({ ...place(ref), area, name });
+  return fileUrl("file", { ...place(ref), area, name });
 }
 
 // The largest file the interface adds. The gateway and the core hold the same limit.
@@ -262,5 +382,16 @@ export async function addInput(ref: RevisionRef, file: File): Promise<CommandRes
     const text = `${file.name} ist größer als 20 MB. Größere Dateien bitte direkt in den Ordner Inputs der Revision legen.`;
     return { accepted: false, text, result: "", versionConflict: false };
   }
-  return sendFile({ ...place(ref), name: file.name }, file);
+  return sendFile("file", { ...place(ref), name: file.name }, file);
+}
+
+/** Where the window reads a picture of a conversation from. */
+export function attachmentAddress(chatId: string, name: string): string {
+  return fileUrl("attachment", { session: chatId, name });
+}
+
+/** Takes a file for the next message of a session. */
+export async function addAttachment(chatId: string, file: File): Promise<CommandResult> {
+  if (file.size > MAX_ADDED_BYTES) return { accepted: false, text: "Größer als 20 MB", result: "", versionConflict: false };
+  return sendFile("attachment", { session: chatId, name: file.name }, file);
 }

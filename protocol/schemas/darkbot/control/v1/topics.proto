@@ -35,6 +35,8 @@ enum TopicId {
   TOPIC_ID_DARKCAD_CONNECTION = 93;
   // darkcad.clients                STATE   KI-Liste; darkcad.v1.ClientsState
   TOPIC_ID_DARKCAD_CLIENTS = 94;
+  // darkcad.ai                     STATE   KI-Fenster: Anmeldung und laufende Aufträge; darkcad.v1.AiState
+  TOPIC_ID_DARKCAD_AI = 95;
 }
 
 // Statische Bindung Topic -> Payload-Typ. Das Gateway sendet die Tabelle im Welcome;

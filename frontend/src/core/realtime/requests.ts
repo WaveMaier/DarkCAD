@@ -14,7 +14,8 @@ import { csrfHeader } from "./session";
 const PROTOBUF = "application/x-protobuf";
 const COMMAND_PATH = "/api/v1/command";
 const QUERY_PATH = "/api/v1/query";
-const FILE_PATH = "/api/v1/file";
+/** The routes files travel on: the files of a project, and the attachments of a conversation. */
+export type FileRoute = "file" | "attachment";
 
 /** The gateway answered, and refused: a session that has ended, a body it does not take. */
 class Refused extends Error {
@@ -89,13 +90,13 @@ export function sendQuery(query: Uint8Array): Promise<Uint8Array> {
   return post(QUERY_PATH, query, PROTOBUF);
 }
 
-/** The address of a file of a project, by where it lies and its name, never by a path. */
-export function fileUrl(place: Record<string, string>): string {
-  return `${FILE_PATH}?${new URLSearchParams(place)}`;
+/** The address of a file, by where it lies and its name, never by a path. */
+export function fileUrl(route: FileRoute, place: Record<string, string>): string {
+  return `/api/v1/${route}?${new URLSearchParams(place)}`;
 }
 
-/** Sends a file to its place in a project and returns what the core made of it. */
-export async function sendFile(place: Record<string, string>, content: Blob): Promise<CommandResult> {
-  const address = fileUrl({ ...place, request_id: newRequestId() });
+/** Sends a file to its place and returns what the core made of it. */
+export async function sendFile(route: FileRoute, place: Record<string, string>, content: Blob): Promise<CommandResult> {
+  const address = fileUrl(route, { ...place, request_id: newRequestId() });
   return resultOf(await postOnceMore(address, content, "application/octet-stream"));
 }

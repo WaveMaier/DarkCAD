@@ -18,6 +18,7 @@ from darkcad.domain.report import Result, RuleResult
 from darkcad.domain.rules import ProjectRules
 from darkcad.services import history, projects, release, rules
 from darkcad.state import sessions
+from darkcad.state.sessions import Ticket
 from darkcad.store import files, layout, protection
 
 HERE = Path(__file__).parent
@@ -188,7 +189,7 @@ def test_a_locked_project_can_only_be_looked_at(
 
 def test_the_checker_reports_and_gets_no_tool_of_freecad(ai: Ai, project: Path) -> None:
     ai.passes("darkcad_projekt_oeffnen", nummer=1)
-    checker = Ai("Claude Prüfer", ticket=sessions.issue_ticket(Role.CHECKER))
+    checker = Ai("Claude Prüfer", ticket=sessions.issue_ticket(Ticket(Role.CHECKER)))
     try:
         offered = checker.tools()
         assert "darkcad_pruefbericht" in offered
@@ -213,7 +214,7 @@ def test_the_checker_reports_and_gets_no_tool_of_freecad(ai: Ai, project: Path) 
         ai.refused("darkcad_messen_teile", "Rolle")
         assert files.checksum(project / "FreeCAD" / "1_Winkel_Rev1.0.FCStd") == saved
         # A second checker at the same revision is one agent too many.
-        third = Ai("Noch ein Prüfer", ticket=sessions.issue_ticket(Role.CHECKER))
+        third = Ai("Noch ein Prüfer", ticket=sessions.issue_ticket(Ticket(Role.CHECKER)))
         third.refused("darkcad_projekt_oeffnen", "höchstens", nummer=1)
         third.leave()
     finally:

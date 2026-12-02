@@ -28,10 +28,13 @@ from darkcad.gate import Call, Document, Situation
 from darkcad.services import commands, measuring, projects, release
 from darkcad.services import history as histories
 from darkcad.state import appdata, connection, locks, sessions
-from darkcad.state.sessions import Active, Session
+from darkcad.state.sessions import Active, Session, Ticket
 from darkcad.store import files, layout
 from darkcad.store import projects as project_files
 
+# The ticket DarkCAD gives to a session it starts itself, in the environment of its door. It
+# decides the role of the session.
+TICKET_ENV = "DARKCAD_MCP_TICKET"
 # After this many seconds without a save, the next changing call saves the model first.
 AUTOSAVE_SECONDS = 300
 
@@ -124,11 +127,14 @@ class Door:
     """One session of an AI at the door."""
 
     def __init__(
-        self, connector: Connector, role: Role, who: str, clock: Callable[[], datetime]
+        self, connector: Connector, ticket: Ticket, who: str, clock: Callable[[], datetime]
     ) -> None:
         self._connector = connector
         self._clock = clock
-        self._session = sessions.start(role, who, clock())
+        # A session of the AI window belongs to one revision for good.
+        self._place = ticket.place
+        role = ticket.role
+        self._session = sessions.start(role, who, clock(), ticket.history_file)
         # Held for as long as the session lives: a session whose lock is free has ended.
         self._alive = ExitStack()
         self._alive.enter_context(
@@ -229,6 +235,14 @@ class Door:
         if not isinstance(number, int) or not isinstance(wanted, int | None):
             raise Rejection(Code.WRONG_ARGUMENT, "nummer und revision sind ganze Zahlen.")
         revision = projects.find(number, wanted)
+        if self._place not in (None, (revision.project.number, revision.number)):
+            mine = projects.find(*self._place)
+            raise Rejection(
+                Code.OTHER_PROJECT,
+                f"Diese Sitzung gehört fest zu {mine.identifier}. Sie öffnet kein anderes "
+                f"Projekt: darkcad_projekt_oeffnen mit nummer {mine.project.number} und "
+                f"revision {mine.number} aufrufen.",
+            )
         if self._session.role is Role.CHECKER:
             self._bind_checker(revision)
         else:
@@ -589,8 +603,8 @@ def connect(who: str, ticket: str) -> Door:
     The role comes from the ticket DarkCAD gave to a session it started itself. An AI from
     outside has none and is a constructor.
     """
-    role = sessions.redeem(ticket) or Role.CONSTRUCTOR
-    return Door(FreecadConnector(), role, who, lambda: datetime.now().astimezone())
+    decided = sessions.redeem(ticket) or Ticket(Role.CONSTRUCTOR)
+    return Door(FreecadConnector(), decided, who, lambda: datetime.now().astimezone())
 
 
 def bridge_server() -> int:

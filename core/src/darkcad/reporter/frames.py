@@ -12,6 +12,7 @@ from datetime import datetime
 from darkcad._gen.darkbot.control.v1 import engine_feed_pb2, stream_pb2, topics_pb2
 from darkcad._gen.darkcad.v1 import app_pb2, status_pb2
 from darkcad._gen.schema import SCHEMA_ID
+from darkcad.agents.claude_code import LoginState
 from darkcad.domain.door import Role
 from darkcad.domain.status import StorageState
 from darkcad.services import clients
@@ -30,6 +31,15 @@ _CLIENTS = {
     clients.State.NOT_INSTALLED: app_pb2.CLIENT_STATE_NOT_INSTALLED,
     clients.State.MISSING: app_pb2.CLIENT_STATE_MISSING,
     clients.State.ENTERED: app_pb2.CLIENT_STATE_ENTERED,
+}
+
+
+_LOGIN = {
+    LoginState.SIGNED_IN.value: app_pb2.AI_LOGIN_STATE_SIGNED_IN,
+    LoginState.NOT_SIGNED_IN.value: app_pb2.AI_LOGIN_STATE_NOT_SIGNED_IN,
+    LoginState.NOT_SUBSCRIPTION.value: app_pb2.AI_LOGIN_STATE_NOT_SUBSCRIPTION,
+    LoginState.NOT_INSTALLED.value: app_pb2.AI_LOGIN_STATE_NOT_INSTALLED,
+    LoginState.UNKNOWN.value: app_pb2.AI_LOGIN_STATE_UNKNOWN,
 }
 
 
@@ -98,6 +108,16 @@ def payloads(shown: Shown) -> dict[int, bytes]:
         topics_pb2.TOPIC_ID_DARKCAD_RULES: app_pb2.RulesState(version=shown.rules),
         topics_pb2.TOPIC_ID_DARKCAD_CONNECTION: connection,
         topics_pb2.TOPIC_ID_DARKCAD_CLIENTS: listed,
+        topics_pb2.TOPIC_ID_DARKCAD_AI: app_pb2.AiState(
+            login=_LOGIN[shown.ai.login],
+            login_detail=shown.ai.login_detail,
+            program_version=shown.ai.program_version,
+            runs=[
+                app_pb2.AiRun(chat_id=chat_id, since_unix_s=_seconds(since))
+                for chat_id, since in shown.ai.runs
+            ],
+            chats_version=shown.ai.chats_version,
+        ),
     }
     return {int(topic): message.SerializeToString() for topic, message in messages.items()}
 
