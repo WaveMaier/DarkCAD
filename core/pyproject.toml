@@ -19,6 +19,7 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
     "types-protobuf>=5.29",
+    "vulture>=2.14",
 ]
 
 [build-system]
@@ -46,6 +47,14 @@ max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["PLR0913", "ARG001"]
+
+# B10: kein unbenutzter Code. Vulture meldet auch Funktionen und Klassen, die niemand benutzt.
+[tool.vulture]
+paths = ["src/darkcad", "tests"]
+exclude = ["*/_gen/*"]
+min_confidence = 60
+# Aufgerufen von der Dateiüberwachung (watchdog), nicht von eigenem Code.
+ignore_names = ["on_any_event"]
 
 [tool.mypy]
 python_version = "3.12"

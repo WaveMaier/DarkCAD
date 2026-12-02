@@ -3,10 +3,26 @@
 Die Schnittstelle zwischen KI (Claude und andere) und FreeCAD: Die KI arbeitet nur über DarkCAD, hält sich an die Regeln je Rubrik und Projekt und legt am Ende mit **CAD Lock** immer dieselben Zeichnungen ab (STEP, Explosionszeichnung, DXF von allen Seiten).
 
 - **Plan:** [phasenplan_v2.md](phasenplan_v2.md)
+- **Aufbau:** [docs/architektur.md](docs/architektur.md) beschreibt, was gebaut ist, und wie man es baut und testet. [docs/begriffe.md](docs/begriffe.md) legt die Begriffe fest, [docs/entscheidungen/](docs/entscheidungen/) die Entscheidungen E1 bis E11.
 - **Design-Vorlage:** [DarkCAD.html](DarkCAD.html) ist ein Klickdummy mit Beispielprojekten. Er wurde am 01.12.2026 eingefroren. Zum Ansehen die Datei im Browser öffnen. Die 3D-Vorschau lädt three.js und OpenCascade aus dem Internet.
 - **Vorgänger:** [referenz/freecad-ki/](referenz/freecad-ki/) enthält die Quellen der heutigen FreeCAD KI (`fc-mcp`, `fc-connect`). Sie liegen nur zum Nachlesen dort. DarkCAD löst sie ab.
 - **Vorlage KI-Fenster:** [referenz/darkma-ai-terminal/](referenz/darkma-ai-terminal/) enthält die Auswahl aus dem Darkma-AI-Terminal, nach der das KI-Fenster von DarkCAD gebaut wird.
 - **Vorlage Aufbau:** [referenz/darkbot-architektur/](referenz/darkbot-architektur/) enthält die Auswahl aus dem DarkBot-Architektur-Kit. DarkCAD wird nach dieser Architektur gebaut.
+
+## Stand
+
+Phase 0 des Plans: das Gerüst. Kern, Gateway, Oberfläche und App-Fenster laufen zusammen und zeigen den Zustand des Kerns per Push. Projekte, Regeln, die Tür für die KI und CAD Lock folgen in den Phasen 1 bis 7.
+
+| Ordner | Inhalt |
+|---|---|
+| `core/` | der Kern in Python, Programm `darkcad` |
+| `protocol/` | der Protobuf-Vertrag zwischen Kern und Oberfläche |
+| `gateway/` | die Übergabe in Rust |
+| `frontend/` | die Oberfläche in React |
+| `app/` | das Fenster (Tauri) |
+| `checks/` | maschinelle Prüfung der Bauregeln |
+| `design/`, `DarkCAD.html` | die eingefrorene Design-Vorlage |
+| `referenz/` | Vorlagen zum Nachlesen. Der Bau liest nichts daraus. |
 
 ## Vorlage bauen
 
@@ -23,9 +39,9 @@ DC_OUT=design/beispiele /Applications/FreeCAD.app/Contents/Resources/bin/freecad
 node design/beispiele/explosion_pdf.cjs design/beispiele design/beispiele/Explosionszeichnung.pdf 1_Abschirmhaube_Rev1_0
 ```
 
-## Tests
+## Tests der Vorlage
 
-Die Tests brauchen Playwright mit Chrome.
+Die Tests brauchen Playwright mit Chrome. Sie gehören zur eingefrorenen Vorlage und zählen nicht zur Abnahme des Programms. Die Tests des Programms stehen in [docs/architektur.md](docs/architektur.md).
 
 ```bash
 node design/tests/klicktest.cjs "$PWD/DarkCAD.html" <bilderordner> [chrome|webkit]

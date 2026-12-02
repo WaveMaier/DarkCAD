@@ -1,0 +1,23 @@
+// B10: no unused code. Knip reports files, exports and dependencies nothing uses.
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "src/**/*.test.{ts,tsx}",
+    "tests/**/*.spec.ts",
+    "scripts/*.mjs",
+    "*.config.{ts,js}"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.ts", "scripts/*.mjs", "*.{ts,js}"],
+  "ignore": [
+    // Written by the generator, not by hand.
+    "src/core/generated/**",
+    // Taken from the reference kit as a whole: its interface is wider than what is used today.
+    "src/core/realtime/**"
+  ],
+  // The generator plugin is named in protocol/buf.gen.yaml, outside this folder.
+  "ignoreDependencies": ["@bufbuild/protoc-gen-es"],
+  // The Vite configuration asks for the gateway's address when it is loaded as a dev server.
+  "vite": false,
+  "vitest": false
+}

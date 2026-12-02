@@ -162,6 +162,10 @@ async fn stop(mut child: Child, stdin: Option<ChildStdin>, grace: Duration) -> O
     child.try_wait().ok().flatten()
 }
 
+/// Process creation flag of Windows: the new console program gets no console window.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 struct Feed {
     cfg: GatewayConfig,
     hub: Arc<StateHub>,
@@ -244,6 +248,10 @@ impl Feed {
             .env_remove(config::app_secret_var())
             // The last resort if the gateway's tasks are dropped without a shutdown.
             .kill_on_drop(true);
+        // The service is a console program. Started from an app without a console, Windows
+        // would open a console window for it.
+        #[cfg(windows)]
+        command.creation_flags(CREATE_NO_WINDOW);
         command
     }
 

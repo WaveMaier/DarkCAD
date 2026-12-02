@@ -115,7 +115,7 @@ CASES = (
         names="No timers for data",
     ),
     Case(
-        name="B10 Kern: unbenutzter Code",
+        name="B10 Kern: unbenutzter Import",
         path="core/src/darkcad/domain/gegenprobe.py",
         text="import os\n",
         where="core",
@@ -123,12 +123,28 @@ CASES = (
         names="F401",
     ),
     Case(
-        name="B10 Oberfläche: unbenutzter Code",
+        name="B10 Kern: unbenutzte Funktion",
+        path="core/src/darkcad/domain/gegenprobe.py",
+        text="def gegenprobe() -> None:\n    return None\n",
+        where="core",
+        check=("uv", "run", "vulture"),
+        names="unused function 'gegenprobe'",
+    ),
+    Case(
+        name="B10 Oberfläche: unbenutzte Variable",
         path=COMPONENT,
         text="const unused = 1;\nexport {};\n",
         where="frontend",
         check=("npm", "run", "type-check"),
         names="TS6133",
+    ),
+    Case(
+        name="B10 Oberfläche: unbenutzter Export",
+        path="frontend/src/features/darkcad/store/darkcadStore.ts",
+        text="\nexport const gegenprobe = 1;\n",
+        where="frontend",
+        check=("npm", "run", "lint:unused"),
+        names="gegenprobe",
     ),
     Case(
         name="B10 Gateway: unbenutzter Code",

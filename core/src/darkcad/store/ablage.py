@@ -33,7 +33,7 @@ class _Notify(FileSystemEventHandler):
     def __init__(self, signal: threading.Event) -> None:
         self._signal = signal
 
-    def on_any_event(self, event: FileSystemEvent) -> None:  # noqa: ARG002
+    def on_any_event(self, _event: FileSystemEvent) -> None:
         self._signal.set()
 
 

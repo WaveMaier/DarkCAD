@@ -9,14 +9,13 @@ import { createInterface } from "node:readline";
 
 const frontend = path.resolve(import.meta.dirname, "..");
 const exe = process.platform === "win32" ? ".exe" : "";
-const GATEWAY =
-  process.env.DARKCAD_E2E_GATEWAY ?? path.resolve(frontend, `../gateway/target/debug/darkcad-gateway${exe}`);
-const SERVICE =
-  process.env.DARKCAD_E2E_SERVICE ??
-  path.resolve(frontend, process.platform === "win32" ? "../core/.venv/Scripts/darkcad.exe" : "../core/.venv/bin/darkcad");
+const GATEWAY = path.resolve(frontend, `../gateway/target/debug/darkcad-gateway${exe}`);
+const SERVICE = path.resolve(
+  frontend,
+  process.platform === "win32" ? "../core/.venv/Scripts/darkcad.exe" : "../core/.venv/bin/darkcad",
+);
 const ADDRESS_LINE = /^DARKCAD_GATEWAY_ADDR=(.+)$/;
-
-export const SECRET = "e2e-app-secret";
+const SECRET = "e2e-app-secret";
 
 export class Stack {
   private gateway: ChildProcess | null = null;

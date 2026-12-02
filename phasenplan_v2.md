@@ -579,7 +579,7 @@ Die Zeile „Makros freigegeben“ aus v1 entfällt, weil DarkCAD keine Makros m
 | Abdeckung | `domain` und `gate` mindestens 90 %, weil dort die Regeln der Tür stehen. |
 | Vertrag | Protobuf ist der einzige Vertrag zwischen Kern und Oberfläche. Rust, TypeScript und Python werden aus denselben Dateien erzeugt. `buf` prüft Stil und Brüche. Feste Beispiel-Bytes je Nachricht müssen alle drei Sprachen gleich lesen. |
 | Versionen | Eine Versionsnummer für Kern und App. Der Server der Bridge ist fest eingebaut (0.8.0). DarkCAD prüft beim Verbinden, ob FreeCAD und die Bridge in FreeCAD dazu passen. |
-| Entscheidungen | Jede Entscheidung E1 bis E10 liegt als kurze Datei in `docs/entscheidungen/`. |
+| Entscheidungen | Jede Entscheidung E1 bis E11 liegt als kurze Datei in `docs/entscheidungen/`. |
 | Lizenzen | Die Lizenzhinweise der mitgelieferten Teile liegen der App bei (Server der Bridge, three.js, OpenCascade). Wird in Phase 5 geprüft. Mit dem KI-Fenster kommt React dazu. |
 | Daten | Tests benutzen nur künstliche Beispiele. Im Repo liegt nie eine Ablage. |
 | Tests | Jeder Test läuft in einem Testprogramm, das bei einem fehlgeschlagenen Punkt mit Fehler endet. Die drei Skripte in `design/tests/` tun das nicht: Sie melden Fehler nur als Text und enden mit Erfolg. Sie bleiben eingefroren und zählen nicht zur Abnahme. |
