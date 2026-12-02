@@ -1,0 +1,106 @@
+[
+  {
+    "input": "Abschirmhaube",
+    "name": "Abschirmhaube"
+  },
+  {
+    "input": "  Halter links  ",
+    "name": "Halter-links"
+  },
+  {
+    "input": "a_b",
+    "name": "a-b"
+  },
+  {
+    "input": "a  __  b",
+    "name": "a-b"
+  },
+  {
+    "input": "Geh\u00e4use: Deckel/Boden",
+    "name": "Geh\u00e4use-DeckelBoden"
+  },
+  {
+    "input": "-Blech-",
+    "name": "Blech"
+  },
+  {
+    "input": "_x_",
+    "name": "x"
+  },
+  {
+    "input": "---",
+    "name": ""
+  },
+  {
+    "input": "",
+    "name": ""
+  },
+  {
+    "input": "   ",
+    "name": ""
+  },
+  {
+    "input": "a\tb\nc",
+    "name": "a-b-c"
+  },
+  {
+    "input": "Rev*?\"<>|",
+    "name": "Rev"
+  },
+  {
+    "input": "a\\b",
+    "name": "ab"
+  },
+  {
+    "input": "\u00e4 \u00f6 \u00fc \u00df",
+    "name": "\u00e4-\u00f6-\u00fc-\u00df"
+  },
+  {
+    "input": "x - y",
+    "name": "x-y"
+  },
+  {
+    "input": "a--b",
+    "name": "a-b"
+  },
+  {
+    "input": "Teil.1",
+    "name": "Teil.1"
+  },
+  {
+    "input": "Ende.",
+    "name": "Ende."
+  },
+  {
+    "input": "Platine (V2)",
+    "name": "Platine-(V2)"
+  },
+  {
+    "input": "a\u00a0b",
+    "name": "a-b"
+  },
+  {
+    "input": "a\u2003b",
+    "name": "a-b"
+  },
+  {
+    "input": "a\ufeffb",
+    "name": "a-b"
+  },
+  {
+    "input": "\ufeffa",
+    "name": "a"
+  },
+  {
+    "input": "a\u001cb",
+    "name": "a\u001cb"
+  },
+  {
+    "input": "a\u0085b",
+    "name": "a\u0085b"
+  },
+  {
+    "input": "\uff21\u3000\uff22",
+    "name": "\uff21-\uff22"
+  }
+]
