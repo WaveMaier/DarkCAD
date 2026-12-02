@@ -13,6 +13,7 @@ mod stream;
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use darkcad_gateway::darkcad::TOPICS;
@@ -43,19 +44,32 @@ async fn within<T>(what: &str, future: impl std::future::Future<Output = T>) -> 
         .unwrap_or_else(|_| panic!("timeout: {what}"))
 }
 
-/// The helper program that plays the background service.
+/// The helper program that plays the background service. Cargo builds it and names its path, so
+/// the tests do not depend on how Cargo lays out its target directory.
 fn fake_service() -> PathBuf {
-    let test_binary = std::env::current_exe().unwrap();
-    let profile_dir = test_binary.parent().and_then(Path::parent).unwrap();
-    let name = format!("fake_service{}", std::env::consts::EXE_SUFFIX);
-    let path = profile_dir.join("examples").join(name);
-    assert!(
-        path.is_file(),
-        "{} is missing: run `cargo test` without --test or --lib, or build it first with \
-         `cargo build --example fake_service`",
-        path.display()
-    );
-    path
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+        let built = std::process::Command::new(cargo)
+            .args(["build", "--locked", "--example", "fake_service"])
+            .arg("--message-format=json")
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .stderr(std::process::Stdio::inherit())
+            .output()
+            .expect("cargo runs");
+        assert!(
+            built.status.success(),
+            "cargo could not build the example fake_service"
+        );
+        String::from_utf8(built.stdout)
+            .expect("cargo writes UTF-8")
+            .lines()
+            .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+            .filter(|message| message["target"]["name"] == "fake_service")
+            .find_map(|message| message["executable"].as_str().map(PathBuf::from))
+            .expect("cargo names the executable of the example fake_service")
+    })
+    .clone()
 }
 
 /// A fresh, empty directory for one test.
