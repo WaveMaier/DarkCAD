@@ -266,8 +266,13 @@ def add_project_rule(request: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+# STEP, six DXF and the exploded drawing.
+OUTPUT_FILES = 8
 LOCK_POINTS = [
     ("after", "darkcad.state.operations:begin"),
+    # The old outputs are put aside, then the new ones are put in place.
+    ("after", "darkcad.store.files:move_into_place"),
+    ("after", "darkcad.store.files:move_into_place@2"),
     ("after", "darkcad.store.history:append"),
     ("after", "darkcad.store.files:set_writable"),
     ("after", "darkcad.store.files:set_writable@4"),
@@ -291,6 +296,9 @@ def test_cad_lock_that_ends_on_the_way_is_finished_by_the_next_access(
     assert "(locked)" in refused.stderr
     assert release.state(revision).locked
     assert not any(files.is_writable(part) for part in protected_parts(ablage, revision))
+    outputs = sorted(files.checksums(layout.revision_dir(ablage, revision) / "Outputs"))
+    assert len(outputs) == OUTPUT_FILES, outputs
+    assert "alt.dxf" not in outputs
 
     # The same request once more: its receipt, and still exactly one CAD Lock in the history.
     repeated = darkcad(*command, stdin=f"{running_app}\n")

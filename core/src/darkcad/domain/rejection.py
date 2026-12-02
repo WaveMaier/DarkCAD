@@ -29,6 +29,9 @@ class Code(Enum):
     REPORT_REQUIRED = "report-required"
     NOT_SUPPORTED = "not-supported"
     NEWER_APP_DATA = "newer-app-data"
+    NO_MODEL = "no-model"
+    OUTPUTS_FAILED = "outputs-failed"
+    CHANGED_MEANWHILE = "changed-meanwhile"
     # The door.
     SESSION_STOPPED = "session-stopped"
     NO_PROJECT = "no-project"

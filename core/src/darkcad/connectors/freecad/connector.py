@@ -7,15 +7,19 @@ from pathlib import Path
 from typing import Any
 
 from darkcad.connectors.base import ConnectorError, OpenDocument, Step, Tool
-from darkcad.connectors.freecad import allowlist, program
+from darkcad.connectors.freecad import allowlist, drawing, headless, program
 from darkcad.connectors.freecad.bridge import Bridge
 from darkcad.domain.door import ToolClass
 from darkcad.gate import Call
+from darkcad.store import files
 
 _LISTING = Path(__file__).with_name("tools.json")
 # The arguments of the bridge tools that name the document and a file to read.
 _DOCUMENT = "doc_name"
 _FILE = "file_path"
+# Below this volume in mm³ a body counts as none, and sizes may differ by this many mm.
+_SMALLEST_VOLUME = 1e-6
+_SIZE_TOLERANCE = 0.02
 # The bridge needs at least this FreeCAD.
 _OLDEST_FREECAD = (1, 0, 2)
 
@@ -81,7 +85,8 @@ class FreecadConnector:
     def _create(self, model: Path, identifier: str) -> None:
         """A new model: made by FreeCAD without a window. Without that program, by the bridge."""
         try:
-            program.create_model(model, identifier)
+            name = program.document_name(identifier)
+            headless.run("create", model=model, identifier=identifier, document=name)
         except ConnectorError:
             created = _value(self._ask("create_document", {"name": identifier}))
             saved = {_DOCUMENT: created["name"], "path": str(model)}
@@ -172,10 +177,131 @@ class FreecadConnector:
         passed = dict(arguments)
         if _DOCUMENT in self._listed[tool]["inputSchema"].get("properties", {}):
             passed[_DOCUMENT] = document
-        return self._ask(tool, passed)
+        answer = self._ask(tool, passed)
+        if allowlist.classify(tool) is ToolClass.READ_FILE and not answer.get("isError"):
+            self._mark_as_input(document, _value(answer), str(arguments.get(_FILE, "")))
+        return answer
+
+    def _mark_as_input(self, document: str, imported: Any, file: str) -> None:
+        """Notes at every part that was read in which file of Inputs/ it comes from.
+
+        Such a part appears in the exploded drawing, but not in STEP and DXF.
+        """
+        read_in = imported if isinstance(imported, dict) else {}
+        names = [name for name in (*read_in.get("objects", []), read_in.get("object")) if name]
+        if not names:
+            return
+        prop = headless.INPUT_PROPERTY
+        mark = (
+            "import FreeCAD\n"
+            f"document = FreeCAD.getDocument({document!r})\n"
+            f"for name in {names!r}:\n"
+            "    part = document.getObject(name)\n"
+            "    if part is None:\n"
+            "        continue\n"
+            f"    if {prop!r} not in part.PropertiesList:\n"
+            f"        part.addProperty('App::PropertyString', {prop!r}, 'DarkCAD')\n"
+            f"    setattr(part, {prop!r}, {Path(file).name!r})\n"
+        )
+        self._python(mark)
+
+    def set_material(self, document: str, part: str, material: str) -> None:
+        prop = headless.MATERIAL_PROPERTY
+        note = (
+            "import FreeCAD\n"
+            f"document = FreeCAD.getDocument({document!r})\n"
+            f"found = [one for one in document.Objects if {part!r} in (one.Label, one.Name)]\n"
+            "for part in found:\n"
+            f"    if {prop!r} not in part.PropertiesList:\n"
+            f"        part.addProperty('App::PropertyString', {prop!r}, 'DarkCAD')\n"
+            f"    setattr(part, {prop!r}, {material!r})\n"
+            "_result_ = [part.Label for part in found]\n"
+        )
+        if not self._python(note):
+            raise ConnectorError(
+                f"Das Teil „{part}“ gibt es im Modell nicht. Der Name steht im Modellbaum."
+            )
+
+    def _python(self, code: str) -> Any:
+        """Runs Python of DarkCAD itself in FreeCAD; returns what it assigned to `_result_`."""
+        answer = self._ask("execute_python", {"code": code})
+        _value(answer)
+        done = answer.get("structuredContent")
+        if not isinstance(done, dict) or not done.get("success"):
+            told = done.get("error_traceback") if isinstance(done, dict) else None
+            last = str(told or "ohne Meldung").strip().splitlines()[-1]
+            raise ConnectorError(f"FreeCAD meldet: {last}")
+        return done.get("result")
+
+    def running(self) -> bool:
+        return program.bridge_answers()
+
+    def measure(self, model: Path, what: str, details: Mapping[str, str]) -> dict[str, Any]:
+        return headless.run(what, model=model, **details)
+
+    def make_outputs(self, model: Path, identifier: str, folder: Path, date: str) -> list[str]:
+        made = headless.run("outputs", model=model, folder=folder, identifier=identifier)
+        drawing_name = f"{identifier}_Explosionszeichnung.pdf"
+        files.write(
+            folder / drawing_name, drawing.explosion_pdf(made["explosion"], identifier, date)
+        )
+        step = f"{identifier}.step"
+        sides = {side: f"{identifier}_{side}.dxf" for side in made["views"]}
+        missing = [name for name in (step, *sides.values()) if not (folder / name).is_file()]
+        if missing:
+            raise ConnectorError(
+                f"FreeCAD hat nicht alle Ausgaben geschrieben. Es fehlt: {missing}."
+            )
+        _prove_step(folder / step, made)
+        _prove_dxf({side: folder / name for side, name in sides.items()}, made["views"])
+        return [step, *sides.values(), drawing_name]
 
     def end(self) -> None:
         self._bridge.end()
+
+
+def _prove_step(step: Path, made: Mapping[str, Any]) -> None:
+    """Reads the STEP back: the same number of parts, the same volume, the same size."""
+    back = headless.run("check", step=step)
+    own, total = made["own"], made["own_total"]["size"]
+    volume = sum(part["volume"] for part in own)
+    read_volume = sum(part["volume"] for part in back["parts"])
+    read_total = back.get("total", {}).get("size", [0.0, 0.0, 0.0])
+    same_size = _same_size(total, read_total, _SIZE_TOLERANCE)
+    same_volume = abs(volume - read_volume) <= max(volume * 1e-4, _SMALLEST_VOLUME)
+    if len(back["parts"]) != len(own) or not same_size or not same_volume:
+        raise ConnectorError(
+            f"Die STEP-Datei stimmt nicht mit dem Modell überein: {len(back['parts'])} statt "
+            f"{len(own)} Teile, Volumen {read_volume:.3f} statt {volume:.3f} mm³, Maße "
+            f"{_shown(read_total)} statt {_shown(total)} mm."
+        )
+
+
+def _prove_dxf(drawings: Mapping[str, Path], views: Mapping[str, list[float]]) -> None:
+    """Reads every DXF back: it has lines, and it is as large as the view of the parts."""
+    sizes = []
+    for side, file in drawings.items():
+        expected = views[side]
+        size = drawing.dxf_size(file.read_text(encoding="utf-8"))
+        if size is None:
+            raise ConnectorError(f"{file.name} enthält keine Linien.")
+        if not _same_size(size, expected, _SIZE_TOLERANCE + 0.01 * max(expected)):
+            raise ConnectorError(
+                f"{file.name} ist {_shown(size)} mm groß, die Ansicht der Teile {_shown(expected)}."
+            )
+        sizes.append((side, size))
+    # Views that face each other show the same outline.
+    for (side, size), (other, other_size) in zip(sizes[0::2], sizes[1::2], strict=True):
+        if not _same_size(size, other_size, _SIZE_TOLERANCE):
+            raise ConnectorError(f"Die Ansichten {side} und {other} sind nicht gleich groß.")
+
+
+def _same_size(one: Any, other: Any, tolerance: float) -> bool:
+    return all(abs(a - b) <= tolerance for a, b in zip(one, other, strict=True))
+
+
+def _shown(size: Any) -> str:
+    return " x ".join(f"{value:.2f}" for value in size)
 
 
 def _written(model: Path) -> tuple[int, int] | None:

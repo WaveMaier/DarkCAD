@@ -23,7 +23,9 @@ KI ── MCP über stdio ──▶ darkcad mcp ── Tür ──▶ darkcad br
 - Die Werkzeuge von FreeCAD kommen aus `connectors/freecad/tools.json`. Die Liste wird aus dem eingebauten Server erzeugt (`core/scripts/gen_bridge_tools.py`) und braucht kein laufendes FreeCAD. Deshalb bekommt eine KI ihre Liste sofort.
 - Jedes der 175 Werkzeuge ist in `connectors/freecad/allowlist.py` eingestuft: ansehen, ändern, Datei lesen, Python oder gesperrt. Ein Test schlägt fehl, solange eines fehlt. Ein unbekanntes Werkzeug ist gesperrt.
 - Gesperrte Werkzeuge werden nicht angeboten. Ein direkter Aufruf wird abgelehnt und sagt, was stattdessen geht.
-- Die Werkzeuge von DarkCAD: `darkcad_projekte`, `darkcad_projekt_oeffnen`, `darkcad_regeln`, `darkcad_status`, für den Konstrukteur `darkcad_speichern` und `darkcad_historie`, für den Prüfer `darkcad_pruefbericht`. Für CAD Lock und Entsperren gibt es kein Werkzeug.
+- Die Werkzeuge von DarkCAD: `darkcad_projekte`, `darkcad_projekt_oeffnen`, `darkcad_regeln`, `darkcad_status`, für den Konstrukteur `darkcad_speichern`, `darkcad_material` und `darkcad_historie`, für den Prüfer `darkcad_pruefbericht` und die fünf Messwerkzeuge `darkcad_messen_teile`, `_wandstaerke`, `_bohrungen`, `_abstand` und `_kollision`. Für CAD Lock und Entsperren gibt es kein Werkzeug.
+- Die Messwerkzeuge lesen die gespeicherte Modelldatei mit FreeCAD ohne Fenster und ändern nichts. Jede Antwort nennt die Prüfsumme des gemessenen Modells. CAD Lock benutzt dieselbe Auswertung.
+- Ein Teil, das der Konstrukteur aus `Inputs/` einliest, kennzeichnet DarkCAD im Modell als Vorgabeteil. Es erscheint in der Explosionszeichnung, aber nicht in STEP und DXF.
 
 ## Ein Aufruf eines FreeCAD-Werkzeugs
 

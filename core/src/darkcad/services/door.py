@@ -10,11 +10,12 @@ from collections.abc import Callable, Mapping
 from contextlib import ExitStack
 from dataclasses import replace
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from darkcad import gate
-from darkcad.connectors.base import Connector, ConnectorError, OpenDocument, Step
+from darkcad.connectors.base import Connector, ConnectorError, OpenDocument, Step, document_of
 from darkcad.connectors.freecad import server
 from darkcad.connectors.freecad.connector import FreecadConnector
 from darkcad.domain import history
@@ -24,7 +25,7 @@ from darkcad.domain.project import Revision
 from darkcad.domain.rejection import Code, Rejection
 from darkcad.domain.report import Result, RuleResult
 from darkcad.gate import Call, Document, Situation
-from darkcad.services import commands, projects, release
+from darkcad.services import commands, measuring, projects, release
 from darkcad.services import history as histories
 from darkcad.state import appdata, locks, sessions
 from darkcad.state.sessions import Active, Session
@@ -38,9 +39,18 @@ INSTRUCTIONS = (
     "DarkCAD ist die Tür zu FreeCAD. Zuerst darkcad_projekte und darkcad_projekt_oeffnen "
     "aufrufen: Die Antwort nennt die Regeln des Projekts im Wortlaut. Sie sind verbindlich. "
     "Danach stehen die Werkzeuge von FreeCAD bereit. Sie arbeiten immer am Modell des offenen "
-    "Projekts. Speichern geht mit darkcad_speichern. Am Ende mit darkcad_historie festhalten, "
+    "Projekts. Das Material eines Teils trägt darkcad_material ein: Es steht dann in der "
+    "Stückliste. Speichern geht mit darkcad_speichern. Am Ende mit darkcad_historie festhalten, "
     "was gewünscht war und was gemacht wurde. Wird ein Aufruf abgelehnt, sagt die Ablehnung, "
     "was als Nächstes zu tun ist."
+)
+CHECKER_INSTRUCTIONS = (
+    "DarkCAD ist die Tür zu FreeCAD. Diese Sitzung ist der Prüfer: Sie prüft das gespeicherte "
+    "Modell gegen alle Regeln und ändert nichts. Zuerst darkcad_projekte und "
+    "darkcad_projekt_oeffnen aufrufen: Die Antwort nennt alle Regeln im Wortlaut. Gemessen "
+    "wird mit den Werkzeugen darkcad_messen_*. Am Ende darkcad_pruefbericht abgeben: zu jeder "
+    "Regel genau ein Ergebnis (erfüllt, nicht erfüllt oder nicht prüfbar) mit Begründung und, "
+    "wo es einen gibt, dem Messwert. Die Freigabe löst nur der Benutzer aus."
 )
 
 
@@ -67,6 +77,13 @@ _FOR_BOTH = (
 _FOR_THE_CONSTRUCTOR = (
     _tool("darkcad_speichern", "Speichert das Modell des offenen Projekts."),
     _tool(
+        "darkcad_material",
+        "Trägt das Material eines Teils am Modell ein. Es erscheint in der Stückliste der "
+        "Explosionszeichnung.",
+        teil={"type": "string", "description": "Name des Teils im Modell"},
+        material={"type": "string", "description": "zum Beispiel „Messing 0,3 mm“"},
+    ),
+    _tool(
         "darkcad_historie",
         "Schreibt in Klartext in die Historie, was gewünscht war und was gemacht wurde.",
         text={"type": "string", "description": "Der Eintrag"},
@@ -91,6 +108,14 @@ _FOR_THE_CHECKER = (
                 "required": ["regeln", "nummer", "ergebnis", "begruendung"],
             },
         },
+    ),
+    *(
+        _tool(
+            measures.name,
+            measures.description,
+            **{name: dict(measuring.PART_ARGUMENT) for name in measures.arguments},
+        )
+        for measures in measuring.TOOLS
     ),
 )
 
@@ -119,6 +144,10 @@ class Door:
     def session(self) -> Session:
         return self._session
 
+    def instructions(self) -> str:
+        """What an AI is told when it connects, by its role."""
+        return INSTRUCTIONS if self._session.role is Role.CONSTRUCTOR else CHECKER_INSTRUCTIONS
+
     def tools(self) -> list[dict[str, object]]:
         """The tools this session is offered. The checker gets none of the CAD program."""
         offered = list(self._own.values())
@@ -139,7 +168,9 @@ class Door:
                 return _text(self._own_tool(tool, arguments))
             return self._pass_on(tool, arguments)
         except Rejection as refusal:
-            self._note(Kind.REFUSAL, f"{tool}: {refusal.text}")
+            # Somebody else writes right now: nothing happened, and the history is theirs.
+            if refusal.code is not Code.BUSY:
+                self._note(Kind.REFUSAL, f"{tool}: {refusal.text}")
             return _text(refusal.text, failed=True)
         except ConnectorError as down:
             return _text(str(down), failed=True)
@@ -158,8 +189,10 @@ class Door:
             "darkcad_regeln": self._rules,
             "darkcad_status": self._status,
             "darkcad_speichern": self._save,
+            "darkcad_material": self._material,
             "darkcad_historie": self._history,
             "darkcad_pruefbericht": self._report,
+            **{measures.name: partial(self._measure, measures) for measures in measuring.TOOLS},
         }
         if tool not in handlers:
             raise Rejection(Code.TOOL_UNKNOWN, f"Das Werkzeug {tool} gibt es nicht.")
@@ -229,7 +262,7 @@ class Door:
             sessions.set_active(Active(*place, takeovers, self._session.id))
             self._bind(revision, takeovers)
             model = layout.model_file(root, revision)
-            if _model_of(self._connector.documents(), model) is None:
+            if document_of(self._connector.documents(), model) is None:
                 self._connector.open_model(model, revision.identifier)
             self._unsaved.clear()
             self._saved_at = time.monotonic()
@@ -239,7 +272,7 @@ class Door:
         left = projects.find(before.project, before.revision)
         worker = sessions.find(before.constructor) if before.constructor else None
         documents = self._connector.documents()
-        still_open = _model_of(documents, layout.model_file(root, left))
+        still_open = document_of(documents, layout.model_file(root, left))
         taken_by_user = before.constructor is None and still_open is not None
         if (worker is not None and worker.id != self._session.id) or taken_by_user:
             who = worker.who if worker is not None else "Der Benutzer"
@@ -312,6 +345,21 @@ class Door:
             self._saved_at = time.monotonic()
         return f"Gespeichert: {layout.model_file(commands.root(), revision).name}"
 
+    def _material(self, arguments: Mapping[str, object]) -> str:
+        part, material = arguments.get("teil"), arguments.get("material")
+        if not (isinstance(part, str) and part.strip() and isinstance(material, str)):
+            raise Rejection(Code.WRONG_ARGUMENT, "teil und material sind Texte, teil nicht leer.")
+        revision = self._revision()
+        noting = Call("darkcad_material", ToolClass.CHANGE, "", None, None)
+        with locks.held((locks.FREECAD,), holder=f"{self._session.who} trägt Material ein"):
+            now = self._situation(revision, self._documents(revision))
+            gate.admit(noting, now)
+            assert now.model is not None
+            self._connector.set_material(now.model.name, part.strip(), material.strip())
+            self._unsaved.append(noting.tool)
+        self._note(Kind.CALL, _json({"werkzeug": noting.tool, "argumente": dict(arguments)}))
+        return f"Material von {part.strip()}: {material.strip()}. Speichern: darkcad_speichern."
+
     def _history(self, arguments: Mapping[str, object]) -> str:
         text = arguments.get("text")
         if not isinstance(text, str) or not text.strip():
@@ -346,6 +394,12 @@ class Door:
         release.report(revision, self._session.who, results, self._clock())
         return "Der Prüfbericht ist angenommen. Die Freigabe (CAD Lock) löst der Benutzer aus."
 
+    def _measure(self, tool: measuring.Tool, arguments: Mapping[str, object]) -> str:
+        revision = self._revision()
+        measured = measuring.measure(self._connector, revision, tool, arguments)
+        self._note(Kind.CALL, _json({"werkzeug": tool.name, "argumente": dict(arguments)}))
+        return measured
+
     def _refuse_unsaved(self, revision: Revision) -> None:
         """A report is for the saved model: with unsaved changes in FreeCAD it is not taken."""
         now_active = sessions.active()
@@ -358,7 +412,7 @@ class Door:
             except ConnectorError:
                 # FreeCAD does not run: nothing there can be unsaved.
                 return
-        model = _model_of(documents, layout.model_file(commands.root(), revision))
+        model = document_of(documents, layout.model_file(commands.root(), revision))
         if model is not None and model.unsaved:
             raise Rejection(
                 Code.UNSAVED_CHANGES,
@@ -407,7 +461,7 @@ class Door:
         """
         model = layout.model_file(commands.root(), revision)
         documents = self._connector.documents()
-        if _model_of(documents, model) is not None or self._taken_over_by() is not None:
+        if document_of(documents, model) is not None or self._taken_over_by() is not None:
             return documents
         self._connector.open_model(model, revision.identifier)
         lost, self._unsaved = self._unsaved, []
@@ -448,7 +502,7 @@ class Door:
             if before[where].get(path) != after[where].get(path)
         ]
         documents = self._connector.documents()
-        model = _model_of(documents, layout.model_file(commands.root(), revision))
+        model = document_of(documents, layout.model_file(commands.root(), revision))
         others = [document.name for document in documents if document is not model]
         if model is None:
             changed.append("das Modell des Projekts ist nicht mehr an seinem Ort offen")
@@ -508,7 +562,7 @@ class Door:
         if revision is None:
             return Situation(mine.role, mine.stopped, None, None, False, None, (), ())
         root = commands.root()
-        model = _model_of(documents, layout.model_file(root, revision))
+        model = document_of(documents, layout.model_file(root, revision))
         inputs = layout.revision_dir(root, revision) / layout.INPUTS
         return Situation(
             role=mine.role,
@@ -573,14 +627,8 @@ def open_for_user(connector: Connector, revision: Revision) -> None:
         takeovers = (before.takeovers if before is not None else 0) + 1
         sessions.set_active(Active(revision.project.number, revision.number, takeovers, None))
         model = layout.model_file(root, revision)
-        if _model_of(connector.documents(), model) is None:
+        if document_of(connector.documents(), model) is None:
             connector.open_model(model, revision.identifier)
-
-
-def _model_of(documents: list[OpenDocument], model: Path) -> OpenDocument | None:
-    """The open document that is the model file of a revision, by where it is saved."""
-    place = str(model.resolve())
-    return next((document for document in documents if document.path == place), None)
 
 
 def _json(content: object) -> str:

@@ -1,4 +1,4 @@
-"""Release: the report of the checker, CAD Lock and unlocking (plan, sections 5.3 and 5.7).
+"""Release: the report of the checker, CAD Lock and unlocking (plan, sections 5.3, 5.4, 5.7).
 
 Only the user releases and unlocks, in the interface: both commands are accepted only with the
 secret of the running app. A valid report is the precondition for CAD Lock, never its trigger.
@@ -6,10 +6,12 @@ secret of the running app. A valid report is the precondition for CAD Lock, neve
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
+from darkcad.connectors.base import Connector, ConnectorError, OpenDocument, document_of
+from darkcad.connectors.freecad.connector import FreecadConnector
 from darkcad.domain import history, stand, version
 from darkcad.domain import report as reports
 from darkcad.domain.access import Login
@@ -24,8 +26,8 @@ from darkcad.services import commands
 from darkcad.services.commands import Change
 from darkcad.services.projects import WRITER
 from darkcad.state import access, locks, operations
+from darkcad.store import files, layout, projects, protection
 from darkcad.store import history as history_files
-from darkcad.store import layout, projects, protection
 
 
 @dataclass(frozen=True)
@@ -92,7 +94,7 @@ def report(revision: Revision, who: str, results: list[RuleResult], now: datetim
 
 
 def lock(revision: Revision, secret: str, request: Request, now: datetime) -> Receipt:
-    """CAD Lock: keeps the proof in the history and takes the right to write."""
+    """CAD Lock: makes the outputs, keeps the proof in the history, takes the right to write."""
     root = commands.root()
     proof: list[str] = []
 
@@ -111,6 +113,7 @@ def lock(revision: Revision, secret: str, request: Request, now: datetime) -> Re
             raise Rejection(Code.REPORT_REQUIRED, f"{why} Erst prüfen lassen, dann CAD Lock.")
         based_on = _last(entries, Kind.REPORT)
         assert based_on is not None
+        made = _make_outputs(root, revision, checked, now)
         proof.append(
             _json(
                 {
@@ -118,18 +121,80 @@ def lock(revision: Revision, secret: str, request: Request, now: datetime) -> Re
                     "modell": checked.model,
                     "regeln": checked.rules,
                     "inputs": dict(checked.inputs),
-                    "outputs": dict(checked.outputs),
+                    "outputs": made,
                     "wortlaut": projects.wording(root, revision),
                     "pruefbericht": {"zeit": based_on.time.isoformat(), "von": based_on.who},
                 }
             )
         )
-        return _version(True, checked)
+        return _version(True, replace(checked, outputs=made))
 
     def apply(_planned: str) -> None:
         _carry_out(revision, history.entry(now, Kind.LOCK, WRITER, proof[-1]))
 
-    return commands.run(request, _change("CAD Lock", revision, plan, apply))
+    # Nobody changes the model in FreeCAD while its outputs are made.
+    return commands.run(request, _change("CAD Lock", revision, plan, apply, (locks.FREECAD,)))
+
+
+def _make_outputs(
+    root: Path, revision: Revision, checked: Snapshot, now: datetime
+) -> dict[str, str]:
+    """Makes the outputs for the checked state, outside of the storage, and proves them.
+
+    Returns their checksums. Nothing in the storage is changed here: the outputs wait in the
+    app data until CAD Lock puts them in place.
+    """
+    if not checked.model:
+        raise Rejection(
+            Code.NO_MODEL,
+            f"{revision.identifier} hat noch kein gespeichertes Modell. Ohne Modell gibt es "
+            "nichts auszugeben und nichts zu sperren.",
+        )
+    model = layout.model_file(root, revision)
+    folder = operations.prepared(locks.revision(revision))
+    files.remove_folder(folder)
+    files.make_folders(folder.parent, (folder.name,))
+    connector: Connector = FreecadConnector()
+    try:
+        _open_and_saved(connector, model)
+        names = connector.make_outputs(model, revision.identifier, folder, f"{now:%d.%m.%Y}")
+        made = files.checksums(folder)
+        if sorted(made) != sorted(names):
+            raise ConnectorError(f"Erwartet waren {sorted(names)}, entstanden sind {sorted(made)}.")
+        if projects.snapshot(root, revision) != checked:
+            raise Rejection(
+                Code.CHANGED_MEANWHILE,
+                "Während CAD Lock lief, wurde das Modell, eine Regel oder ein Input geändert. "
+                "Nichts wurde verändert. Bitte neu prüfen lassen und CAD Lock erneut auslösen.",
+            )
+        still_open = _open_and_saved(connector, model)
+        if still_open is not None:
+            connector.close(still_open.name)
+    except ConnectorError as wrong:
+        files.remove_folder(folder)
+        raise Rejection(
+            Code.OUTPUTS_FAILED, f"CAD Lock ist nicht möglich. {wrong} Nichts wurde verändert."
+        ) from wrong
+    except Rejection:
+        files.remove_folder(folder)
+        raise
+    finally:
+        connector.end()
+    return made
+
+
+def _open_and_saved(connector: Connector, model: Path) -> OpenDocument | None:
+    """The model as it is open in the running CAD program. CAD Lock is for the saved state."""
+    if not connector.running():
+        return None
+    opened = document_of(connector.documents(), model)
+    if opened is not None and opened.unsaved:
+        raise Rejection(
+            Code.UNSAVED_CHANGES,
+            "Das Modell hat in FreeCAD ungespeicherte Änderungen. Bitte erst speichern und neu "
+            "prüfen lassen, dann CAD Lock.",
+        )
+    return opened
 
 
 def unlock(
@@ -169,8 +234,13 @@ def recover(revision: Revision) -> None:
     # The history is written while the revision is writable for sure: before the protection is
     # taken, after it is given back.
     if entry.kind is Kind.LOCK:
-        _record(root, revision, entry)
-        protection.protect(folder)
+        name = locks.revision(revision)
+        outputs = json.loads(entry.text).get("outputs", {})
+        if projects.replace_outputs(root, revision, operations.prepared(name), outputs):
+            _record(root, revision, entry)
+            protection.protect(folder)
+        # Otherwise what was prepared is gone before anything was put in place: the revision
+        # stays as it was, open, and CAD Lock has to be triggered again.
     else:
         protection.unprotect(folder)
         _record(root, revision, entry)
@@ -185,7 +255,11 @@ def _carry_out(revision: Revision, entry: Entry) -> None:
 
 
 def _change(
-    action: str, revision: Revision, plan: Callable[[], str], apply: Callable[[str], None]
+    action: str,
+    revision: Revision,
+    plan: Callable[[], str],
+    apply: Callable[[str], None],
+    more_locks: tuple[str, ...] = (),
 ) -> Change:
     if not protection.SUPPORTED:
         raise Rejection(
@@ -194,7 +268,7 @@ def _change(
     return Change(
         action=action,
         target=revision.identifier,
-        locks=_locks(revision),
+        locks=(*_locks(revision), *more_locks),
         prepare=lambda: recover(revision),
         current=lambda: state(revision).version,
         plan=plan,

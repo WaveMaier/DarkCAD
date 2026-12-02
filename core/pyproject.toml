@@ -38,7 +38,8 @@ addopts = "-q --strict-markers"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["src/darkcad/_gen"]
+# modell.py läuft in FreeCADs eigenem Python, nicht in DarkCAD.
+extend-exclude = ["src/darkcad/_gen", "src/darkcad/connectors/freecad/modell.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "C90", "SIM", "RET", "PTH", "N", "ERA", "ARG", "PL", "RUF"]
@@ -55,7 +56,7 @@ max-complexity = 10
 # B10: kein unbenutzter Code. Vulture meldet auch Funktionen und Klassen, die niemand benutzt.
 [tool.vulture]
 paths = ["src/darkcad", "tests"]
-exclude = ["*/_gen/*"]
+exclude = ["*/_gen/*", "*/connectors/freecad/modell.py"]
 min_confidence = 60
 # Aufgerufen von der Dateiüberwachung (watchdog), nicht von eigenem Code.
 ignore_names = ["on_any_event"]

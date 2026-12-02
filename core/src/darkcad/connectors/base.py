@@ -43,6 +43,12 @@ class Step:
     text: str
 
 
+def document_of(documents: list[OpenDocument], model: Path) -> OpenDocument | None:
+    """The open document that is the model file of a revision, by where it is saved."""
+    place = str(model.resolve())
+    return next((document for document in documents if document.path == place), None)
+
+
 class ConnectorError(Exception):
     """The CAD program cannot be reached. The text says so to the AI, and what to do."""
 
@@ -68,6 +74,23 @@ class Connector(Protocol):
 
     def call(self, tool: str, arguments: Mapping[str, object], document: str) -> dict[str, object]:
         """Runs a tool on that document and returns its answer as the AI gets it."""
+
+    def set_material(self, document: str, part: str, material: str) -> None:
+        """Notes the material at a part of the open model. It appears in the parts list."""
+
+    def running(self) -> bool:
+        """Whether the CAD program runs right now. Asking does not start it."""
+
+    def measure(self, model: Path, what: str, details: Mapping[str, str]) -> dict[str, object]:
+        """Measures the saved model without changing it: parts, walls, holes, distance,
+        collisions."""
+
+    def make_outputs(self, model: Path, identifier: str, folder: Path, date: str) -> list[str]:
+        """Writes the outputs of CAD Lock for a saved model into a folder and proves them.
+
+        Returns the names of the files it has made. Raises `ConnectorError` with a plain text
+        if the model or an output is not right.
+        """
 
     def check(self, model: Path | None) -> list[Step]:
         """Connects, starting the CAD program if it is closed, and checks step by step.

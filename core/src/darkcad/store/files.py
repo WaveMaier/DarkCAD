@@ -129,6 +129,12 @@ def move_into_place(built: Path, place: Path) -> None:
     built.rename(place)
 
 
+def remove_folder(folder: Path) -> None:
+    """Removes a folder with all that is in it. A folder that is not there is removed already."""
+    if folder.is_dir():
+        shutil.rmtree(folder)
+
+
 def remove_unfinished(folder: Path) -> None:
     """Removes what an ended process has left unfinished in a folder."""
     for left in folder.glob(f"{UNFINISHED}*") if folder.is_dir() else []:

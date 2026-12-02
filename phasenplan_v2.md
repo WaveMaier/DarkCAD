@@ -409,7 +409,9 @@ Die Regel für die Unterlagen (E5):
 | Explosionszeichnung | A4 quer, Isometrie und Schriftfeld wie im Beispiel. Alle Teile, auch Vorgabeteile, entlang Z auseinandergezogen, Reihenfolge nach der Höhe ihrer Mitte. Teile auf gleicher Höhe bleiben auf einer Stufe und werden nicht gegeneinander verschoben. Ein einzelnes Teil steht allein mit Position 1. Positionsnummern von oben nach unten. Maßstab aus der Normreihe, auch verkleinert. Passt die Stückliste nicht aufs Blatt, läuft sie auf einer weiteren Seite weiter. `<Kennung>_Explosionszeichnung.pdf` |
 | Stückliste | Pos., Teil (Name im Modell), Material. Das Material steht am Teil im Modell. Fehlt es, steht „–“. Bei Vorgabeteilen steht „aus Inputs/<Datei>“. |
 
-Das PDF baut der Kern selbst aus der Projektion von FreeCAD, ohne Browser. Wie die Kennzeichnung der Vorgabeteile und das Material im Modell stehen, wird in Phase 4 an echtem FreeCAD festgelegt und getestet.
+Das PDF baut der Kern selbst aus der Projektion von FreeCAD, ohne Browser.
+
+Festgelegt in Phase 4 an echtem FreeCAD 1.0.2: Beides steht als Text-Eigenschaft am Teil im Modell. `DarkCAD_Vorgabe` nennt die Datei aus `Inputs/`, aus der ein Vorgabeteil stammt. DarkCAD setzt sie beim Import selbst. `DarkCAD_Material` nennt das Material. Der Konstrukteur trägt es mit dem Werkzeug `darkcad_material` ein. Fehlt die Eigenschaft, gilt das Material, das FreeCAD am Teil führt.
 
 Die Beispiele in `design/beispiele/` gehören zum eingefrorenen Klickdummy und dienen nur der Anzeige. Sie sind keine Sollwerte: Im Beispielmodell der Abschirmhaube fehlt die Platine, die in der Explosionszeichnung erscheint, und Stückliste und Material sind in den Beispielskripten fest eingetragen. Phase 4 erzeugt eigene Referenzmodelle per Skript, mit bekannten Sollwerten für Zahl der Teile, Volumen, Maße und Material.
 
@@ -906,7 +908,7 @@ Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4
 
 ## 12. Stand
 
-Stand 02.12.2026. Du hast den Plan am 01.12.2026 freigegeben. Alle Entscheidungen E1 bis E12 sind getroffen. Alle 37 Befunde stehen im Register. Phase 0 ist abgeschlossen, der Kern aus Phase 1 gebaut.
+Stand 02.12.2026. Du hast den Plan am 01.12.2026 freigegeben. Alle Entscheidungen E1 bis E12 sind getroffen. Alle 37 Befunde stehen im Register. Phase 0 ist abgeschlossen. Die Phasen 1 bis 4 sind gebaut: Kern, Tür, FreeCAD-Anbindung und CAD Lock mit den Ausgaben. Ihre Tests mit echtem FreeCAD und echten KIs stehen nach E12 auf deinem Mac aus.
 
 Gebaut wird zuerst vollständig im Repo und getestet bei GitHub, mit einer Übungsablage. Die echte Ablage auf deinem Mac kommt mit der Installation in Phase 7. Das Gerüst in Phase 0 entsteht aus der Auswahl des Architektur-Kits im Repo, ohne Teile von DarkBot.
 

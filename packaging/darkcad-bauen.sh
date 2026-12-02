@@ -16,9 +16,15 @@ uv run --with pyinstaller==6.16.0 pyinstaller \
   --noconfirm --clean --onedir --name darkcad \
   --distpath ../packaging/dist --workpath ../packaging/build --specpath ../packaging/build \
   --collect-data darkcad \
+  --add-data "$PWD/src/darkcad/connectors/freecad/modell.py:darkcad/connectors/freecad" \
   --collect-all freecad_mcp \
   --copy-metadata darkcad \
   --copy-metadata freecad-robust-mcp \
   ../packaging/darkcad_programm.py
 
 ../packaging/dist/darkcad/darkcad --version
+# Das Skript, das in FreeCAD läuft, muss als Datei dabei sein: FreeCAD liest es selbst.
+find ../packaging/dist/darkcad -name modell.py | grep -q . || {
+  echo "modell.py fehlt im gebauten Programm" >&2
+  exit 1
+}

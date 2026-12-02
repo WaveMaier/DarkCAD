@@ -392,6 +392,7 @@ def test_cad_lock_protects_the_revision_and_keeps_the_proof(
     revision = checked_project(ablage, ask)
     folder = layout.revision_dir(ablage, revision)
     seen = release.state(revision)
+    seen_model = files.checksum(layout.model_file(ablage, revision))
     locked = accepted(release.lock(revision, running_app, ask(seen.version), later()))
 
     state = release.state(revision)
@@ -406,6 +407,20 @@ def test_cad_lock_protects_the_revision_and_keeps_the_proof(
     assert proof["modell"] == files.checksum(layout.model_file(ablage, revision))
     assert proof["inputs"] == files.checksums(folder / "Inputs")
     assert proof["outputs"] == files.checksums(folder / "Outputs")
+    # The outputs are the new ones: STEP, six DXF and the exploded drawing. The model is as
+    # it was checked.
+    identifier = revision.identifier
+    sides = ("Vorne", "Hinten", "Links", "Rechts", "Oben", "Unten")
+    assert sorted(proof["outputs"]) == sorted(
+        [
+            f"{identifier}.step",
+            f"{identifier}_Explosionszeichnung.pdf",
+            *(f"{identifier}_{side}.dxf" for side in sides),
+        ]
+    )
+    drawing = folder / "Outputs" / f"{identifier}_Explosionszeichnung.pdf"
+    assert drawing.read_bytes()[:5] == b"%PDF-"
+    assert proof["modell"] == seen_model
     assert proof["wortlaut"] == {
         "Rubrik": "Immer Messing.\n",
         "Projekt": "Wand mindestens 1 mm.\n",
@@ -423,6 +438,33 @@ def test_cad_lock_protects_the_revision_and_keeps_the_proof(
     # The rules for all projects stay changeable; the lock then shows what has changed since.
     add_rule(RubrikRules(Rubrik.ABSCHIRMKAEFIG), "Neu für alle.", ask)
     assert release.state(revision).outputs is OutputsState.OUTDATED
+
+
+@posix_only
+@pytest.mark.parametrize(
+    ("model", "code"),
+    [
+        (b"kaputt", Code.OUTPUTS_FAILED),
+        (b"falsche-dxf", Code.OUTPUTS_FAILED),
+        (b"aendert-sich", Code.CHANGED_MEANWHILE),
+        (None, Code.NO_MODEL),
+    ],
+)
+def test_cad_lock_ends_without_a_change_if_the_outputs_are_not_right(
+    ablage: Path, ask: Ask, running_app: str, model: bytes | None, code: Code
+) -> None:
+    revision = new_project(ask)
+    old = layout.revision_dir(ablage, revision) / "Outputs" / "alt.dxf"
+    files.write(old, b"ausgabe")
+    if model is not None:
+        files.write(layout.model_file(ablage, revision), model)
+    release.report(revision, "Prüfer", full_report(revision), later())
+
+    refused(lock(revision, running_app, ask), code)
+    assert not release.state(revision).locked
+    assert files.checksums(old.parent) == {"alt.dxf": files.checksum(old)}
+    assert not operations.prepared(locks.revision(revision)).exists()
+    assert history.read(revision)[-1].kind is Kind.REPORT
 
 
 @posix_only
@@ -548,7 +590,10 @@ def test_the_start_of_the_app_finishes_what_was_interrupted(
     ablage: Path, ask: Ask, running_app: str
 ) -> None:
     revision = checked_project(ablage, ask)
-    proof = json.dumps({"anfrage": "test-abgebrochen", "modell": "", "regeln": ""})
+    outputs = files.checksums(layout.revision_dir(ablage, revision) / "Outputs")
+    proof = json.dumps(
+        {"anfrage": "test-abgebrochen", "modell": "", "regeln": "", "outputs": outputs}
+    )
     interrupted = {"kind": Kind.LOCK.value, "time": later().isoformat(), "text": proof}
     operations.begin(locks.revision(revision), interrupted)
     # An operation whose revision is gone is left alone.

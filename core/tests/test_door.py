@@ -204,6 +204,14 @@ def test_the_checker_reports_and_gets_no_tool_of_freecad(ai: Ai, project: Path) 
         checker.refused("darkcad_pruefbericht", "Wortlaut", ergebnisse=[])
         checker.passes("darkcad_pruefbericht", ergebnisse=[result])
         assert release.state(projects.find(1)).report.value == "valid"
+        # The checker measures the saved model, without FreeCAD's window, and changes nothing.
+        saved = files.checksum(project / "FreeCAD" / "1_Winkel_Rev1.0.FCStd")
+        measured = json.loads(checker.passes("darkcad_messen_wandstaerke"))
+        assert measured["modell_sha256"] == saved
+        assert measured["gemessen"]["teile"][0]["duennste_wand_mm"] == pytest.approx(0.3)
+        checker.refused("darkcad_messen_abstand", "erstes fehlt", zweites="Haube")
+        ai.refused("darkcad_messen_teile", "Rolle")
+        assert files.checksum(project / "FreeCAD" / "1_Winkel_Rev1.0.FCStd") == saved
         # A second checker at the same revision is one agent too many.
         third = Ai("Noch ein Prüfer", ticket=sessions.issue_ticket(Role.CHECKER))
         third.refused("darkcad_projekt_oeffnen", "höchstens", nummer=1)

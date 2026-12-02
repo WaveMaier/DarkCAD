@@ -6,6 +6,7 @@ revision finds the file and brings the operation to its end. The file is not the
 """
 
 import json
+from pathlib import Path
 
 from darkcad.state.appdata import app_data_dir
 from darkcad.store import files
@@ -30,5 +31,15 @@ def names() -> list[str]:
     return sorted(kept.stem for kept in folder.glob("*.json")) if folder.is_dir() else []
 
 
+def prepared(name: str) -> Path:
+    """Where an operation on `name` prepares what it will put into the storage.
+
+    It lies in the app data: nothing unfinished touches the storage, and what was prepared is
+    still there when an interrupted operation is brought to its end.
+    """
+    return app_data_dir() / _FOLDER / f"{name}.prepared"
+
+
 def end(name: str) -> None:
+    files.remove_folder(prepared(name))
     files.remove(app_data_dir() / _FOLDER / f"{name}.json")

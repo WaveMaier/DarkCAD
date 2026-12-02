@@ -1,5 +1,6 @@
 import hashlib
 import itertools
+import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -22,7 +23,22 @@ def ablage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root.mkdir()
     monkeypatch.setenv("DARKCAD_ABLAGE", str(root))
     monkeypatch.setenv("DARKCAD_APP_DATA", str(tmp_path / "app-data"))
+    _install_fake_freecad(tmp_path)
     return root
+
+
+def _install_fake_freecad(tmp_path: Path) -> None:
+    """A FreeCAD without a window that is the stand-in of the tests, named in the settings."""
+    place = tmp_path / "freecad"
+    inside = ("Contents", "Resources", "bin") if sys.platform == "darwin" else ("bin",)
+    program = place.joinpath(*inside, "freecadcmd")
+    program.parent.mkdir(parents=True)
+    stand_in = Path(__file__).with_name("fake_freecadcmd.py")
+    program.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{stand_in}" "$@"\n', encoding="utf-8")
+    program.chmod(0o755)
+    settings = tmp_path / "app-data" / "settings.toml"
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text(f"freecad = {json.dumps(str(place))}\n", encoding="utf-8")
 
 
 @pytest.fixture

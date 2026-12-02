@@ -6,6 +6,8 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent.parent / "src" / "darkcad"
 THE_ONE_PLACE = "store/files.py"
+# Runs inside FreeCAD, as a program of its own, and writes the outputs FreeCAD makes.
+INSIDE_FREECAD = "connectors/freecad/modell.py"
 # Methods only a path has, and that change the file system.
 PATH_WRITERS = {
     "write_text",
@@ -79,7 +81,7 @@ def test_only_one_place_writes_files() -> None:
     writers = set()
     for path in sorted(SOURCE.rglob("*.py")):
         relative = path.relative_to(SOURCE).as_posix()
-        if relative.startswith("_gen/") or relative == THE_ONE_PLACE:
+        if relative.startswith("_gen/") or relative in (THE_ONE_PLACE, INSIDE_FREECAD):
             continue
         for written in _writes(ast.parse(path.read_text(encoding="utf-8"))):
             writers.add((relative, written))

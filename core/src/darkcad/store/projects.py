@@ -74,6 +74,38 @@ def snapshot(root: Path, revision: Revision) -> Snapshot:
     )
 
 
+def replace_outputs(
+    root: Path, revision: Revision, prepared: Path, expected: dict[str, str]
+) -> bool:
+    """Puts prepared outputs in the place of the outputs of a revision.
+
+    The old outputs are removed only when the new ones lie in their place. Every step can be
+    repeated after an interruption. Returns whether the expected outputs lie in place.
+    """
+    folder = layout.revision_dir(root, revision)
+    place = folder / layout.OUTPUTS
+    built = folder / f"{files.UNFINISHED}{layout.OUTPUTS}"
+    old = folder / f"{files.UNFINISHED}{layout.OUTPUTS}-alt"
+    if files.checksums(place) != expected:
+        if files.checksums(prepared) != expected:
+            if not place.is_dir() and old.is_dir():
+                files.move_into_place(old, place)
+            return False
+        files.remove_folder(built)
+        files.make_folders(folder, (built.name,))
+        for name in expected:
+            files.copy(prepared / name, built / name)
+        if place.is_dir():
+            # Left by an earlier interruption. As long as the place exists, it holds the
+            # outputs that count.
+            files.remove_folder(old)
+            files.move_into_place(place, old)
+        files.move_into_place(built, place)
+    files.remove_folder(old)
+    files.remove_folder(built)
+    return True
+
+
 def wording(root: Path, revision: Revision) -> dict[str, str]:
     """The wording of all rules that apply to a revision, by the name of their rule file."""
     scopes: dict[str, rules.Scope] = {

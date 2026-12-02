@@ -55,12 +55,12 @@ class _Server:
     def _result(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
         if method == "initialize":
             client = params.get("clientInfo") or {}
-            self.door(str(client.get("name") or "KI"))
+            opened = self.door(str(client.get("name") or "KI"))
             return {
                 "protocolVersion": params.get("protocolVersion") or _PROTOCOL,
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": "darkcad", "version": version("darkcad")},
-                "instructions": door.INSTRUCTIONS,
+                "instructions": opened.instructions(),
             }
         if method == "ping":
             return {}
