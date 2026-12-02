@@ -259,7 +259,7 @@ def test_write_protection_is_the_lock(tmp_path: Path) -> None:
 
 @posix_only
 @pytest.mark.skipif(
-    os.name == "posix" and os.geteuid() == 0, reason="root writes whatever the rights say"
+    sys.platform != "win32" and os.geteuid() == 0, reason="root writes whatever the rights say"
 )
 def test_a_protected_revision_cannot_be_written(tmp_path: Path) -> None:
     folder = _fill(tmp_path)

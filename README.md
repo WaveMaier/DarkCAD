@@ -11,7 +11,7 @@ Die Schnittstelle zwischen KI (Claude und andere) und FreeCAD: Die KI arbeitet n
 
 ## Stand
 
-Phase 0 des Plans: das Gerüst. Kern, Gateway, Oberfläche und App-Fenster laufen zusammen und zeigen den Zustand des Kerns per Push. Projekte, Regeln, die Tür für die KI und CAD Lock folgen in den Phasen 1 bis 7.
+Phase 1 des Plans. Das Gerüst steht: Kern, Gateway, Oberfläche und App-Fenster laufen zusammen und zeigen den Zustand des Kerns per Push. Der Kern kann Projekte, Revisionen, Regeln, Historie, Prüfbericht, CAD Lock und Entsperren, als Kommandozeile `darkcad`. Die Tür für die KI, FreeCAD, die Ausgaben und die Seiten der Oberfläche folgen in den Phasen 2 bis 7.
 
 | Ordner | Inhalt |
 |---|---|
