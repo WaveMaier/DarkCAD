@@ -50,12 +50,14 @@ describe("session bootstrap with the app secret", () => {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
-      headers: { "X-DarkCAD-App-Secret": "s3cr3t-Value_1" },
+      headers: { "X-App-Secret": "s3cr3t-Value_1" },
     });
   });
-  it("keeps the secret in memory only", async () => {
+  it("keeps the secret in memory only, also after it was sent", async () => {
     openWindowAt("/#secret=s3cr3t-Value_2");
-    await import("./session");
+    // Imported by name: a bare import("./session") counts for knip as a use of every export.
+    const { openSession } = await import("./session");
+    await openSession();
     expect(window.location.href).not.toContain("s3cr3t-Value_2");
     expect([window.sessionStorage.length, window.localStorage.length, document.cookie]).toEqual([0, 0, ""]);
   });

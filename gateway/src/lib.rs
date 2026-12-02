@@ -8,7 +8,7 @@
 //! [`start`] runs the gateway inside the calling program and returns its [`Gateway`] handle.
 
 mod command;
-pub mod config;
+mod config;
 pub mod darkcad;
 mod feed;
 mod http;
@@ -30,6 +30,7 @@ use tokio::task::JoinHandle;
 use tracing::{error, info};
 
 pub use config::{ConfigError, GatewayConfig};
+pub use session::APP_SECRET_HEADER;
 
 /// Major version of the wire protocol. A client with another major is refused in the Welcome.
 pub const PROTOCOL_MAJOR: u32 = 1;

@@ -1,35 +1,13 @@
 import { create } from "zustand";
-import type { StateMeta, TopicStatus } from "@/core/realtime";
 
-// The store of the feature. The topic darkcad.status is one section: the projection (null until
-// the first state arrived), the transport metadata of that state and the status of the topic.
+// The store of the feature: what the core last reported, as the interface shows it. Whether that
+// report is fresh is not kept here: the realtime layer is the one source of the topic's status.
 
-export type StorageStateView = "UNSPECIFIED" | "OK" | "MISSING" | "UNREADABLE";
-
-export interface CoreStatusView {
-  readonly coreVersion: string;
-  readonly storageState: StorageStateView;
-}
-
-interface CoreStatusSection {
-  projection: CoreStatusView | null;
-  meta: StateMeta | null;
-  status: TopicStatus;
-  reason: string;
-}
+/** UNKNOWN until the core reports, and when its report carries no value this interface knows. */
+export type StorageStateView = "UNKNOWN" | "OK" | "MISSING" | "UNREADABLE";
 
 interface DarkcadStore {
-  coreStatus: CoreStatusSection;
-  applyCoreStatus: (meta: StateMeta, projection: CoreStatusView) => void;
-  setCoreStatusTopic: (status: TopicStatus, reason: string) => void;
+  storageState: StorageStateView;
 }
 
-export const useDarkcadStore = create<DarkcadStore>()((set) => ({
-  coreStatus: { projection: null, meta: null, status: "IDLE", reason: "" },
-
-  applyCoreStatus: (meta, projection) =>
-    set((s) => ({ coreStatus: { ...s.coreStatus, meta, projection } })),
-
-  setCoreStatusTopic: (status, reason) =>
-    set((s) => ({ coreStatus: { ...s.coreStatus, status, reason } })),
-}));
+export const useDarkcadStore = create<DarkcadStore>()(() => ({ storageState: "UNKNOWN" }));

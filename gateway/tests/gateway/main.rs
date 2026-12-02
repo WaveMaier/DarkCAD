@@ -262,7 +262,7 @@ async fn session(addr: SocketAddr) -> Session {
 
 async fn session_with(addr: SocketAddr, secret: &str) -> Session {
     // The header name as the app window sends it.
-    let headers = [("X-DarkCAD-App-Secret", secret)];
+    let headers = [("X-App-Secret", secret)];
     let reply = http(addr, "GET", "/api/v1/session", &headers, b"").await;
     assert_eq!(reply.status, 204);
     let cookie = reply.header("set-cookie").unwrap();

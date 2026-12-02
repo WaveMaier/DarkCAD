@@ -1,9 +1,13 @@
 //! Configuration of the gateway.
 //!
-//! Every setting is a field of [`GatewayConfig`]. Its environment variable is the product prefix
-//! followed by the field name in upper case (`port` is read from `<prefix>PORT`). The environment
-//! is read in one place, [`GatewayConfig::from_env`]; a program that links the library fills the
-//! fields itself.
+//! Every setting is a field of [`GatewayConfig`] with a default; a program that links the library
+//! fills the fields itself. Eight of them can also be set from the environment, the ones a start
+//! of the gateway really sets that way: `service_program`, `service_args`, `app_secret`, `port`,
+//! `static_dir`, `additional_origins`, `heartbeat_interval_ms` and `service_restart_backoff_ms`.
+//! The variable of such a setting is the product prefix followed by the field name in upper case
+//! (`port` is read from `<prefix>PORT`). The environment is read in this module only:
+//! [`GatewayConfig::from_env`] reads all eight for the gateway program,
+//! [`GatewayConfig::unbundled`] the three an app without a bundle needs.
 
 use std::env::VarError;
 use std::path::PathBuf;
@@ -13,6 +17,7 @@ use std::time::Duration;
 use thiserror::Error;
 
 use crate::darkcad::ENV_PREFIX;
+use crate::session::random_token;
 
 /// Every setting of the gateway. It has no `Debug` on purpose: it holds the app secret.
 #[derive(Clone)]
@@ -78,7 +83,8 @@ pub struct GatewayConfig {
     pub service_shutdown_grace_ms: u64,
 }
 
-/// A setting the gateway cannot run with, named by its environment variable.
+/// A setting the gateway cannot run with, named by its environment variable or, if it has none,
+/// by its field.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ConfigError {
     #[error("{0} is required")]
@@ -87,7 +93,7 @@ pub enum ConfigError {
     Invalid { key: String, value: String },
 }
 
-/// The environment variable of a setting.
+/// The environment variable of a setting that has one.
 fn var_name(setting: &str) -> String {
     format!("{ENV_PREFIX}{}", setting.to_ascii_uppercase())
 }
@@ -104,7 +110,7 @@ macro_rules! read {
     };
 }
 
-/// The first of the given fields that is zero, as its setting name.
+/// The first of the given fields that is zero, as its name.
 macro_rules! first_zero {
     ($config:ident: $($field:ident),+ $(,)?) => {
         [$( (stringify!($field), $config.$field == 0) ),+]
@@ -141,52 +147,49 @@ impl GatewayConfig {
         }
     }
 
-    /// Reads the configuration from the environment and checks it.
+    /// The configuration of the gateway program: the eight settings that have an environment
+    /// variable come from the environment, everything else is the default.
     pub fn from_env() -> Result<Self, ConfigError> {
         Self::from_lookup(|name| std::env::var(name))
     }
 
-    /// Reads the configuration from the environment, except for the app secret: the calling
-    /// program made it itself and hands it over.
-    pub fn from_env_with_secret(app_secret: String) -> Result<Self, ConfigError> {
-        let secret_var = app_secret_var();
-        Self::from_lookup(|name| {
-            if name == secret_var {
-                Ok(app_secret.clone())
-            } else {
-                std::env::var(name)
-            }
-        })
+    /// The configuration of an app that is started without a bundle (development, tests): the
+    /// service program, its arguments and the frontend directory come from the environment
+    /// (`SERVICE_PROGRAM`, `SERVICE_ARGS`, `STATIC_DIR`); everything else is the default; the
+    /// app secret is made new from the operating system's random source.
+    pub fn unbundled() -> Result<Self, ConfigError> {
+        Self::unbundled_from_lookup(|name| std::env::var(name))
     }
 
     fn from_lookup(lookup: impl Fn(&str) -> Result<String, VarError>) -> Result<Self, ConfigError> {
         let env = Env(lookup);
+        let mut config = Self::with_service(&env, env.required("app_secret")?)?;
+        config.additional_origins = env.lines("additional_origins")?;
+        read!(env => config: port, heartbeat_interval_ms, service_restart_backoff_ms);
+        config.validate()?;
+        Ok(config)
+    }
+
+    fn unbundled_from_lookup(
+        lookup: impl Fn(&str) -> Result<String, VarError>,
+    ) -> Result<Self, ConfigError> {
+        let config = Self::with_service(&Env(lookup), random_token(32))?;
+        config.validate()?;
+        Ok(config)
+    }
+
+    /// What both ways of reading the environment share: the service program, its arguments and
+    /// the frontend directory. Everything else is the default.
+    fn with_service<F>(env: &Env<F>, app_secret: String) -> Result<Self, ConfigError>
+    where
+        F: Fn(&str) -> Result<String, VarError>,
+    {
         let mut config = Self::new(
             PathBuf::from(env.required("service_program")?),
             env.lines("service_args")?,
-            env.required("app_secret")?,
+            app_secret,
         );
         config.static_dir = env.text("static_dir")?.map(PathBuf::from);
-        config.additional_origins = env.lines("additional_origins")?;
-        read!(env => config:
-            port,
-            max_state_full_bytes,
-            heartbeat_interval_ms,
-            stale_after_missed_heartbeats,
-            unsubscribe_grace_ms,
-            handshake_timeout_ms,
-            max_clients,
-            max_client_frame_bytes,
-            command_time_window_ms,
-            max_sessions,
-            session_ttl_ms,
-            service_hello_timeout_ms,
-            service_restart_backoff_ms,
-            service_max_failures,
-            service_failure_window_ms,
-            service_shutdown_grace_ms,
-        );
-        config.validate()?;
         Ok(config)
     }
 
@@ -206,9 +209,15 @@ impl GatewayConfig {
                 value: origin.clone(),
             });
         }
+        if self.heartbeat_interval_ms == 0 {
+            return Err(ConfigError::Invalid {
+                key: var_name("heartbeat_interval_ms"),
+                value: "0".to_owned(),
+            });
+        }
+        // None of these has an environment variable, so the error names the field.
         let zero = first_zero!(self:
             max_state_full_bytes,
-            heartbeat_interval_ms,
             stale_after_missed_heartbeats,
             handshake_timeout_ms,
             max_clients,
@@ -221,8 +230,8 @@ impl GatewayConfig {
             service_failure_window_ms,
         );
         match zero {
-            Some(setting) => Err(ConfigError::Invalid {
-                key: var_name(setting),
+            Some(field) => Err(ConfigError::Invalid {
+                key: field.to_owned(),
                 value: "0".to_owned(),
             }),
             None => Ok(()),
@@ -297,17 +306,65 @@ impl<F: Fn(&str) -> Result<String, VarError>> Env<F> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
+    use std::cell::RefCell;
+    use std::collections::{BTreeSet, HashMap};
 
-    fn from(vars: &[(&str, &str)]) -> Result<GatewayConfig, ConfigError> {
-        let vars: HashMap<String, String> = vars
-            .iter()
-            .map(|(setting, value)| (var_name(setting), (*value).to_owned()))
-            .collect();
-        GatewayConfig::from_lookup(|name| vars.get(name).cloned().ok_or(VarError::NotPresent))
+    /// An environment for a test: it holds the variables of the given settings and notes every
+    /// variable it is asked for.
+    struct TestEnv {
+        vars: HashMap<String, String>,
+        asked: RefCell<BTreeSet<String>>,
+    }
+
+    impl TestEnv {
+        fn of(settings: &[(&str, &str)]) -> Self {
+            Self {
+                vars: settings
+                    .iter()
+                    .map(|(setting, value)| (var_name(setting), (*value).to_owned()))
+                    .collect(),
+                asked: RefCell::default(),
+            }
+        }
+
+        fn lookup(&self, name: &str) -> Result<String, VarError> {
+            self.asked.borrow_mut().insert(name.to_owned());
+            self.vars.get(name).cloned().ok_or(VarError::NotPresent)
+        }
+
+        fn read(&self) -> Result<GatewayConfig, ConfigError> {
+            GatewayConfig::from_lookup(|name| self.lookup(name))
+        }
+
+        fn read_unbundled(&self) -> Result<GatewayConfig, ConfigError> {
+            GatewayConfig::unbundled_from_lookup(|name| self.lookup(name))
+        }
+    }
+
+    fn from(settings: &[(&str, &str)]) -> Result<GatewayConfig, ConfigError> {
+        TestEnv::of(settings).read()
+    }
+
+    fn variables(settings: &[&str]) -> BTreeSet<String> {
+        settings.iter().map(|setting| var_name(setting)).collect()
     }
 
     const REQUIRED: [(&str, &str); 2] = [("service_program", "/opt/service"), ("app_secret", "s")];
+
+    /// Every setting that has an environment variable, with a value that is not its default.
+    const ALL: [(&str, &str); 8] = [
+        ("service_program", "/opt/service"),
+        ("service_args", "reporter\n--root\n/with space/dir"),
+        ("app_secret", "s"),
+        ("port", "8123"),
+        ("static_dir", "/srv/app"),
+        (
+            "additional_origins",
+            "http://127.0.0.1:5173\nhttps://dev.example\n",
+        ),
+        ("heartbeat_interval_ms", "250"),
+        ("service_restart_backoff_ms", "40"),
+    ];
 
     #[test]
     fn the_required_settings_alone_give_the_defaults() {
@@ -322,41 +379,88 @@ mod tests {
     }
 
     #[test]
-    fn every_setting_is_read_from_its_variable() {
-        let mut vars = REQUIRED.to_vec();
-        vars.extend([
-            ("service_args", "reporter\n--root\n/with space/dir"),
-            ("static_dir", "/srv/app"),
-            (
-                "additional_origins",
-                "http://127.0.0.1:5173\nhttps://dev.example\n",
-            ),
-            ("port", "8123"),
-            ("heartbeat_interval_ms", "250"),
-            ("service_max_failures", "3"),
-        ]);
-        let config = from(&vars).unwrap();
+    fn exactly_the_eight_settings_of_the_environment_are_read_from_their_variables() {
+        let env = TestEnv::of(&ALL);
+        let config = env.read().unwrap();
+        assert_eq!(config.service_program, PathBuf::from("/opt/service"));
         assert_eq!(
             config.service_args,
             ["reporter", "--root", "/with space/dir"]
         );
+        assert_eq!(config.app_secret, "s");
+        assert_eq!(config.port, 8123);
         assert_eq!(config.static_dir, Some(PathBuf::from("/srv/app")));
         assert_eq!(
             config.additional_origins,
             ["http://127.0.0.1:5173", "https://dev.example"]
         );
+        assert_eq!(config.heartbeat_interval_ms, 250);
+        assert_eq!(config.service_restart_backoff_ms, 40);
+        // It asked the environment for these eight and for nothing else.
+        assert_eq!(env.asked.into_inner(), variables(&ALL.map(|(s, _)| s)));
+    }
+
+    /// Values that would be refused if they were read: a zero bound and no number at all.
+    #[test]
+    fn a_variable_of_a_setting_without_one_has_no_effect() {
+        let mut settings = REQUIRED.to_vec();
+        settings.extend([
+            ("max_sessions", "1"),
+            ("service_max_failures", "0"),
+            ("max_clients", "many"),
+        ]);
+        let config = from(&settings).unwrap();
         assert_eq!(
             (
-                config.port,
-                config.heartbeat_interval_ms,
-                config.service_max_failures
+                config.max_sessions,
+                config.service_max_failures,
+                config.max_clients
             ),
-            (8123, 250, 3)
+            (64, 5, 16)
         );
     }
 
     #[test]
-    fn missing_invalid_and_zero_settings_are_refused() {
+    fn an_unbundled_app_reads_only_its_service_and_its_frontend_from_the_environment() {
+        let env = TestEnv::of(&ALL);
+        let config = env.read_unbundled().unwrap();
+        assert_eq!(config.service_program, PathBuf::from("/opt/service"));
+        assert_eq!(
+            config.service_args,
+            ["reporter", "--root", "/with space/dir"]
+        );
+        assert_eq!(config.static_dir, Some(PathBuf::from("/srv/app")));
+        // Everything else is the default, whatever the environment holds.
+        assert!(config.additional_origins.is_empty());
+        assert_eq!(
+            (
+                config.port,
+                config.heartbeat_interval_ms,
+                config.service_restart_backoff_ms
+            ),
+            (0, 15_000, 500)
+        );
+        // The secret is not the one of the environment: 32 random bytes, new at every start.
+        assert_eq!(config.app_secret.len(), 64);
+        assert!(config.app_secret.bytes().all(|b| b.is_ascii_hexdigit()));
+        assert_ne!(env.read_unbundled().unwrap().app_secret, config.app_secret);
+        assert_eq!(
+            env.asked.into_inner(),
+            variables(&["service_program", "service_args", "static_dir"])
+        );
+    }
+
+    #[test]
+    fn an_unbundled_app_needs_its_service_program() {
+        let without = TestEnv::of(&[("static_dir", "/srv/app")]);
+        assert_eq!(
+            without.read_unbundled().err(),
+            Some(ConfigError::Missing(var_name("service_program")))
+        );
+    }
+
+    #[test]
+    fn missing_and_invalid_variables_are_refused() {
         let missing = |setting| Some(ConfigError::Missing(var_name(setting)));
         assert_eq!(
             from(&[("app_secret", "s")]).err(),
@@ -367,15 +471,12 @@ mod tests {
             missing("app_secret")
         );
         let with = |setting, value| {
-            let mut vars = REQUIRED.to_vec();
-            vars.push((setting, value));
-            from(&vars).err()
+            let mut settings = REQUIRED.to_vec();
+            settings.push((setting, value));
+            from(&settings).err()
         };
         // An empty secret would match a request without the header.
-        assert_eq!(
-            with("app_secret", ""),
-            Some(ConfigError::Missing(app_secret_var()))
-        );
+        assert_eq!(with("app_secret", ""), missing("app_secret"));
         let invalid = |setting, value: &str| {
             Some(ConfigError::Invalid {
                 key: var_name(setting),
@@ -383,6 +484,8 @@ mod tests {
             })
         };
         assert_eq!(with("port", "70000"), invalid("port", "70000"));
+        let no_number = invalid("heartbeat_interval_ms", "often");
+        assert_eq!(with("heartbeat_interval_ms", "often"), no_number);
         // An origin has a scheme and no path; anything else would never match a request.
         for origin in [
             "127.0.0.1:5173",
@@ -394,20 +497,46 @@ mod tests {
             let refused = invalid("additional_origins", origin);
             assert_eq!(with("additional_origins", origin), refused, "{origin}");
         }
-        assert_eq!(with("max_clients", "many"), invalid("max_clients", "many"));
-        for setting in [
-            "heartbeat_interval_ms",
-            "stale_after_missed_heartbeats",
-            "max_state_full_bytes",
-            "service_max_failures",
-            "session_ttl_ms",
-        ] {
-            assert_eq!(with(setting, "0"), invalid(setting, "0"), "{setting}");
-        }
-        // Zero is a value where it switches nothing off.
-        for setting in ["port", "unsubscribe_grace_ms", "service_restart_backoff_ms"] {
+        // A zero that would switch a bound off is refused, a zero that is a value is not.
+        let zero = invalid("heartbeat_interval_ms", "0");
+        assert_eq!(with("heartbeat_interval_ms", "0"), zero);
+        for setting in ["port", "service_restart_backoff_ms"] {
             assert_eq!(with(setting, "0"), None, "{setting}");
         }
+    }
+
+    /// A setting without a variable is set as a field; the error names it as that field.
+    #[test]
+    fn a_zero_that_would_switch_a_bound_off_is_refused() {
+        let with = |change: fn(&mut GatewayConfig)| {
+            let mut config = from(&REQUIRED).unwrap();
+            change(&mut config);
+            config.validate().err()
+        };
+        let refused = |field: &str| {
+            Some(ConfigError::Invalid {
+                key: field.to_owned(),
+                value: "0".to_owned(),
+            })
+        };
+        assert_eq!(
+            with(|config| config.stale_after_missed_heartbeats = 0),
+            refused("stale_after_missed_heartbeats")
+        );
+        assert_eq!(
+            with(|config| config.max_state_full_bytes = 0),
+            refused("max_state_full_bytes")
+        );
+        assert_eq!(
+            with(|config| config.service_max_failures = 0),
+            refused("service_max_failures")
+        );
+        assert_eq!(
+            with(|config| config.session_ttl_ms = 0),
+            refused("session_ttl_ms")
+        );
+        // Zero is a value where it switches nothing off.
+        assert_eq!(with(|config| config.unsubscribe_grace_ms = 0), None);
     }
 
     #[test]

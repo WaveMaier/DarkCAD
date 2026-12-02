@@ -21,6 +21,26 @@ PROTO = """enum TopicId {
 """
 
 
+GATEWAY_TABLE = """pub const TOPICS: &[TopicSpec] = &[TopicSpec {
+    id: TopicId::DarkcadStatus,
+    class: TopicClass::State,
+    project: ProjectId::Darkcad,
+    wire_name: "darkcad.status",
+    payload_type: "darkcad.v1.CoreStatus",
+}];
+"""
+FRONTEND_TABLE = """export const TOPIC_TABLE: readonly TopicBinding[] = [
+  {
+    topic: TopicId.DARKCAD_STATUS,
+    wireName: "darkcad.status",
+    cls: TopicClass.STATE,
+    project: ProjectId.DARKCAD,
+    payloadType: "darkcad.v1.CoreStatus",
+  },
+];
+"""
+
+
 def _write(root: Path, name: str, text: str = "") -> None:
     target = root / name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -33,8 +53,8 @@ def repo(tmp_path: Path) -> Path:
     for root in bauregeln.SOURCE_ROOTS:
         (tmp_path / root).mkdir(parents=True)
     _write(tmp_path, bauregeln.TOPIC_PROTO, PROTO)
-    _write(tmp_path, bauregeln.TOPIC_GATEWAY, "TopicId::DarkcadStatus\n")
-    _write(tmp_path, bauregeln.TOPIC_FRONTEND, "TopicId.DARKCAD_STATUS\n")
+    _write(tmp_path, bauregeln.TOPIC_GATEWAY, GATEWAY_TABLE)
+    _write(tmp_path, bauregeln.TOPIC_FRONTEND, FRONTEND_TABLE)
     for name, table in bauregeln.VERSION_TOML.items():
         _write(tmp_path, name, f'[{table}]\nversion = "1.2.0"\n')
     _write(tmp_path, bauregeln.VERSION_JSON, '{"version": "1.2.0"}')
@@ -114,6 +134,31 @@ def test_what_only_looks_like_a_darkbot_project_is_not_reported(repo: Path, line
 def test_a_topic_missing_in_the_gateway_is_reported(repo: Path) -> None:
     _write(repo, bauregeln.TOPIC_GATEWAY, "// no topic bound\n")
     assert any("topic table of the gateway" in p for p in bauregeln.check(repo))
+
+
+def test_a_topic_the_contract_does_not_know_is_reported(repo: Path) -> None:
+    more = FRONTEND_TABLE.replace("DARKCAD_STATUS", "DARKCAD_PROJECTS")
+    _write(repo, bauregeln.TOPIC_FRONTEND, FRONTEND_TABLE + more)
+    assert any("topic table of the frontend" in p for p in bauregeln.check(repo))
+
+
+@pytest.mark.parametrize(
+    ("same", "other"),
+    [
+        ("darkcad.v1.CoreStatus", "darkcad.v1.Projects"),
+        ('"darkcad.status"', '"darkcad.state"'),
+        ("TopicClass.STATE", "TopicClass.EVENT"),
+        ("ProjectId.DARKCAD", "ProjectId.OTHER"),
+    ],
+)
+def test_a_topic_that_differs_between_gateway_and_frontend_is_reported(
+    repo: Path, same: str, other: str
+) -> None:
+    assert same in FRONTEND_TABLE
+    _write(repo, bauregeln.TOPIC_FRONTEND, FRONTEND_TABLE.replace(same, other))
+    problems = bauregeln.check(repo)
+    assert len(problems) == 1, problems
+    assert "topic DARKCAD_STATUS" in problems[0]
 
 
 def test_a_part_with_another_version_is_reported(repo: Path) -> None:

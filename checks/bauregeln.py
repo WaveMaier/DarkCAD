@@ -66,6 +66,18 @@ TOPIC_PROTO = "protocol/schemas/darkbot/control/v1/topics.proto"
 TOPIC_GATEWAY = "gateway/src/darkcad.rs"
 TOPIC_FRONTEND = "frontend/src/core/realtime/topicTable.ts"
 
+# One entry of the topic table as gateway and frontend write it. Both give the same five values.
+ENTRY_GATEWAY = re.compile(
+    r"id: TopicId::(?P<topic>\w+),\s*class: TopicClass::(?P<cls>\w+),"
+    r"\s*project: ProjectId::(?P<project>\w+),"
+    r'\s*wire_name: "(?P<wire>[^"]*)",\s*payload_type: "(?P<payload>[^"]*)"'
+)
+ENTRY_FRONTEND = re.compile(
+    r'topic: TopicId\.(?P<topic>\w+),\s*wireName: "(?P<wire>[^"]*)",'
+    r"\s*cls: TopicClass\.(?P<cls>\w+),\s*project: ProjectId\.(?P<project>\w+),"
+    r'\s*payloadType: "(?P<payload>[^"]*)"'
+)
+
 # Where each part states its version: the file and the table that holds the key "version".
 VERSION_TOML = {
     "core/pyproject.toml": "project",
@@ -148,24 +160,38 @@ def generic_gateway(repo: Path) -> list[str]:
 
 
 def same_topic_table(repo: Path) -> list[str]:
-    """B12: the topic numbers of the contract, the gateway and the frontend are the same."""
-    proto, gateway, frontend = (repo / p for p in (TOPIC_PROTO, TOPIC_GATEWAY, TOPIC_FRONTEND))
-    block = re.search(r"enum TopicId \{(.*?)\n\}", proto.read_text(encoding="utf-8"), re.DOTALL)
-    names = dict(re.findall(r"(TOPIC_ID_[A-Z0-9_]+) = (\d+);", block.group(1) if block else ""))
-    names.pop("TOPIC_ID_UNSPECIFIED", None)
-    contract = {int(n) for n in names.values()}
-    problems = []
-    for label, path in (("gateway", gateway), ("frontend", frontend)):
-        text = path.read_text(encoding="utf-8")
-        bound = {
-            int(names[f"TOPIC_ID_{camel_to_upper(n)}"])
-            for n in re.findall(r"TopicId(?:::|\.)([A-Za-z0-9_]+)", text)
-            if f"TOPIC_ID_{camel_to_upper(n)}" in names
-        }
-        if bound != contract:
-            have, want = sorted(bound), sorted(contract)
-            problems.append(f"B12: the topic table of the {label} has {have}, the contract {want}")
+    """B12: the topic table of the gateway and of the frontend say the same, for every topic of
+    the contract: class, project, wire name and payload type."""
+    proto = (repo / TOPIC_PROTO).read_text(encoding="utf-8")
+    block = re.search(r"enum TopicId \{(.*?)\n\}", proto, re.DOTALL)
+    names = set(re.findall(r"TOPIC_ID_([A-Z0-9_]+) = \d+;", block.group(1) if block else ""))
+    names.discard("UNSPECIFIED")
+    tables = {
+        "gateway": _entries(repo / TOPIC_GATEWAY, ENTRY_GATEWAY),
+        "frontend": _entries(repo / TOPIC_FRONTEND, ENTRY_FRONTEND),
+    }
+    problems = [
+        f"B12: the topic table of the {part} has {sorted(table)}, the contract {sorted(names)}"
+        for part, table in tables.items()
+        if set(table) != names
+    ]
+    for topic in sorted(set(tables["gateway"]) & set(tables["frontend"])):
+        gateway, frontend = tables["gateway"][topic], tables["frontend"][topic]
+        if gateway != frontend:
+            problems.append(
+                f"B12: topic {topic}: the gateway says {gateway}, the frontend {frontend}"
+            )
     return problems
+
+
+def _entries(table: Path, entry: re.Pattern[str]) -> dict[str, tuple[str, ...]]:
+    """The entries of a topic table by the name of their topic, each as (class, project, wire
+    name, payload type)."""
+    found = {}
+    for match in entry.finditer(table.read_text(encoding="utf-8")):
+        cls, project = camel_to_upper(match["cls"]), camel_to_upper(match["project"])
+        found[camel_to_upper(match["topic"])] = (cls, project, match["wire"], match["payload"])
+    return found
 
 
 def one_version(repo: Path) -> list[str]:

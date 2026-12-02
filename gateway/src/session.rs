@@ -9,7 +9,10 @@ use axum::http::header::{COOKIE, HOST, ORIGIN};
 use axum::http::HeaderMap;
 use subtle::ConstantTimeEq;
 
-use crate::darkcad::{APP_SECRET_HEADER, SESSION_COOKIE};
+use crate::darkcad::SESSION_COOKIE;
+
+/// Request header that carries the app secret on `GET /api/v1/session`.
+pub const APP_SECRET_HEADER: &str = "x-app-secret";
 
 /// Response header of the session route and request header of every change.
 pub const CSRF_HEADER: &str = "x-csrf-token";

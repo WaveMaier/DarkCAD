@@ -90,7 +90,7 @@ struct App {
 impl App {
     /// Starts the app the way an unbundled app is started: its parts come from the environment.
     /// The variable names are written out: they are the program's interface.
-    fn start(test: &str, service: &Path, tune: &[(&str, &str)]) -> Self {
+    fn start(test: &str, service: &Path) -> Self {
         let scratch = scratch(test);
         let mut child = Command::new(env!("CARGO_BIN_EXE_darkcad-app"))
             .env("DARKCAD_GATEWAY_SERVICE_PROGRAM", service)
@@ -98,7 +98,6 @@ impl App {
             .env("DARKCAD_GATEWAY_STATIC_DIR", frontend())
             .env("DARKCAD_APP_DATA", scratch.join("app-data"))
             .env("DARKCAD_ABLAGE", scratch.join("ablage"))
-            .envs(tune.iter().copied())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -235,20 +234,20 @@ impl App {
 #[test]
 fn a_second_start_shows_the_running_app_and_starts_nothing() {
     let _one = one_app();
-    let mut first = App::start("second-start-first", &service_program(), &[]);
+    let mut first = App::start("second-start-first", &service_program());
     // The real window has loaded the page, got its session and opened the stream.
     first.logs("client connected");
     let service = first.service();
     assert!(!service.is_empty(), "the app runs no background service");
 
-    let mut second = App::start("second-start-second", &service_program(), &[]);
+    let mut second = App::start("second-start-second", &service_program());
     assert!(second.ended().success());
     assert!(
         !second.has_logged("gateway listening"),
         "the second start started a gateway of its own"
     );
 
-    first.logs("started a second time");
+    first.logs("started a second time; the running window is shown");
     assert!(first.is_running());
     assert_eq!(first.service(), service, "the background service changed");
     first.kill_hard();
@@ -257,7 +256,7 @@ fn a_second_start_shows_the_running_app_and_starts_nothing() {
 #[test]
 fn a_hard_kill_leaves_no_process_behind() {
     let _one = one_app();
-    let mut app = App::start("hard-kill", &service_program(), &[]);
+    let mut app = App::start("hard-kill", &service_program());
     app.logs("client connected");
     assert!(
         !app.service().is_empty(),
@@ -270,11 +269,8 @@ fn a_hard_kill_leaves_no_process_behind() {
 fn a_service_that_cannot_be_started_does_not_take_the_app_down() {
     let _one = one_app();
     let missing = repo().join("no-such-program");
-    let tune = [
-        ("DARKCAD_GATEWAY_SERVICE_MAX_FAILURES", "2"),
-        ("DARKCAD_GATEWAY_SERVICE_RESTART_BACKOFF_MS", "10"),
-    ];
-    let mut app = App::start("no-service", &missing, &tune);
+    let mut app = App::start("no-service", &missing);
+    // With its defaults the gateway gives up after five failed starts, some seconds in.
     app.logs("background service is not restarted any more");
     // The window still gets its page and its stream; the reason is shown in a system dialog.
     app.logs("client connected");

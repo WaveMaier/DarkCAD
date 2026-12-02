@@ -13,7 +13,10 @@
     // Written by the generator, not by hand.
     "src/core/generated/**",
     // Taken from the reference kit as a whole: its interface is wider than what is used today.
-    "src/core/realtime/**"
+    // Listed are the kit files that have an unused export; knip flags an entry that hides nothing.
+    "src/core/realtime/codec.ts",
+    "src/core/realtime/hooks.ts",
+    "src/core/realtime/index.ts"
   ],
   // The generator plugin is named in protocol/buf.gen.yaml, outside this folder.
   "ignoreDependencies": ["@bufbuild/protoc-gen-es"],

@@ -660,7 +660,6 @@ name = "darkcad-app"
 version = "0.1.0"
 dependencies = [
  "darkcad-gateway",
- "getrandom 0.3.4",
  "sysinfo",
  "tauri",
  "tauri-build",

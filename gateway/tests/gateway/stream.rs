@@ -1,6 +1,7 @@
 //! State push: current value on subscribe, every newer one after it, detach and restart of the
-//! service, the generation rule and a subscriber that stops reading.
+//! service, the generation rule and a subscriber that falls behind or stops reading.
 
+use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
 use darkcad_gateway::darkcad::v1::{CoreStatus, StorageState};
@@ -10,7 +11,7 @@ use darkcad_gateway::proto::{
 };
 use prost::Message;
 
-use super::{gave_up, kill_hard, scratch, session, start, upgrade, within, Client, STATUS, WAIT};
+use super::{gave_up, kill_hard, origin, scratch, session, start, upgrade, within, Client, STATUS};
 
 const OK: i32 = StateQuality::Ok as i32;
 const DETACHED: i32 = StateQuality::SourceDetached as i32;
@@ -268,6 +269,12 @@ async fn a_state_that_is_too_large_is_an_error_of_its_topic_and_the_next_one_res
     gateway.shutdown().await;
 }
 
+/// The burst of the two tests below: 75 MiB of states. A queue of them would show in the memory
+/// of the process. What a connection holds in transit is far less, a few MiB in the buffers of
+/// the operating system: a subscriber that did not read gets less than half of the burst.
+const STATES: u64 = 600;
+const STATE_BYTES: u64 = 128 * 1024;
+
 /// Peak resident memory of this process in bytes.
 #[cfg(target_os = "linux")]
 fn peak_memory() -> u64 {
@@ -277,12 +284,88 @@ fn peak_memory() -> u64 {
     kib * 1024
 }
 
-/// A subscriber that stops reading gets no queue: the gateway keeps one value per topic, the
-/// subscriber misses what it did not read and loses its connection after the liveness window.
+/// Fails if the process holds a queue of the burst: it would have grown by the states that a
+/// subscriber did not read.
+#[cfg(target_os = "linux")]
+fn assert_no_queue_since(peak_before: u64) {
+    let grown = peak_memory() - peak_before;
+    assert!(
+        grown < STATES * STATE_BYTES / 3,
+        "the process grew by {grown} bytes"
+    );
+}
+
+/// Reads states until the one with the seq `last` and returns how many that were. Each has to be
+/// newer than the one before: a subscriber never gets an older state or the same one again.
+async fn states_until(client: &mut Client, last: u64) -> u64 {
+    let (mut read, mut newest) = (0, 0);
+    while newest < last {
+        let seq = client.state().await.seq;
+        assert!(seq > newest, "state {seq} came after state {newest}");
+        newest = seq;
+        read += 1;
+    }
+    read
+}
+
+/// One attempt to open a further connection for the session, closed again at once; a refused
+/// one is its HTTP status.
+async fn one_more_connection(addr: SocketAddr, cookie: &str) -> Result<(), u16> {
+    let own = origin(addr);
+    let headers = [("origin", own.as_str()), ("cookie", cookie)];
+    upgrade(addr, &headers).await.map(drop)
+}
+
+/// Asks for a further connection until the gateway has a slot for it and returns when that was.
+async fn slot_freed(addr: SocketAddr, cookie: String) -> Instant {
+    loop {
+        match one_more_connection(addr, &cookie).await {
+            Ok(()) => return Instant::now(),
+            Err(503) => tokio::time::sleep(Duration::from_millis(20)).await,
+            Err(status) => panic!("the connection was refused with {status}"),
+        }
+    }
+}
+
+/// A subscriber that falls behind is sent no backlog: the gateway keeps one value per topic and
+/// queues nothing. When the subscriber reads again it gets what was already on its way and then
+/// the newest state.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_subscriber_that_falls_behind_gets_the_newest_state_and_no_backlog() {
+    // The default liveness window of 30 s is far longer than the burst takes: this subscriber
+    // is slow, not gone, and stays connected.
+    let (gateway, _control, mut service) = start(&["hello=1", "state=1"], |_| {}).await;
+    let addr = gateway.addr();
+    let session = session(addr).await;
+    let mut behind = Client::subscribed(addr, &session).await;
+    assert_eq!(key(&behind.state().await), (1, 1, OK));
+    let mut reading = Client::subscribed(addr, &session).await;
+    assert_eq!(key(&reading.state().await), (1, 1, OK));
+
+    // `behind` reads nothing until the gateway holds the last state of the burst. The subscriber
+    // beside it reads all the time and shows when that is.
+    #[cfg(target_os = "linux")]
+    let peak_before = peak_memory();
+    service.step(&format!("burst={STATES},{STATE_BYTES}")).await;
+    let last = 1 + STATES;
+    states_until(&mut reading, last).await;
+    // `behind` was connected during the whole burst and read none of it.
+    #[cfg(target_os = "linux")]
+    assert_no_queue_since(peak_before);
+
+    // It reads again: what its connection held in transit, then the newest state. What was
+    // published in between is skipped.
+    let read = states_until(&mut behind, last).await;
+    assert!(read < STATES / 2, "{read} states were kept for it");
+
+    gateway.shutdown().await;
+}
+
+/// A subscriber that stops reading altogether loses its connection once the liveness window has
+/// passed. Nothing is queued for it: it gets what was on its way and nothing more. A subscriber
+/// beside it that keeps reading is served the whole time.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_subscriber_that_stops_reading_builds_no_backlog_and_is_disconnected() {
-    const STATES: u64 = 600;
-    const STATE_BYTES: u64 = 128 * 1024;
     let liveness = Duration::from_millis(400);
     let (gateway, _control, mut service) = start(&["hello=1", "state=1"], |config| {
         config.heartbeat_interval_ms = 200;
@@ -296,58 +379,43 @@ async fn a_subscriber_that_stops_reading_builds_no_backlog_and_is_disconnected()
     assert_eq!(key(&stalled.state().await), (1, 1, OK));
     let mut reading = Client::subscribed(addr, &session).await;
     assert_eq!(key(&reading.state().await), (1, 1, OK));
-    let headers = [
-        ("origin", super::origin(addr)),
-        ("cookie", session.cookie.clone()),
-    ];
-    let headers: Vec<(&str, &str)> = headers.iter().map(|(n, v)| (*n, v.as_str())).collect();
     assert_eq!(
-        upgrade(addr, &headers).await.err(),
-        Some(503),
+        one_more_connection(addr, &session.cookie).await,
+        Err(503),
         "both slots are taken"
     );
 
-    // From here on `stalled` reads nothing, while the service publishes 75 MiB of states.
+    // From here on `stalled` reads nothing, while the service publishes the burst. The slot is
+    // watched beside the burst, so that the time until it is free does not grow with the time
+    // the burst takes on this machine.
     #[cfg(target_os = "linux")]
     let peak_before = peak_memory();
     let stalled_at = Instant::now();
+    let freed = tokio::spawn(slot_freed(addr, session.cookie.clone()));
     service.step(&format!("burst={STATES},{STATE_BYTES}")).await;
     let last = 1 + STATES;
-    let mut read = 0;
-    while within_states(&mut reading, &mut read).await < last {}
-    // The reader skipped states too, whenever a newer one replaced an unsent one.
-    assert!(read <= STATES);
-    // Had the gateway queued the states for the stalled subscriber, the process would have
-    // grown by all of them.
+    states_until(&mut reading, last).await;
+    // Nothing was queued for `stalled` while it was still connected.
     #[cfg(target_os = "linux")]
-    {
-        let grown = peak_memory() - peak_before;
-        assert!(
-            grown < STATES * STATE_BYTES / 3,
-            "the process grew by {grown} bytes"
-        );
-    }
+    assert_no_queue_since(peak_before);
 
-    // The reader stays connected and keeps answering heartbeats, so the only slot that can
-    // become free is the one of the stalled subscriber.
+    // The reader stays connected and keeps answering heartbeats, so the slot that becomes free
+    // is the one of the stalled subscriber.
     let reader = tokio::spawn(async move { reading.read_past_heartbeats().await });
 
     // The gateway gives the stalled subscriber's slot away without it reading a single byte.
-    let freed = loop {
-        match upgrade(addr, &headers).await {
-            Ok(ws) => break ws,
-            Err(503) if stalled_at.elapsed() < WAIT => {
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-            Err(status) => panic!("the slot was not freed: {status}"),
-        }
-    };
+    // Its own worst case is two and a half liveness windows after the subscriber's last answer:
+    // three heartbeat intervals until two heartbeats count as missed, then one window for a
+    // close frame that cannot be written either. The bound leaves the same time again for a
+    // slow machine.
+    let freed_after = within("the stalled subscriber's slot is free", freed)
+        .await
+        .unwrap()
+        .duration_since(stalled_at);
     assert!(
-        stalled_at.elapsed() < liveness * 5,
-        "disconnected only after {:?}",
-        stalled_at.elapsed()
+        freed_after < liveness * 5,
+        "disconnected only after {freed_after:?}"
     );
-    drop(freed);
 
     // What was on its way when it stopped reading is all it ever gets: a fraction, then the end.
     let mut received = 0;
@@ -370,10 +438,4 @@ async fn a_subscriber_that_stops_reading_builds_no_backlog_and_is_disconnected()
             .unwrap(),
         None
     );
-}
-
-/// The seq of the reader's next state, counted in `read`.
-async fn within_states(reader: &mut Client, read: &mut u64) -> u64 {
-    *read += 1;
-    reader.state().await.seq
 }

@@ -40,8 +40,7 @@ fn main() -> ExitCode {
         .setup(|app| {
             let app = app.handle();
             if let Err(e) = start(app) {
-                error!(error = %e, "app did not start");
-                app.exit(START_FAILED);
+                report_start_failure(app, e.as_ref());
             }
             Ok(())
         })
@@ -56,6 +55,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(e) => {
+            // Without an app there is nothing that could show a dialog: the log line is all.
             error!(error = %e, "app did not start");
             ExitCode::FAILURE
         }
@@ -65,10 +65,10 @@ fn main() -> ExitCode {
 /// Starts the gateway, with it the background service, and opens the window on the page the
 /// gateway serves.
 fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
-    let secret = new_secret()?;
-    // An unbundled app takes the service program and the frontend directory from the gateway's
-    // environment variables.
-    let config = GatewayConfig::from_env_with_secret(secret.clone())?;
+    // The configuration carries the secret only this app and its own window know, new on every
+    // start.
+    let config = GatewayConfig::unbundled()?;
+    let secret = config.app_secret.clone();
     let gateway = tauri::async_runtime::block_on(darkcad_gateway::start(config))?;
     // The secret travels in the fragment: it is never sent to a server and never logged, and the
     // page removes it from its address when it loads.
@@ -95,30 +95,44 @@ fn stop(app: &AppHandle) {
 
 /// A second start of the app: the running one shows its window.
 fn show_window(app: &AppHandle) {
-    info!("started a second time; showing the running window");
     let Some(window) = app.get_webview_window(WINDOW) else {
+        warn!("started a second time; there is no window to show");
         return;
     };
-    for shown in [window.unminimize(), window.show(), window.set_focus()] {
-        if let Err(e) = shown {
-            warn!(error = %e, "the window could not be brought to the front");
-        }
+    // Every step is tried, whatever the one before it did.
+    let steps = [window.unminimize(), window.show(), window.set_focus()];
+    match steps.into_iter().find_map(Result::err) {
+        None => info!("started a second time; the running window is shown"),
+        Some(e) => warn!(error = %e, "started a second time; the window could not be shown"),
     }
 }
 
-/// Tells the user in a system dialog why the background service is not restarted any more.
-async fn report_give_up(app: AppHandle, gave_up: impl std::future::Future<Output = String>) {
-    let reason = gave_up.await;
+/// Shows `text` to the user in a system dialog and does not wait for it: `closed` runs once the
+/// user has closed the dialog.
+fn tell_user(app: &AppHandle, text: String, closed: impl FnOnce() + Send + 'static) {
     app.dialog()
-        .message(reason)
+        .message(text)
         .title(TITLE)
         .kind(MessageDialogKind::Error)
-        .show(|_| {});
+        .show(move |_| closed());
 }
 
-/// The secret only this app and its own window know, new on every start.
-fn new_secret() -> Result<String, getrandom::Error> {
-    let mut bytes = [0u8; 32];
-    getrandom::fill(&mut bytes)?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+/// Tells the user why the app does not start and ends the app when the dialog is closed. A log
+/// line alone would tell nobody: a window program shows no stderr.
+fn report_start_failure(app: &AppHandle, reason: &dyn Error) {
+    error!(error = %reason, "app did not start");
+    let exiting = app.clone();
+    tell_user(
+        app,
+        format!("{TITLE} kann nicht starten: {reason}"),
+        move || {
+            exiting.exit(START_FAILED);
+        },
+    );
+}
+
+/// Tells the user why the background service is not restarted any more.
+async fn report_give_up(app: AppHandle, gave_up: impl std::future::Future<Output = String>) {
+    let reason = gave_up.await;
+    tell_user(&app, reason, || {});
 }

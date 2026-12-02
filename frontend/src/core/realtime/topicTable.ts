@@ -1,29 +1,25 @@
 import { ProjectId, TopicClass, TopicId, type TopicDescriptor } from "../generated/darkbot/control/v1/topics_pb";
 
-// Compile-time binding topic -> class, project and payload type. The same table stands in
-// topics.proto and in the gateway (darkcad.rs); the gateway sends its table in the Welcome and
-// checkDescriptor compares it with this one. A binding without a payload type is not available
-// and is never subscribed.
+// The frontend's copy of the topic table: topic -> class, project and payload type. The same
+// table stands in topics.proto and in the gateway (darkcad.rs). The gateway sends its table in
+// the Welcome and checkDescriptor compares it with this one.
 
-export interface TopicBinding {
+interface TopicBinding {
   readonly topic: TopicId;
   readonly wireName: string;
   readonly cls: TopicClass;
   readonly project: ProjectId;
   readonly payloadType: string;
-  readonly available: boolean;
 }
 
-const b = (
-  topic: TopicId,
-  wireName: string,
-  cls: TopicClass,
-  project: ProjectId,
-  payloadType = "",
-): TopicBinding => ({ topic, wireName, cls, project, payloadType, available: payloadType !== "" });
-
 export const TOPIC_TABLE: readonly TopicBinding[] = [
-  b(TopicId.DARKCAD_STATUS, "darkcad.status", TopicClass.STATE, ProjectId.DARKCAD, "darkcad.v1.CoreStatus"),
+  {
+    topic: TopicId.DARKCAD_STATUS,
+    wireName: "darkcad.status",
+    cls: TopicClass.STATE,
+    project: ProjectId.DARKCAD,
+    payloadType: "darkcad.v1.CoreStatus",
+  },
 ];
 
 const BY_ID = new Map<TopicId, TopicBinding>(TOPIC_TABLE.map((t) => [t.topic, t]));
@@ -36,19 +32,19 @@ export function wireNameOf(topic: TopicId): string {
   return BY_ID.get(topic)?.wireName ?? `topic#${topic}`;
 }
 
-export type DescriptorCheck =
+type DescriptorCheck =
   | { ok: true }
-  | { ok: false; reason: "UNKNOWN_TOPIC" | "CLASS_MISMATCH" | "PROJECT_MISMATCH" | "PAYLOAD_TYPE_MISMATCH" | "SERVER_UNAVAILABLE" | "CLIENT_UNAVAILABLE" };
+  | { ok: false; reason: "UNKNOWN_TOPIC" | "CLASS_MISMATCH" | "PROJECT_MISMATCH" | "PAYLOAD_TYPE_MISMATCH" | "SERVER_UNAVAILABLE" };
 
-// Prüft einen Server-Descriptor gegen die lokale Tabelle. Jede Abweichung macht das Topic
-// lokal UNAVAILABLE; es wird dann nie abonniert (kein Fake-Adapter, kein Subscribe-Loop).
+// Checks one descriptor of the gateway against the local table. A topic that differs in any
+// point is unavailable here and is never subscribed: a payload of another type must not reach
+// an adapter.
 export function checkDescriptor(d: TopicDescriptor): DescriptorCheck {
   const local = BY_ID.get(d.topic);
   if (!local) return { ok: false, reason: "UNKNOWN_TOPIC" };
   if (local.cls !== d.class) return { ok: false, reason: "CLASS_MISMATCH" };
   if (local.project !== d.project) return { ok: false, reason: "PROJECT_MISMATCH" };
   if (!d.available) return { ok: false, reason: "SERVER_UNAVAILABLE" };
-  if (!local.available) return { ok: false, reason: "CLIENT_UNAVAILABLE" };
   if (local.payloadType !== d.payloadType) return { ok: false, reason: "PAYLOAD_TYPE_MISMATCH" };
   return { ok: true };
 }

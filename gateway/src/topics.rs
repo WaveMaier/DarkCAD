@@ -11,17 +11,17 @@ use crate::proto::{ProjectId, TopicClass, TopicDescriptor, TopicId};
 #[derive(Debug, Clone, Copy)]
 pub struct TopicSpec {
     pub id: TopicId,
-    pub class: TopicClass,
-    pub project: ProjectId,
+    pub(crate) class: TopicClass,
+    pub(crate) project: ProjectId,
     /// For display and logs only, never a routing key.
-    pub wire_name: &'static str,
+    pub(crate) wire_name: &'static str,
     /// Fully qualified name of the payload message.
-    pub payload_type: &'static str,
+    pub(crate) payload_type: &'static str,
 }
 
 impl TopicSpec {
     /// The descriptor sent in the Welcome. A topic in the table is always served.
-    pub fn descriptor(&self) -> TopicDescriptor {
+    fn descriptor(&self) -> TopicDescriptor {
         TopicDescriptor {
             topic: self.id as i32,
             class: self.class as i32,
@@ -34,13 +34,13 @@ impl TopicSpec {
 }
 
 /// The row of a topic number as it came over the wire; `None` for a number outside the table.
-pub fn spec_from_wire(raw: i32) -> Option<&'static TopicSpec> {
+pub(crate) fn spec_from_wire(raw: i32) -> Option<&'static TopicSpec> {
     let id = TopicId::try_from(raw).ok()?;
     TOPICS.iter().find(|t| t.id == id)
 }
 
 /// The STATE topics: the ones the hub keeps a value for.
-pub fn state_topics() -> impl Iterator<Item = &'static TopicSpec> {
+pub(crate) fn state_topics() -> impl Iterator<Item = &'static TopicSpec> {
     TOPICS.iter().filter(|t| t.class == TopicClass::State)
 }
 

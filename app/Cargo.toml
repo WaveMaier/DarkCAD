@@ -17,10 +17,9 @@ darkcad-gateway = { path = "../gateway" }
 tauri = { version = "2", default-features = false, features = ["wry", "x11", "common-controls-v6"] }
 # A second start shows the running window instead of starting a second app.
 tauri-plugin-single-instance = "2"
-# The system dialog that tells why the background service is not restarted any more.
+# The system dialog that tells why the app does not start or why the background service is not
+# restarted any more.
 tauri-plugin-dialog = "2"
-# The app secret from the operating system's random source.
-getrandom = "0.3"
 tracing = "0.1"
 # Log output (stderr).
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }

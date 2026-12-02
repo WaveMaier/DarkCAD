@@ -4,7 +4,7 @@
 // on the session request and nowhere else.
 
 const SESSION_PATH = "/api/v1/session";
-const SECRET_HEADER = "X-DarkCAD-App-Secret";
+const SECRET_HEADER = "X-App-Secret";
 const SECRET_FRAGMENT = /^#secret=(.+)$/;
 
 const secret = takeSecret();

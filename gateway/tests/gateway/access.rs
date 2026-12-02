@@ -2,12 +2,12 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use darkcad_gateway::darkcad::{APP_SECRET_HEADER, SESSION_COOKIE};
+use darkcad_gateway::darkcad::SESSION_COOKIE;
 use darkcad_gateway::proto::{
     server_message, CommandRejectReason, CommandRequest, CommandResponse, CommandStatus, ErrorCode,
     ProjectId, TopicClass, WelcomeStatus,
 };
-use darkcad_gateway::{topics, SCHEMA_ID};
+use darkcad_gateway::{topics, APP_SECRET_HEADER, SCHEMA_ID};
 use prost::Message;
 
 use super::{http, origin, scratch, session, start, upgrade, Client, Session, SECRET, STATUS};

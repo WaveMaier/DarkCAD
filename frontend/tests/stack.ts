@@ -1,5 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -22,7 +22,7 @@ export class Stack {
   private port = 0;
   private readonly scratch = mkdtempSync(path.join(tmpdir(), "darkcad-e2e-"));
   /** The practice storage folder of this run. It does not exist until a test creates it. */
-  readonly storage = path.join(this.scratch, "11_DarkCAD");
+  private readonly storage = path.join(this.scratch, "11_DarkCAD");
 
   /** Address of the interface, with or without the app secret in the fragment. */
   url(withSecret = true): string {
@@ -76,6 +76,16 @@ export class Stack {
     const pid = this.servicePid();
     if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"]);
     else process.kill(pid, "SIGKILL");
+  }
+
+  /** Creates the storage folder on disk. No program of the stack is told: the core has to notice. */
+  createStorage(): void {
+    mkdirSync(this.storage);
+  }
+
+  /** Removes the storage folder from disk, as silently. Nothing happens when it is not there. */
+  removeStorage(): void {
+    rmSync(this.storage, { recursive: true, force: true });
   }
 
   /** Ends the gateway and waits until it is gone. */

@@ -860,7 +860,7 @@ Das Register hält fest, wo jeder Befund geregelt ist und in welcher Phase er ge
 - **verschoben** heißt: bewusst später, mit Grund.
 - **offen** heißt: Es fehlt eine Entscheidung von dir.
 
-Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4da6d1`). Von 01 bis 10 lag nur die Überschrift vor. Verlangt die erste Prüfung dort mehr, als hier geregelt ist, wird der Befund ergänzt. Befunde 25 und 26 sind deine Vorgaben vom 01.12.2026. Befunde 27 bis 34 stammen aus der letzten Prüfung vom 01.12.2026.
+Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4da6d1`). Von 01 bis 10 lag nur die Überschrift vor. Verlangt die erste Prüfung dort mehr, als hier geregelt ist, wird der Befund ergänzt. Befunde 25 und 26 sind deine Vorgaben vom 01.12.2026. Befunde 27 bis 34 stammen aus der letzten Prüfung vom 01.12.2026. Befunde 35 bis 37 stammen aus der unabhängigen Durchsicht am Ende von Phase 0 und sind die, die dort nicht behoben wurden. Die behobenen stehen im Abschlussbericht der Phase (`docs/abschluss/`).
 
 | Nr | Befund | Geregelt in | Phase | Status |
 |---|---|---|---|---|
@@ -868,7 +868,7 @@ Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4
 | 02 | Transaktionssicherer CAD Lock | 4.5, 5.3, 5.4 | 1, 4 | festgelegt |
 | 03 | Vollständige Python-Nachprüfung | 5.1 Punkt 5, Abschnitt 9 | 2 | festgelegt. Was die Prüfung nicht sieht, steht in Abschnitt 9. |
 | 04 | Fehlerhafte und unvollständige Referenzmodelle | 5.4 | 4 | festgelegt |
-| 05 | Fehlerhafte Test-Exit-Codes | Abschnitt 7 | 0 | festgelegt |
+| 05 | Fehlerhafte Test-Exit-Codes | Abschnitt 7 | 0 | geschlossen. Die Gegenprobe beweist für jede Testart, dass ein roter Test den Lauf rot macht. |
 | 06 | Allgemeingültige Explosionszeichnungen | 5.4 | 4 | festgelegt |
 | 07 | Automatische geometrische Regelprüfung | 5.4 Schritte 3 und 5, 5.7 | 4 | Allgemeine Prüfungen und die Prüfung jeder Regel durch den Prüfer sind festgelegt. Feste maschinelle Prüfungen einzelner inhaltlicher Regeln sind verschoben: Sie brauchen je Regel eine eigene Deutung. |
 | 08 | Unvollständige CAD-Vorschau | Abschnitt 6, Phase 5 | 5 | festgelegt |
@@ -878,13 +878,13 @@ Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4
 | 12 | Doppelte Befehlsausführung nach Absturz | 4.5 | 1 | festgelegt |
 | 13 | KI-Sitzung nicht fest an ein Projekt gebunden | 4.5, 5.1 Punkt 8, 5.5 | 2, 6 | festgelegt |
 | 14 | Python umgeht die Beschränkungen des KI-Fensters | Abschnitt 9 | 2, 6 | Der Widerspruch ist behoben, die Grenze benannt. Engere Schranken für den Konstrukteur sind verschoben, weil E2 Python ohne Rückfrage will. Der Prüfer hat kein Python. |
-| 15 | Zugriffsschutz und Dateizugriffe des Gateways | 5.6 | 0, 5 | festgelegt |
-| 16 | WebSocket-Wiederanlauf und Zustandskonsistenz | 5.6 | 0, 5 | festgelegt |
+| 15 | Zugriffsschutz und Dateizugriffe des Gateways | 5.6 | 0, 5 | Zugriffsschutz: geschlossen in Phase 0. Dateizugriffe: festgelegt, Phase 5. |
+| 16 | WebSocket-Wiederanlauf und Zustandskonsistenz | 5.6 | 0, 5 | Wiederanlauf: geschlossen in Phase 0. Listen und Abfragen: festgelegt, Phase 5. |
 | 17 | Chatverlauf und Anhänge über den Transportgrenzen | 5.6 | 5, 6 | festgelegt |
 | 18 | Claude-Kontext über mehrere Nachrichten | 5.5 | 6 | festgelegt |
 | 19 | Unbeabsichtigte API-Abrechnung | 5.5 | 6 | festgelegt. Zusatznutzung im Konto bleibt deine Einstellung. |
-| 20 | Prozesslebenszyklus und Wiederanlauf | 5.6 | 0, 6, 7 | festgelegt |
-| 21 | DarkBot-Abhängigkeiten im Referenzcode | 5.6, 4.7 B7 | 0 | festgelegt |
+| 20 | Prozesslebenszyklus und Wiederanlauf | 5.6 | 0, 6, 7 | App und Hintergrunddienst: geschlossen in Phase 0. Claude-Läufe und Update: festgelegt, Phase 6 und 7. |
+| 21 | DarkBot-Abhängigkeiten im Referenzcode | 5.6, 4.7 B7 | 0 | geschlossen |
 | 22 | Keine Gesamtprüfung aller Schichten | Phase 7 | 7, 8 | festgelegt |
 | 23 | Revisionen und veraltete Ausgaben | 4.4, E11 | 1, 5 | festgelegt |
 | 24 | Regeländerungen während CAD Lock | 5.4 Schritte 2 und 6 | 4 | festgelegt |
@@ -898,6 +898,9 @@ Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4
 | 32 | Aktualität und Unversehrtheit der Outputs anhand von Modell, Regeln, Inputs und Ausgabedateien | 4.4 | 1, 5 | festgelegt |
 | 33 | DXF-Ausgaben geometrisch prüfen | 5.4 Schritt 5 | 4 | festgelegt |
 | 34 | Grenzen des App-Geheimnisses gegenüber uneingeschränktem Python | Abschnitt 9, 5.3 | 1 | festgelegt. Die Grenze ist benannt. |
+| 35 | Überwachung der Ablage: Wird ein Ordner oberhalb der Ablage umbenannt, melden Linux und Windows das nicht. „Die Ablage fehlt“ erscheint dann erst mit dem nächsten Ereignis. Der Mac meldet es. | 5.6 | 8 | verschoben: Die Mac-Version ist nicht betroffen. Für Windows wird es in Phase 8 geprüft und behoben. |
+| 36 | Überwachung der Ablage auf dem Mac: Sie beginnt einen Augenblick nach dem Start des Dienstes. Eine Änderung genau in diesem Augenblick wird erst mit der nächsten Änderung oder dem nächsten Start gesehen. | 5.6 | – | verschoben: Ohne Polling lässt sich die Lücke nicht schließen. Sie betrifft nur die Anzeige, ob der Ordner der Ablage da ist. |
+| 37 | Unter Windows beendet das Gateway nach Ablauf der Frist nur den direkten Kindprozess. Ein Dienst, der seinen geschlossenen Eingang nicht beachtet und selbst einen Kindprozess hat, könnte zurückbleiben. | 5.6 | 2, 8 | festgelegt: Ab Phase 2 ist `darkcad` ein gebautes Programm mit einem Prozess. In Phase 8 wird es unter Windows geprüft. |
 
 ---
 

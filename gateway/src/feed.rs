@@ -390,7 +390,7 @@ impl Feed {
                 return Err(violation("unerwarteter Rahmen nach dem Hello"))
             }
         };
-        let topic = update.topic;
+        let (topic, seq) = (update.topic, update.seq);
         let published = match declared {
             Some(bytes) => self.hub.publish_too_large(update, bytes),
             None => self.hub.publish(update),
@@ -399,9 +399,16 @@ impl Feed {
             Ok(PublishOutcome::IgnoredOlderGeneration) => warn!(
                 ?topic,
                 generation = source.generation,
+                seq,
                 "state discarded: its generation is older than the applied one"
             ),
-            Ok(_) => {}
+            Ok(PublishOutcome::IgnoredOlderSeq | PublishOutcome::IgnoredDuplicate) => warn!(
+                ?topic,
+                generation = source.generation,
+                seq,
+                "state discarded: its seq is not newer than the applied one"
+            ),
+            Ok(PublishOutcome::Applied | PublishOutcome::RefreshedTooLarge) => {}
             Err(e @ PublishError::TooLarge { .. }) => warn!(
                 ?topic,
                 error = %e,

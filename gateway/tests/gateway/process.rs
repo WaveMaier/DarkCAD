@@ -5,9 +5,8 @@ use std::net::SocketAddr;
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 
-use darkcad_gateway::darkcad::APP_SECRET_HEADER;
 use darkcad_gateway::proto::StateQuality;
-use darkcad_gateway::GatewayConfig;
+use darkcad_gateway::{GatewayConfig, APP_SECRET_HEADER};
 use futures_util::FutureExt;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::net::TcpStream;

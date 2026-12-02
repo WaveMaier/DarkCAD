@@ -6,11 +6,12 @@
 //! fake_service [control=<host:port>] [generations=<file>] [<step>...]
 //! ```
 //!
-//! The steps given as arguments run first, in order. With `control=`, the helper then connects to
-//! that TCP address, writes the line `pid=<its process id>` and runs every further line it
-//! receives as a step. After that it stays idle, like a service whose state does not change.
-//! When its stdin is closed it writes the line `stdin-closed` to the control connection and exits
-//! with code 0.
+//! With `control=`, the helper first connects to that TCP address and writes the line
+//! `pid=<its process id>`. Then the steps given as arguments run, in order, and after them every
+//! line the helper receives over the control connection, as one step each. When that connection
+//! is closed, or without one after the last argument, it stays idle, like a service whose state
+//! does not change. When its stdin is closed it writes the line `stdin-closed` to the control
+//! connection and exits with code 0.
 //!
 //! Steps:
 //!

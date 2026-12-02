@@ -14,9 +14,6 @@ pub mod v1 {
 /// Prefix of every environment variable of the gateway and of the address line its binary prints.
 pub const ENV_PREFIX: &str = "DARKCAD_GATEWAY_";
 
-/// Request header that carries the app secret on `GET /api/v1/session`.
-pub const APP_SECRET_HEADER: &str = "x-darkcad-app-secret";
-
 /// Name of the session cookie.
 pub const SESSION_COOKIE: &str = "darkcad_session";
 
@@ -37,10 +34,10 @@ pub const TOPICS: &[TopicSpec] = &[TopicSpec {
 /// nothing can pass the allowlist. The first action adds its variant here; the compiler then asks
 /// for its fixed call of the core in the command inlet.
 #[derive(Debug, Clone, Copy)]
-pub enum AllowedAction {}
+pub(crate) enum AllowedAction {}
 
 /// Action allowlist: the only names `CommandRequest.action` may carry, each with its action.
-pub const ALLOWED_ACTIONS: &[(&str, AllowedAction)] = &[];
+pub(crate) const ALLOWED_ACTIONS: &[(&str, AllowedAction)] = &[];
 
 #[cfg(test)]
 mod tests {
