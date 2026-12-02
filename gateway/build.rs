@@ -9,6 +9,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "darkbot/control/v1/commands.proto",
         "darkbot/control/v1/engine_feed.proto",
         "darkcad/v1/status.proto",
+        "darkcad/v1/app.proto",
     ];
     // The whole schema directory: a change in any schema file regenerates the code.
     println!("cargo:rerun-if-changed={}", root.display());

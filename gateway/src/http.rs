@@ -25,7 +25,9 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use crate::config::GatewayConfig;
 use crate::hub::StateHub;
 use crate::session::{self, SessionStore, CSRF_HEADER};
-use crate::{command, ws};
+use crate::{command, files, query, ws};
+
+pub(crate) const PROTOBUF: &str = "application/x-protobuf";
 
 pub struct AppState {
     pub cfg: GatewayConfig,
@@ -68,6 +70,7 @@ impl AppState {
 
 pub fn router(state: Arc<AppState>) -> Router {
     let command_limit = DefaultBodyLimit::max(state.cfg.max_client_frame_bytes);
+    let file_limit = DefaultBodyLimit::max(state.cfg.max_added_file_bytes);
     let header = SetResponseHeaderLayer::if_not_present;
     Router::new()
         .route("/ws/v1/gateway", get(ws::upgrade))
@@ -76,14 +79,22 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/api/v1/command",
             post(command::command).layer(command_limit),
         )
+        .route("/api/v1/query", post(query::query).layer(command_limit))
+        .route(
+            "/api/v1/file",
+            get(files::read).merge(post(files::add).layer(file_limit)),
+        )
         .fallback(spa)
         .layer(middleware::from_fn_with_state(state.clone(), enforce_host))
         .layer(header(
             CONTENT_SECURITY_POLICY,
             HeaderValue::from_static(
+                // 'wasm-unsafe-eval' lets the page compile the WebAssembly of the 3D preview,
+                // which it loads from the gateway itself. It allows no script from a string.
                 "default-src 'self'; connect-src 'self'; img-src 'self' data:; \
-                 style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; \
-                 frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+                 style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; \
+                 font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; \
+                 form-action 'self'",
             ),
         ))
         .layer(header(
@@ -96,6 +107,22 @@ pub fn router(state: Arc<AppState>) -> Router {
             HeaderValue::from_static("no-referrer"),
         ))
         .with_state(state)
+}
+
+/// What every request that changes or asks something has to bring: a valid session, an allowed
+/// origin and the CSRF token of its session. The error is the answer to send.
+#[allow(clippy::result_large_err)]
+pub(crate) fn guard_change(app: &AppState, headers: &HeaderMap) -> Result<(), Response> {
+    if !session::has_valid_session(headers, &app.sessions) {
+        return Err((StatusCode::UNAUTHORIZED, "session required").into_response());
+    }
+    if let Err(why) = session::check_origin(headers, &app.allowed_origins) {
+        return Err((StatusCode::FORBIDDEN, why).into_response());
+    }
+    if !session::has_csrf_token(headers, &app.sessions) {
+        return Err((StatusCode::FORBIDDEN, "csrf token rejected").into_response());
+    }
+    Ok(())
 }
 
 /// Every route answers only under the gateway's own name: a page that reached the port through

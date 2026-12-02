@@ -12,7 +12,7 @@ from collections.abc import Callable
 from datetime import datetime
 from importlib.metadata import version
 
-from darkcad import mcp
+from darkcad import appcalls, mcp
 from darkcad.domain.access import Login
 from darkcad.domain.command import Receipt, Request
 from darkcad.domain.project import Revision
@@ -319,6 +319,58 @@ def _door_commands(commands: Commands) -> None:
     added.add_argument("ki")
 
 
+def _app_befehl(args: argparse.Namespace) -> int:
+    appcalls.command(args.aktion, sys.stdin.buffer, sys.stdout.buffer)
+    return OK
+
+
+def _app_abfrage(_args: argparse.Namespace) -> int:
+    appcalls.query(sys.stdin.buffer, sys.stdout.buffer)
+    return OK
+
+
+def _app_datei(args: argparse.Namespace) -> int:
+    appcalls.read_file(args.projekt, args.revision, args.bereich, args.name, sys.stdout.buffer)
+    return OK
+
+
+def _app_datei_hinzufuegen(args: argparse.Namespace) -> int:
+    answer = appcalls.add_file(
+        args.projekt, args.revision, args.name, args.anfrage, sys.stdin.buffer
+    )
+    sys.stdout.buffer.write(answer)
+    return OK
+
+
+def _app_commands(commands: Commands) -> None:
+    """What the gateway calls for the interface. Requests and answers are Protobuf."""
+    added = _command(
+        commands,
+        "app-befehl",
+        _app_befehl,
+        "Ein Befehl der Oberfläche: CommandRequest über die Standardeingabe, CommandResponse "
+        "über die Standardausgabe",
+    )
+    added.add_argument("aktion", choices=appcalls.ACTIONS)
+    _command(commands, "app-abfrage", _app_abfrage, "Eine Abfrage der Oberfläche, als Protobuf")
+    for name, run, text in (
+        ("app-datei", _app_datei, "Schreibt eine Datei einer Revision auf die Standardausgabe"),
+        (
+            "app-datei-hinzufuegen",
+            _app_datei_hinzufuegen,
+            "Legt den Inhalt der Standardeingabe als Datei in Inputs",
+        ),
+    ):
+        added = _command(commands, name, run, text)
+        added.add_argument("projekt", type=int)
+        added.add_argument("revision", type=int, help="Nummer der Revision, 0 für die letzte")
+        if name == "app-datei":
+            added.add_argument("bereich", choices=("inputs", "freecad", "outputs"))
+        added.add_argument("name")
+        if name != "app-datei":
+            added.add_argument("anfrage", help="Anfrage-ID")
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="darkcad", description="DarkCAD-Kern")
     parser.add_argument("--version", action="version", version=f"darkcad {version('darkcad')}")
@@ -332,6 +384,7 @@ def _parser() -> argparse.ArgumentParser:
     _storage_commands(commands)
     _release_commands(commands)
     _door_commands(commands)
+    _app_commands(commands)
     return parser
 
 

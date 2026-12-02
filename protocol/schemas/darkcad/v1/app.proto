@@ -1,0 +1,271 @@
+syntax = "proto3";
+
+package darkcad.v1;
+
+// Der Vertrag der Oberfläche mit dem Kern (Plan, Abschnitt 4.1 und 5.6).
+//
+// Themen tragen nur kleine Zustände. Listen kommen als Abfragen und seitenweise. Jede Änderung
+// ist ein Befehl. Dateien laufen über eigene Routen des Gateways, nie über ein Thema.
+
+// --- Themen ------------------------------------------------------------------------------
+
+// Thema darkcad.projects: ändert sich, sobald sich an einem Projekt etwas ändert, auch durch
+// eine KI oder von Hand. Die Oberfläche fragt dann neu ab, was sie gerade zeigt.
+message ProjectsState {
+  // Aus dem Stand aller Projekte berechnet.
+  string version = 1;
+  // Zahl der Projekte.
+  uint32 projects = 2;
+}
+
+// Thema darkcad.rules: ändert sich mit jeder Änderung an einer Regeldatei für alle Projekte.
+message RulesState {
+  string version = 1;
+}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_CONSTRUCTOR = 1;
+  ROLE_CHECKER = 2;
+}
+
+// Eine KI, die gerade durch die Tür arbeitet.
+message AiSession {
+  string who = 1;
+  Role role = 2;
+  int64 since_unix_s = 3;
+  // 0, solange die KI noch kein Werkzeug aufgerufen hat.
+  int64 last_call_unix_s = 4;
+  // Das gebundene Projekt, 0 ohne.
+  uint32 project = 5;
+  uint32 revision = 6;
+}
+
+// Ein Teil, den die KIs für FreeCAD brauchen (Seite Settings).
+message McpPart {
+  string name = 1;
+  string place = 2;
+  bool present = 3;
+}
+
+// Thema darkcad.connection: FreeCAD, seine Bridge und die verbundenen KIs.
+message ConnectionState {
+  // Ob die Bridge in FreeCAD Verbindungen annimmt.
+  bool freecad_connected = 1;
+  // Das Ergebnis der letzten Prüfung der Verbindung, Schritt für Schritt. Leer ohne Prüfung.
+  repeated ConnectionStep last_check = 2;
+  repeated AiSession sessions = 3;
+  // Die Revision, die in FreeCAD aktiv ist, 0 ohne.
+  uint32 active_project = 4;
+  uint32 active_revision = 5;
+  repeated McpPart parts = 6;
+  // Wo die Bridge lauscht, z. B. "localhost:9876".
+  string bridge_address = 7;
+}
+
+message ConnectionStep {
+  string name = 1;
+  bool passed = 2;
+  string text = 3;
+}
+
+enum ClientState {
+  CLIENT_STATE_UNSPECIFIED = 0;
+  CLIENT_STATE_NOT_INSTALLED = 1;
+  CLIENT_STATE_MISSING = 2;
+  CLIENT_STATE_ENTERED = 3;
+}
+
+message AiClient {
+  string key = 1;
+  string label = 2;
+  ClientState state = 3;
+  // Seit wann diese KI verbunden ist, 0 wenn nicht.
+  int64 connected_since_unix_s = 4;
+}
+
+// Thema darkcad.clients: die KI-Liste.
+message ClientsState {
+  repeated AiClient clients = 1;
+}
+
+// --- Abfragen ----------------------------------------------------------------------------
+
+message RevisionRef {
+  uint32 project = 1;
+  // 0 meint die letzte Revision des Projekts.
+  uint32 revision = 2;
+}
+
+// Für wen eine Regeldatei gilt.
+message RuleScope {
+  oneof scope {
+    // Name einer Rubrik, z. B. "Blech".
+    string rubrik = 1;
+    // Zeichnungen: für alle Projekte.
+    bool drawings = 2;
+    // Die Projektregeln einer Revision.
+    RevisionRef project = 3;
+  }
+}
+
+message ProjectsQuery {
+  uint32 offset = 1;
+  uint32 limit = 2;
+}
+
+message HistoryQuery {
+  RevisionRef revision = 1;
+  // Wie viele der neuesten Einträge übersprungen werden.
+  uint32 offset = 2;
+  uint32 limit = 3;
+}
+
+message QueryRequest {
+  oneof query {
+    ProjectsQuery projects = 1;
+    RevisionRef revision = 2;
+    HistoryQuery history = 3;
+    RuleScope rules = 4;
+  }
+}
+
+message RevisionRow {
+  uint32 number = 1;
+  // Die Kennung, z. B. "1_Haube_Rev1.0".
+  string identifier = 2;
+  bool locked = 3;
+  int64 changed_unix_s = 4;
+}
+
+message ProjectRow {
+  uint32 number = 1;
+  string rubrik = 2;
+  string name = 3;
+  repeated RevisionRow revisions = 4;
+}
+
+// Die Projekte, das neueste zuerst.
+message ProjectList {
+  repeated ProjectRow projects = 1;
+  uint32 total = 2;
+}
+
+message FileRow {
+  string name = 1;
+  uint64 size = 2;
+}
+
+enum ReportState {
+  REPORT_STATE_UNSPECIFIED = 0;
+  REPORT_STATE_NONE = 1;
+  REPORT_STATE_VALID = 2;
+  REPORT_STATE_OUTDATED = 3;
+}
+
+enum OutputsState {
+  OUTPUTS_STATE_UNSPECIFIED = 0;
+  OUTPUTS_STATE_NONE = 1;
+  OUTPUTS_STATE_CURRENT = 2;
+  OUTPUTS_STATE_OUTDATED = 3;
+  OUTPUTS_STATE_CHANGED = 4;
+}
+
+// Ein Punkt des Prüfberichts, der nicht erfüllt oder nicht prüfbar ist.
+message ReportPoint {
+  // "Rubrik", "Projekt" oder "Zeichnungen".
+  string rules = 1;
+  uint32 number = 2;
+  // Der Wortlaut der Regel.
+  string rule = 3;
+  string result = 4;
+  string reason = 5;
+  string measured = 6;
+}
+
+message RuleList {
+  repeated string rules = 1;
+  string version = 2;
+  // Eine Rubrik ohne Regeln: offenes Design.
+  bool free = 3;
+}
+
+message RevisionDetail {
+  RevisionRef revision = 1;
+  string identifier = 2;
+  string rubrik = 3;
+  // Der Ordner in der Ablage, z. B. "Projects/Blech/1_Winkel/Rev1.0/".
+  string folder = 4;
+  bool locked = 5;
+  // Die Version der Revision, für CAD Lock und Entsperren.
+  string version = 6;
+  ReportState report = 7;
+  OutputsState outputs_state = 8;
+  repeated FileRow inputs = 9;
+  // Das Modell. Ohne Namen, solange die Revision keines hat.
+  FileRow model = 10;
+  repeated FileRow outputs = 11;
+  RuleList rules = 12;
+  // Die Punkte des gültigen Prüfberichts, die vor CAD Lock zu zeigen sind.
+  repeated ReportPoint open_points = 13;
+  uint32 history_entries = 14;
+}
+
+message HistoryEntry {
+  string who = 1;
+  int64 time_unix_s = 2;
+  // Die Art des Eintrags, z. B. "text" oder "call".
+  string kind = 3;
+  string text = 4;
+}
+
+// Einträge der Historie, der älteste zuerst.
+message HistoryPage {
+  repeated HistoryEntry entries = 1;
+  uint32 total = 2;
+}
+
+message QueryResponse {
+  // Leer, wenn die Abfrage beantwortet ist. Sonst der Klartext der Ablehnung.
+  string rejected = 1;
+  oneof result {
+    ProjectList projects = 2;
+    RevisionDetail revision = 3;
+    HistoryPage history = 4;
+    RuleList rules = 5;
+  }
+}
+
+// --- Befehle: die Parameter je Aktion ----------------------------------------------------
+
+// Aktion darkcad.project.create
+message CreateProjectParams {
+  string rubrik = 1;
+  string name = 2;
+}
+
+// Aktionen darkcad.revision.create, darkcad.revision.lock, darkcad.freecad.open und
+// darkcad.freecad.connect (dort darf die Revision fehlen).
+message RevisionParams {
+  RevisionRef revision = 1;
+}
+
+// Aktionen darkcad.rule.add (Text), darkcad.rule.change (Nummer und Text) und
+// darkcad.rule.delete (Nummer).
+message RuleParams {
+  RuleScope scope = 1;
+  uint32 number = 2;
+  string text = 3;
+}
+
+// Aktion darkcad.revision.unlock. Das Passwort steht nur hier, nie in einem Argument.
+message UnlockParams {
+  RevisionRef revision = 1;
+  string user = 2;
+  string password = 3;
+}
+
+// Aktion darkcad.client.enter
+message ClientParams {
+  string key = 1;
+}

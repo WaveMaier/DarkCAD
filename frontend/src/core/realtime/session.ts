@@ -7,7 +7,16 @@ const SESSION_PATH = "/api/v1/session";
 const SECRET_HEADER = "X-App-Secret";
 const SECRET_FRAGMENT = /^#secret=(.+)$/;
 
+const CSRF_HEADER = "X-CSRF-Token";
+
 const secret = takeSecret();
+// The CSRF token of the session, as the gateway last issued it. Kept in memory only.
+let csrf = "";
+
+/** The header every request that changes or asks something has to carry. */
+export function csrfHeader(): Record<string, string> {
+  return { [CSRF_HEADER]: csrf };
+}
 
 function takeSecret(): string | null {
   if (typeof window === "undefined") return null;
@@ -28,4 +37,5 @@ export async function openSession(): Promise<void> {
     headers: secret === null ? undefined : { [SECRET_HEADER]: secret },
   });
   if (!response.ok) throw new Error(`SESSION_HTTP_${response.status}`);
+  csrf = response.headers.get(CSRF_HEADER) ?? "";
 }

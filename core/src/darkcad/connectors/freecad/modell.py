@@ -9,6 +9,7 @@ Jobs (key "task"):
   create     an empty model at "model"
   evaluate   the parts of the model: name, material, volume, size, valid closed solid
   outputs    STEP, six DXF and the exploded view (as lines) into the folder "folder"
+  preview    the whole model as STEP at "step", for the preview of the interface
   check      reads a STEP file back and returns its parts
   walls      wall thickness of every part
   holes      the holes of every part
@@ -223,8 +224,30 @@ def _own(found):
     return [(obj, shape) for obj, shape in found if not _text(obj, INPUT)]
 
 
-def outputs(doc):
+def _export_step(found, path):
+    """Every part where it really lies, in a document of its own, written as STEP."""
     import Import
+
+    export = App.newDocument("DarkCAD_Ausgabe")
+    for number, (obj, shape) in enumerate(found):
+        feature = export.addObject("Part::Feature", "Teil%d" % number)
+        feature.Shape = shape
+        feature.Label = obj.Label
+    export.recompute()
+    Import.export(export.Objects, path)
+    App.closeDocument(export.Name)
+
+
+def preview(doc):
+    """The whole model as STEP, for the preview of the interface: every visible part."""
+    found = parts(doc)
+    if not found:
+        return {"error": "Im Modell ist kein sichtbarer Körper."}
+    _export_step(found, JOB["step"])
+    return {"parts": len(found)}
+
+
+def outputs(doc):
     import TechDraw
 
     folder, identifier = JOB["folder"], JOB["identifier"]
@@ -239,15 +262,7 @@ def outputs(doc):
                 "error": "Das Teil „%s“ ist kein gültiger, geschlossener Körper mit Volumen. "
                 "Bitte im Modell berichtigen, speichern und neu prüfen lassen." % obj.Label
             }
-    # STEP: every own part where it really lies, in a document of its own.
-    export = App.newDocument("DarkCAD_Ausgabe")
-    for number, (obj, shape) in enumerate(own):
-        feature = export.addObject("Part::Feature", "Teil%d" % number)
-        feature.Shape = shape
-        feature.Label = obj.Label
-    export.recompute()
-    Import.export(export.Objects, os.path.join(folder, identifier + ".step"))
-    App.closeDocument(export.Name)
+    _export_step(own, os.path.join(folder, identifier + ".step"))
     # DXF: the own parts from six sides, visible edges, 1:1 in mm.
     together = Part.makeCompound([shape for _, shape in own])
     views = {}
@@ -473,6 +488,7 @@ def main():
     tasks = {
         "evaluate": evaluate,
         "outputs": outputs,
+        "preview": preview,
         "walls": walls,
         "holes": holes,
         "distance": distance,

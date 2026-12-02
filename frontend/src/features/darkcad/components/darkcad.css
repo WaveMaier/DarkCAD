@@ -1,0 +1,71 @@
+/* DarkCAD: nur Ergänzungen, Farben nur als --v8-* Tokens */
+.v8-app .dc-side{padding:10px;display:flex;flex-direction:column;gap:4px}
+.v8-app .dc-side .caps{padding:10px 10px 4px}
+.v8-app .dc-side button{border:1px solid transparent;background:transparent;color:var(--v8-nav-button-fg);border-radius:9px;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 12px;font-size:13px;font-weight:570}
+.v8-app .dc-side button:hover{background:var(--v8-button-hover-bg);color:var(--v8-text)}
+.v8-app .dc-side button.selected{background:var(--v8-button-selected-bg);border-color:var(--v8-button-selected-line);color:var(--v8-button-selected-fg)}
+.v8-app .dc-side button span{color:var(--v8-faint);font-size:11px}
+.v8-app .dc-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.v8-app .dc-pick button{border:1px solid var(--v8-edge);background:transparent;color:var(--v8-nav-button-fg);border-radius:9px;padding:10px 12px;font-size:12.5px;font-weight:600;text-align:left}
+.v8-app .dc-pick button:hover{background:var(--v8-button-hover-bg);color:var(--v8-text)}
+.v8-app .dc-pick button[aria-checked="true"]{background:var(--v8-button-selected-bg);border-color:var(--v8-button-selected-line);color:var(--v8-button-selected-fg)}
+.v8-app .dc-group{margin-bottom:16px}
+.v8-app .dc-group .topline{padding:18px 16px 4px;margin:0}
+.v8-app .dc-sec{margin-top:26px}
+.v8-app .dc-sec:first-child{margin-top:0}
+.v8-app .dc-sec .topline{margin-bottom:8px}
+.v8-app .dc-file{display:flex;align-items:center;gap:10px;width:100%;padding:10px 8px;margin:0 -8px;width:calc(100% + 16px);border:0;border-radius:8px;background:none;color:var(--v8-td-fg);text-align:left;font-size:12.5px}
+.v8-app .dc-file:hover{background:var(--v8-tr-hover-bg)}
+.v8-app .dc-file .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.v8-app .dc-file small{color:var(--v8-faint);font-size:11px;white-space:nowrap}
+.v8-app .dc-rule{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--v8-edge2);font-size:13px}
+.v8-app .dc-rule .n{width:18px;color:var(--v8-faint);font-size:12px}
+.v8-app .dc-rule .grow{color:var(--v8-text)}
+.v8-app .dc-rule .round{width:30px;height:30px;opacity:0}
+.v8-app .dc-rule:hover .round,.v8-app .dc-rule .round:focus-visible{opacity:1}
+.v8-app .dc-rule .input{flex:1}
+.v8-app .dc-add{display:flex;gap:9px;margin-top:16px}
+.v8-app .dc-add .input{flex:1}
+.v8-app .dc-none{color:var(--v8-muted);font-size:12.5px;padding:6px 0}
+.v8-app .dc-err{min-height:18px;margin:12px 0 0;color:var(--v8-amber);font-size:12px}
+.v8-app .dc-toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:150;background:var(--v8-toast-bg);color:var(--v8-toast-fg);box-shadow:0 10px 30px var(--v8-toast-shadow);border-radius:10px;padding:11px 15px;font-size:12px;font-weight:610}
+.v8-app td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.v8-app td.mono .badge{font-family:var(--v8-font)}
+.v8-app .dc-proj{table-layout:fixed}
+.v8-app .dc-proj th:last-child,.v8-app .dc-proj td:last-child{width:200px}
+.v8-app .drawer-head h2{overflow-wrap:anywhere}
+.v8-app .dc-capsrow{display:flex;align-items:center;gap:10px}
+/* Fenster: Vorschau und Anmeldung */
+.v8-app .dc-win-area{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:24px}
+.v8-app .dc-win{position:relative;z-index:1;width:min(1100px,100%);height:min(780px,100%);display:flex;flex-direction:column;background:var(--v8-modal-box-bg);border:1px solid var(--v8-modal-box-line);border-radius:var(--v8-rad);box-shadow:0 30px 80px var(--v8-drawer-shadow);overflow:hidden}
+.v8-app .dc-win.small{width:min(420px,100%);height:auto}
+.v8-app .dc-win-head{display:flex;align-items:start;justify-content:space-between;gap:16px;padding:18px 22px;border-bottom:1px solid var(--v8-edge)}
+.v8-app .dc-win-head h2{overflow-wrap:anywhere}
+.v8-app .dc-win-body{flex:1;min-height:0;position:relative;background:var(--v8-panel2)}
+.v8-app .dc-win-body canvas{display:block;width:100%;height:100%}
+.v8-app .dc-win-body iframe,.v8-app .dc-win-body img{width:100%;height:100%;border:0;object-fit:contain;display:block}
+.v8-app .dc-win-msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--v8-muted);font-size:13px}
+.v8-app .dc-win-pad{padding:22px}
+.v8-app .dc-win-foot{padding:14px 22px;border-top:1px solid var(--v8-edge);display:flex;justify-content:flex-end;gap:8px}
+.v8-app .dc-dxf{position:absolute;inset:0;width:100%;height:100%;color:var(--v8-text)}
+.v8-app .dc-win-note{position:absolute;left:16px;bottom:12px;color:var(--v8-faint);font-size:11px}
+/* Settings */
+.v8-app .dc-note{padding:0 16px 6px;margin:0}
+.v8-app .dc-cardfoot{padding:14px 16px;border-top:1px solid var(--v8-edge2)}
+.v8-app a.link{text-decoration:none}
+.v8-app td.dc-right{text-align:right;width:1%;white-space:nowrap}
+/* App: was die Vorlage nicht hat (Plan, Abschnitt 6, erlaubte Abweichungen) */
+/* Projektübersicht als Baum: Revisionen eingerückt unter ihrem Projekt */
+.v8-app .dc-proj td.dc-rev{padding-left:38px}
+.v8-app .dc-proj .dc-chev{display:inline-grid;vertical-align:-3px;margin-right:6px;transition:transform .12s}
+.v8-app .dc-proj tr[aria-expanded="true"] .dc-chev{transform:rotate(90deg)}
+.v8-app .dc-more{display:flex;justify-content:center;margin:8px 0 0}
+/* Die Meldung blendet von selbst aus, ohne Zeitgeber im Programm */
+.v8-app .dc-toast{animation:dc-toast-out 3.2s forwards}
+@keyframes dc-toast-out{0%,92%{opacity:1}100%{opacity:0}}
+/* Punkte des Prüfberichts vor CAD Lock */
+.v8-app .dc-points{margin:0;padding:0;list-style:none;max-height:340px;overflow:auto}
+.v8-app .dc-points li{padding:12px 0;border-bottom:1px solid var(--v8-edge2);font-size:12.5px}
+.v8-app .dc-points li:last-child{border:0}
+.v8-app .dc-points p{margin:4px 0 0;color:var(--v8-muted)}
+.v8-app .dc-history{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0}

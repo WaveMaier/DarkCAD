@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn a_number_outside_the_table_has_no_row() {
         assert!(spec_from_wire(TOPICS[0].id as i32).is_some());
-        for raw in [0, 1, 89, 91, -1, i32::MAX] {
+        for raw in [0, 1, 89, 95, -1, i32::MAX] {
             assert!(spec_from_wire(raw).is_none(), "{raw}");
         }
     }

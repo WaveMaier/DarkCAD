@@ -70,9 +70,18 @@ def has_pairing_key() -> bool:
     return (Path.home() / ".freecad-robust-mcp" / "bridge-credential.json").is_file()
 
 
+def _bridge_port() -> int:
+    return int(os.environ.get(_PORT_ENV, _PORT))
+
+
+def bridge_address() -> str:
+    """Where the bridge in FreeCAD listens, as the settings page shows it."""
+    return f"localhost:{_bridge_port()}"
+
+
 def bridge_answers() -> bool:
     """Whether the bridge in FreeCAD takes connections right now."""
-    port = int(os.environ.get(_PORT_ENV, _PORT))
+    port = _bridge_port()
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=1):
             return True

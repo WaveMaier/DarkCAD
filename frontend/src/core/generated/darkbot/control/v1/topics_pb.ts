@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file darkbot/control/v1/topics.proto.
  */
 export const file_darkbot_control_v1_topics: GenFile = /*@__PURE__*/
-  fileDesc("Ch9kYXJrYm90L2NvbnRyb2wvdjEvdG9waWNzLnByb3RvEhJkYXJrYm90LmNvbnRyb2wudjEi2AEKD1RvcGljRGVzY3JpcHRvchIqCgV0b3BpYxgBIAEoDjIbLmRhcmtib3QuY29udHJvbC52MS5Ub3BpY0lkEi0KBWNsYXNzGAIgASgOMh4uZGFya2JvdC5jb250cm9sLnYxLlRvcGljQ2xhc3MSLgoHcHJvamVjdBgDIAEoDjIdLmRhcmtib3QuY29udHJvbC52MS5Qcm9qZWN0SWQSEQoJd2lyZV9uYW1lGAQgASgJEhQKDHBheWxvYWRfdHlwZRgFIAEoCRIRCglhdmFpbGFibGUYBiABKAgqRQoJUHJvamVjdElkEhoKFlBST0pFQ1RfSURfVU5TUEVDSUZJRUQQABIWChJQUk9KRUNUX0lEX0RBUktDQUQQBSIECAEQBCpXCgpUb3BpY0NsYXNzEhsKF1RPUElDX0NMQVNTX1VOU1BFQ0lGSUVEEAASFQoRVE9QSUNfQ0xBU1NfU1RBVEUQARIVChFUT1BJQ19DTEFTU19FVkVOVBACKkYKB1RvcGljSWQSGAoUVE9QSUNfSURfVU5TUEVDSUZJRUQQABIbChdUT1BJQ19JRF9EQVJLQ0FEX1NUQVRVUxBaIgQIARBZYgZwcm90bzM");
+  fileDesc("Ch9kYXJrYm90L2NvbnRyb2wvdjEvdG9waWNzLnByb3RvEhJkYXJrYm90LmNvbnRyb2wudjEi2AEKD1RvcGljRGVzY3JpcHRvchIqCgV0b3BpYxgBIAEoDjIbLmRhcmtib3QuY29udHJvbC52MS5Ub3BpY0lkEi0KBWNsYXNzGAIgASgOMh4uZGFya2JvdC5jb250cm9sLnYxLlRvcGljQ2xhc3MSLgoHcHJvamVjdBgDIAEoDjIdLmRhcmtib3QuY29udHJvbC52MS5Qcm9qZWN0SWQSEQoJd2lyZV9uYW1lGAQgASgJEhQKDHBheWxvYWRfdHlwZRgFIAEoCRIRCglhdmFpbGFibGUYBiABKAgqRQoJUHJvamVjdElkEhoKFlBST0pFQ1RfSURfVU5TUEVDSUZJRUQQABIWChJQUk9KRUNUX0lEX0RBUktDQUQQBSIECAEQBCpXCgpUb3BpY0NsYXNzEhsKF1RPUElDX0NMQVNTX1VOU1BFQ0lGSUVEEAASFQoRVE9QSUNfQ0xBU1NfU1RBVEUQARIVChFUT1BJQ19DTEFTU19FVkVOVBACKsABCgdUb3BpY0lkEhgKFFRPUElDX0lEX1VOU1BFQ0lGSUVEEAASGwoXVE9QSUNfSURfREFSS0NBRF9TVEFUVVMQWhIdChlUT1BJQ19JRF9EQVJLQ0FEX1BST0pFQ1RTEFsSGgoWVE9QSUNfSURfREFSS0NBRF9SVUxFUxBcEh8KG1RPUElDX0lEX0RBUktDQURfQ09OTkVDVElPThBdEhwKGFRPUElDX0lEX0RBUktDQURfQ0xJRU5UUxBeIgQIARBZYgZwcm90bzM");
 
 /**
  * Statische Bindung Topic -> Payload-Typ. Das Gateway sendet die Tabelle im Welcome;
@@ -136,6 +136,34 @@ export enum TopicId {
    * @generated from enum value: TOPIC_ID_DARKCAD_STATUS = 90;
    */
   DARKCAD_STATUS = 90,
+
+  /**
+   * darkcad.projects               STATE   Stand der Projekte; darkcad.v1.ProjectsState
+   *
+   * @generated from enum value: TOPIC_ID_DARKCAD_PROJECTS = 91;
+   */
+  DARKCAD_PROJECTS = 91,
+
+  /**
+   * darkcad.rules                  STATE   Stand der Regeln; darkcad.v1.RulesState
+   *
+   * @generated from enum value: TOPIC_ID_DARKCAD_RULES = 92;
+   */
+  DARKCAD_RULES = 92,
+
+  /**
+   * darkcad.connection             STATE   FreeCAD und verbundene KIs; darkcad.v1.ConnectionState
+   *
+   * @generated from enum value: TOPIC_ID_DARKCAD_CONNECTION = 93;
+   */
+  DARKCAD_CONNECTION = 93,
+
+  /**
+   * darkcad.clients                STATE   KI-Liste; darkcad.v1.ClientsState
+   *
+   * @generated from enum value: TOPIC_ID_DARKCAD_CLIENTS = 94;
+   */
+  DARKCAD_CLIENTS = 94,
 }
 
 /**

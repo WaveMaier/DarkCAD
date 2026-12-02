@@ -20,6 +20,10 @@ class TopicId(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     TOPIC_ID_UNSPECIFIED: _ClassVar[TopicId]
     TOPIC_ID_DARKCAD_STATUS: _ClassVar[TopicId]
+    TOPIC_ID_DARKCAD_PROJECTS: _ClassVar[TopicId]
+    TOPIC_ID_DARKCAD_RULES: _ClassVar[TopicId]
+    TOPIC_ID_DARKCAD_CONNECTION: _ClassVar[TopicId]
+    TOPIC_ID_DARKCAD_CLIENTS: _ClassVar[TopicId]
 PROJECT_ID_UNSPECIFIED: ProjectId
 PROJECT_ID_DARKCAD: ProjectId
 TOPIC_CLASS_UNSPECIFIED: TopicClass
@@ -27,6 +31,10 @@ TOPIC_CLASS_STATE: TopicClass
 TOPIC_CLASS_EVENT: TopicClass
 TOPIC_ID_UNSPECIFIED: TopicId
 TOPIC_ID_DARKCAD_STATUS: TopicId
+TOPIC_ID_DARKCAD_PROJECTS: TopicId
+TOPIC_ID_DARKCAD_RULES: TopicId
+TOPIC_ID_DARKCAD_CONNECTION: TopicId
+TOPIC_ID_DARKCAD_CLIENTS: TopicId
 
 class TopicDescriptor(_message.Message):
     __slots__ = ("topic", "project", "wire_name", "payload_type", "available")

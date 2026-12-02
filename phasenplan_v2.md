@@ -908,7 +908,7 @@ Befunde 01 bis 24 stammen aus der technischen Prüfung vom 01.12.2026 (Stand `d4
 
 ## 12. Stand
 
-Stand 02.12.2026. Du hast den Plan am 01.12.2026 freigegeben. Alle Entscheidungen E1 bis E12 sind getroffen. Alle 37 Befunde stehen im Register. Phase 0 ist abgeschlossen. Die Phasen 1 bis 4 sind gebaut: Kern, Tür, FreeCAD-Anbindung und CAD Lock mit den Ausgaben. Ihre Tests mit echtem FreeCAD und echten KIs stehen nach E12 auf deinem Mac aus.
+Stand 02.12.2026. Du hast den Plan am 01.12.2026 freigegeben. Alle Entscheidungen E1 bis E12 sind getroffen. Alle 37 Befunde stehen im Register. Phase 0 ist abgeschlossen. Die Phasen 1 bis 4 sind gebaut: Kern, Tür, FreeCAD-Anbindung und CAD Lock mit den Ausgaben. Aus Phase 5 stehen der Vertrag, der Reporter, die Routen des Gateways und die Seiten Projekte, Regeln und Settings mit der Vorschau. Die Tests mit echtem FreeCAD und echten KIs stehen nach E12 auf deinem Mac aus.
 
 Gebaut wird zuerst vollständig im Repo und getestet bei GitHub, mit einer Übungsablage. Die echte Ablage auf deinem Mac kommt mit der Installation in Phase 7. Das Gerüst in Phase 0 entsteht aus der Auswahl des Architektur-Kits im Repo, ohne Teile von DarkBot.
 

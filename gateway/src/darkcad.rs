@@ -20,24 +20,83 @@ pub const SESSION_COOKIE: &str = "darkcad_session";
 /// The project the background service has to announce in its `EngineHello`.
 pub const PROJECT: ProjectId = ProjectId::Darkcad;
 
+/// The environment variable that carries the fingerprint (SHA-256, hex) of the app secret to the
+/// background service. The core compares it with the secret a command brings along.
+pub(crate) const SECRET_FINGERPRINT_ENV: &str = "DARKCAD_APP_SECRET_SHA256";
+
 /// Topic table. It has to match `protocol/schemas/darkbot/control/v1/topics.proto` and
 /// `frontend/src/core/realtime/topicTable.ts`.
-pub const TOPICS: &[TopicSpec] = &[TopicSpec {
-    id: TopicId::DarkcadStatus,
-    class: TopicClass::State,
-    project: ProjectId::Darkcad,
-    wire_name: "darkcad.status",
-    payload_type: "darkcad.v1.CoreStatus",
-}];
+pub const TOPICS: &[TopicSpec] = &[
+    TopicSpec {
+        id: TopicId::DarkcadStatus,
+        class: TopicClass::State,
+        project: ProjectId::Darkcad,
+        wire_name: "darkcad.status",
+        payload_type: "darkcad.v1.CoreStatus",
+    },
+    TopicSpec {
+        id: TopicId::DarkcadProjects,
+        class: TopicClass::State,
+        project: ProjectId::Darkcad,
+        wire_name: "darkcad.projects",
+        payload_type: "darkcad.v1.ProjectsState",
+    },
+    TopicSpec {
+        id: TopicId::DarkcadRules,
+        class: TopicClass::State,
+        project: ProjectId::Darkcad,
+        wire_name: "darkcad.rules",
+        payload_type: "darkcad.v1.RulesState",
+    },
+    TopicSpec {
+        id: TopicId::DarkcadConnection,
+        class: TopicClass::State,
+        project: ProjectId::Darkcad,
+        wire_name: "darkcad.connection",
+        payload_type: "darkcad.v1.ConnectionState",
+    },
+    TopicSpec {
+        id: TopicId::DarkcadClients,
+        class: TopicClass::State,
+        project: ProjectId::Darkcad,
+        wire_name: "darkcad.clients",
+        payload_type: "darkcad.v1.ClientsState",
+    },
+];
 
-/// An action the gateway passes on to the core. This phase has none, so the type has no value and
-/// nothing can pass the allowlist. The first action adds its variant here; the compiler then asks
-/// for its fixed call of the core in the command inlet.
+/// An action the gateway passes on to the core.
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum AllowedAction {}
+pub(crate) struct AllowedAction {
+    /// The core takes this action only from the running app: the call brings the app secret.
+    pub with_secret: bool,
+}
+
+const PLAIN: AllowedAction = AllowedAction { with_secret: false };
+const FROM_APP: AllowedAction = AllowedAction { with_secret: true };
 
 /// Action allowlist: the only names `CommandRequest.action` may carry, each with its action.
-pub(crate) const ALLOWED_ACTIONS: &[(&str, AllowedAction)] = &[];
+pub(crate) const ALLOWED_ACTIONS: &[(&str, AllowedAction)] = &[
+    ("darkcad.project.create", PLAIN),
+    ("darkcad.revision.create", PLAIN),
+    ("darkcad.rule.add", PLAIN),
+    ("darkcad.rule.change", PLAIN),
+    ("darkcad.rule.delete", PLAIN),
+    ("darkcad.freecad.open", PLAIN),
+    ("darkcad.freecad.connect", PLAIN),
+    ("darkcad.revision.lock", FROM_APP),
+    ("darkcad.revision.unlock", FROM_APP),
+    ("darkcad.client.enter", PLAIN),
+];
+
+/// The fixed command lines of the core: what stands in front of the values of one call.
+pub(crate) const COMMAND: &str = "app-befehl";
+pub(crate) const QUERY: &str = "app-abfrage";
+pub(crate) const FILE: &str = "app-datei";
+pub(crate) const ADD_FILE: &str = "app-datei-hinzufuegen";
+/// The exit code of the core for a call it refuses; its reason is on the error output.
+pub(crate) const REFUSED: i32 = 3;
+/// The areas of a project a file can be read from.
+pub(crate) const FILE_AREAS: &[&str] = &["inputs", "freecad", "outputs"];
 
 #[cfg(test)]
 mod tests {
@@ -45,20 +104,31 @@ mod tests {
     use crate::topics;
 
     #[test]
-    fn the_table_holds_exactly_the_status_topic() {
+    fn the_table_starts_with_the_status_topic_and_holds_only_darkcad() {
         let table = topics::descriptors();
-        assert_eq!(table.len(), 1);
+        assert_eq!(table.len(), 5);
         let status = &table[0];
         assert_eq!(status.topic, 90);
         assert_eq!(status.class, TopicClass::State as i32);
-        assert_eq!(status.project, ProjectId::Darkcad as i32);
         assert_eq!(status.wire_name, "darkcad.status");
         assert_eq!(status.payload_type, "darkcad.v1.CoreStatus");
-        assert!(status.available);
+        for (row, number) in table.iter().zip(90..) {
+            assert_eq!(row.topic, number);
+            assert_eq!(row.project, ProjectId::Darkcad as i32);
+            assert!(row.available && row.wire_name.starts_with("darkcad."));
+        }
     }
 
     #[test]
-    fn no_action_is_allowed_in_this_phase() {
-        assert!(ALLOWED_ACTIONS.is_empty());
+    fn only_lock_and_unlock_bring_the_app_secret() {
+        let with_secret: Vec<&str> = ALLOWED_ACTIONS
+            .iter()
+            .filter(|(_, action)| action.with_secret)
+            .map(|(name, _)| *name)
+            .collect();
+        assert_eq!(
+            with_secret,
+            ["darkcad.revision.lock", "darkcad.revision.unlock"]
+        );
     }
 }

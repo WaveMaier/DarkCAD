@@ -20,6 +20,34 @@ export const TOPIC_TABLE: readonly TopicBinding[] = [
     project: ProjectId.DARKCAD,
     payloadType: "darkcad.v1.CoreStatus",
   },
+  {
+    topic: TopicId.DARKCAD_PROJECTS,
+    wireName: "darkcad.projects",
+    cls: TopicClass.STATE,
+    project: ProjectId.DARKCAD,
+    payloadType: "darkcad.v1.ProjectsState",
+  },
+  {
+    topic: TopicId.DARKCAD_RULES,
+    wireName: "darkcad.rules",
+    cls: TopicClass.STATE,
+    project: ProjectId.DARKCAD,
+    payloadType: "darkcad.v1.RulesState",
+  },
+  {
+    topic: TopicId.DARKCAD_CONNECTION,
+    wireName: "darkcad.connection",
+    cls: TopicClass.STATE,
+    project: ProjectId.DARKCAD,
+    payloadType: "darkcad.v1.ConnectionState",
+  },
+  {
+    topic: TopicId.DARKCAD_CLIENTS,
+    wireName: "darkcad.clients",
+    cls: TopicClass.STATE,
+    project: ProjectId.DARKCAD,
+    payloadType: "darkcad.v1.ClientsState",
+  },
 ];
 
 const BY_ID = new Map<TopicId, TopicBinding>(TOPIC_TABLE.map((t) => [t.topic, t]));

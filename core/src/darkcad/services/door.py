@@ -27,7 +27,7 @@ from darkcad.domain.report import Result, RuleResult
 from darkcad.gate import Call, Document, Situation
 from darkcad.services import commands, measuring, projects, release
 from darkcad.services import history as histories
-from darkcad.state import appdata, locks, sessions
+from darkcad.state import appdata, connection, locks, sessions
 from darkcad.state.sessions import Active, Session
 from darkcad.store import files, layout
 from darkcad.store import projects as project_files
@@ -614,7 +614,10 @@ def check_connection(revision: Revision | None) -> list[Step]:
     connector = FreecadConnector()
     try:
         model = layout.model_file(commands.root(), revision) if revision is not None else None
-        return connector.check(model)
+        steps = connector.check(model)
+        # Kept for the interface, and the sign for the background service to look again.
+        connection.note([(step.name, step.passed, step.text) for step in steps])
+        return steps
     finally:
         connector.end()
 

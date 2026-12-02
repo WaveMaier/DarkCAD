@@ -18,11 +18,23 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from darkcad.domain.command import Receipt, Request
 from darkcad.domain.rejection import Code, Rejection
+from darkcad.services import commands
+from darkcad.services.commands import Change
 from darkcad.state import appdata
 from darkcad.store import files
 
 NAME = "darkcad"
+# How an AI names itself when it connects to the door, by the key of its entry in the list.
+# The first match counts: Cursor calls itself "cursor-vscode".
+_KNOWN_AS = {
+    "claude-code": ("claude-code", "claude code"),
+    "claude-chat": ("claude-ai", "claude desktop", "claude"),
+    "codex": ("codex",),
+    "cursor": ("cursor",),
+    "vscode": ("visual studio code", "vscode"),
+}
 # The entry of the app "FreeCAD KI" that DarkCAD replaces.
 OLD_NAME = "freecad"
 _BACKUP = ".bak-"
@@ -278,6 +290,14 @@ def clients() -> list[Client]:
     ]
 
 
+def key_of(who: str) -> str | None:
+    """The key of the AI in the list that a connected AI is, by how it names itself."""
+    name = who.lower()
+    return next(
+        (key for key, names in _KNOWN_AS.items() if any(known in name for known in names)), None
+    )
+
+
 def state(client: Client) -> State:
     """Whether the door is entered with an AI. Entered means: `darkcad` is there, `freecad` not."""
     return client.state() if client.installed() else State.NOT_INSTALLED
@@ -300,6 +320,31 @@ def enter(client: Client) -> str:
         return f"{client.label}: schon eingetragen."
     client.enter()
     return f"{client.label}: eingetragen. {client.hint}"
+
+
+def enter_once(client: Client, request: Request) -> Receipt:
+    """Enters the door with an AI as a command of the interface: once, with a receipt."""
+
+    def plan() -> str:
+        if not client.installed():
+            raise Rejection(Code.CONFIG_UNREADABLE, f"{client.label} ist nicht installiert.")
+        return State.ENTERED.value
+
+    def apply(_planned: str) -> None:
+        if client.state() is not State.ENTERED:
+            client.enter()
+
+    change = Change(
+        action="KI eintragen",
+        target=client.key,
+        locks=(f"client-{client.key}",),
+        current=lambda: state(client).value,
+        plan=plan,
+        apply=apply,
+        is_done=lambda planned: state(client).value == planned,
+        describe=lambda _planned: f"{client.label} eingetragen. {client.hint}",
+    )
+    return commands.run(request, change)
 
 
 def play_back(client: Client) -> str:

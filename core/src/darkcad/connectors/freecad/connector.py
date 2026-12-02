@@ -239,6 +239,9 @@ class FreecadConnector:
     def measure(self, model: Path, what: str, details: Mapping[str, str]) -> dict[str, Any]:
         return headless.run(what, model=model, **details)
 
+    def preview(self, model: Path, target: Path) -> None:
+        headless.run("preview", model=model, step=target)
+
     def make_outputs(self, model: Path, identifier: str, folder: Path, date: str) -> list[str]:
         made = headless.run("outputs", model=model, folder=folder, identifier=identifier)
         drawing_name = f"{identifier}_Explosionszeichnung.pdf"

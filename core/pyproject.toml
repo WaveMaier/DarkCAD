@@ -89,7 +89,7 @@ name = "Schichten des Kerns"
 type = "layers"
 layers = [
     "darkcad.cli",
-    "darkcad.mcp | darkcad.reporter",
+    "darkcad.appcalls | darkcad.mcp | darkcad.reporter",
     "darkcad.services",
     "darkcad.connectors.freecad",
     "darkcad.gate",
@@ -101,7 +101,7 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "Zugänge rufen nur die Aufgaben auf"
 type = "forbidden"
-source_modules = ["darkcad.cli", "darkcad.mcp", "darkcad.reporter"]
+source_modules = ["darkcad.cli", "darkcad.appcalls", "darkcad.mcp", "darkcad.reporter"]
 forbidden_modules = ["darkcad.state", "darkcad.store"]
 allow_indirect_imports = true
 

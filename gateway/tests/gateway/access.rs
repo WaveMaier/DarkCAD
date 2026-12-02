@@ -24,7 +24,7 @@ fn command(issued_at_unix_ns: i64) -> Vec<u8> {
     CommandRequest {
         project: ProjectId::Darkcad as i32,
         request_id: "0b0e7c1e-58a5-4c59-9f43-1a52c0f4d7aa".to_owned(),
-        action: "darkcad.rule.add".to_owned(),
+        action: "darkcad.project.delete".to_owned(),
         issued_at_unix_ns,
         ..CommandRequest::default()
     }
@@ -238,9 +238,7 @@ async fn the_welcome_carries_the_limits_and_the_topic_table() {
     assert_eq!(limits.stale_after_missed_heartbeats, 3);
     assert_eq!(limits.unsubscribe_grace_ms, 2_000);
     assert_eq!(welcome.topics, topics::descriptors());
-    let [status] = welcome.topics.as_slice() else {
-        panic!("exactly one topic");
-    };
+    let status = &welcome.topics[0];
     assert_eq!(status.topic, STATUS);
     assert_eq!(status.class, TopicClass::State as i32);
     assert_eq!(status.project, ProjectId::Darkcad as i32);
@@ -328,7 +326,8 @@ async fn a_command_needs_session_host_origin_and_csrf_token_and_is_forbidden() {
     let get = http(addr, "GET", "/api/v1/command", &[], b"").await;
     assert_eq!(get.status, 405);
 
-    // A well-formed command passes every check and ends at the empty allowlist.
+    // A well-formed command passes every check and ends at the allowlist: DarkCAD never
+    // deletes a project.
     let answer = post(good(), command(now)).await;
     assert_eq!(answer.status, 200);
     assert_eq!(answer.header("content-type"), Some(PROTOBUF.1));
@@ -456,5 +455,83 @@ async fn an_invalid_frame_closes_the_connection() {
         other => panic!("expected a protocol violation, got {other:?}"),
     }
     assert!(client.recv().await.is_none());
+    gateway.shutdown().await;
+}
+
+/// The core of this test is a shell: it answers with the command line it was called with.
+#[cfg(unix)]
+#[tokio::test]
+async fn queries_and_files_reach_the_core_as_fixed_calls_and_need_a_session() {
+    let (gateway, _control, _service) = start(&READY, |config| {
+        config.core_program = "/bin/sh".into();
+        config.core_args = ["-c", "cat >/dev/null; echo \"$@\"", "core"]
+            .map(str::to_owned)
+            .to_vec();
+    })
+    .await;
+    let addr = gateway.addr();
+    let Session { cookie, csrf } = session(addr).await;
+    let own = origin(addr);
+    let change = [
+        ("cookie", cookie.as_str()),
+        ("origin", own.as_str()),
+        ("x-csrf-token", csrf.as_str()),
+    ];
+
+    let asked = http(addr, "POST", "/api/v1/query", &change, b"anything").await;
+    assert_eq!(asked.status, 200);
+    assert_eq!(asked.body, b"app-abfrage\n");
+    assert_eq!(
+        http(addr, "POST", "/api/v1/query", &change[1..], b"")
+            .await
+            .status,
+        401
+    );
+    assert_eq!(
+        http(addr, "POST", "/api/v1/query", &change[..2], b"")
+            .await
+            .status,
+        403
+    );
+
+    // A file is named by project, revision, area and name. The name is one value, whatever
+    // stands in it.
+    let file = "/api/v1/file?project=7&revision=2&area=outputs&name=-x%20..%2F..%2Fa.pdf";
+    let look = [
+        ("cookie", cookie.as_str()),
+        ("sec-fetch-site", "same-origin"),
+    ];
+    let shown = http(addr, "GET", file, &look, b"").await;
+    assert_eq!(shown.status, 200);
+    assert_eq!(shown.body, b"app-datei -- 7 2 outputs -x ../../a.pdf\n");
+    assert_eq!(shown.header("content-type"), Some("application/pdf"));
+    assert_eq!(shown.header("x-frame-options"), Some("SAMEORIGIN"));
+    assert_eq!(http(addr, "GET", file, &look[1..], b"").await.status, 401);
+    let cross_site = [
+        ("cookie", cookie.as_str()),
+        ("sec-fetch-site", "cross-site"),
+    ];
+    assert_eq!(http(addr, "GET", file, &cross_site, b"").await.status, 403);
+    for bad in [
+        "/api/v1/file?project=7&revision=2&area=rules&name=a",
+        "/api/v1/file?project=..&revision=2&area=inputs&name=a",
+        "/api/v1/file?project=7&revision=2&area=inputs",
+    ] {
+        assert_eq!(
+            http(addr, "GET", bad, &look, b"").await.status,
+            400,
+            "{bad}"
+        );
+    }
+
+    let add = "/api/v1/file?project=7&revision=0&name=Platine.step&request_id=r-1";
+    let added = http(addr, "POST", add, &change, b"content").await;
+    assert_eq!(added.status, 200);
+    assert_eq!(
+        added.body,
+        b"app-datei-hinzufuegen -- 7 0 Platine.step r-1\n"
+    );
+    assert_eq!(http(addr, "POST", add, &change[..2], b"").await.status, 403);
+
     gateway.shutdown().await;
 }

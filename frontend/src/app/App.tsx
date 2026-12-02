@@ -1,11 +1,6 @@
-import { CoreStateHint } from "@/features/darkcad/components/CoreStateHint";
-import { AppLayout } from "@/shared/layout/AppLayout";
+import { DarkcadApp } from "@/features/darkcad/components/DarkcadApp";
 
-/** The app frame with the hint line for the state of the core. */
+/** The app shows one feature: DarkCAD. */
 export default function App() {
-  return (
-    <AppLayout brand="DarkCAD">
-      <CoreStateHint />
-    </AppLayout>
-  );
+  return <DarkcadApp />;
 }

@@ -9,11 +9,14 @@
 
 mod command;
 mod config;
+mod core;
 pub mod darkcad;
 mod feed;
+mod files;
 mod http;
 mod hub;
 pub mod proto;
+mod query;
 mod session;
 pub mod topics;
 mod ws;

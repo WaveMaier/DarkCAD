@@ -13,8 +13,11 @@ import pytest
 from frames import Service
 
 from darkcad._gen.darkbot.control.v1 import stream_pb2, topics_pb2
-from darkcad._gen.darkcad.v1 import status_pb2
+from darkcad._gen.darkcad.v1 import app_pb2, status_pb2
 from darkcad._gen.schema import SCHEMA_ID
+
+STATUS = topics_pb2.TOPIC_ID_DARKCAD_STATUS
+TOPICS = [STATUS, *range(STATUS + 1, topics_pb2.TOPIC_ID_DARKCAD_CLIENTS + 1)]
 
 
 @pytest.fixture
@@ -41,10 +44,10 @@ def test_hello_then_the_current_state(service: Service) -> None:
     assert hello.project == topics_pb2.PROJECT_ID_DARKCAD
     assert hello.schema_id == SCHEMA_ID
     assert hello.generation == 1
-    assert list(hello.topics) == [topics_pb2.TOPIC_ID_DARKCAD_STATUS]
+    assert list(hello.topics) == TOPICS
 
     state = service.next_frame().state
-    assert state.topic == topics_pb2.TOPIC_ID_DARKCAD_STATUS
+    assert state.topic == STATUS
     assert (state.generation, state.seq) == (1, 1)
     assert state.source_id == hello.source_id
     assert state.quality == stream_pb2.STATE_QUALITY_OK
@@ -53,22 +56,42 @@ def test_hello_then_the_current_state(service: Service) -> None:
 
 
 def test_sends_only_on_change(service: Service, storage: Path) -> None:
-    service.next_frame()
-    service.next_frame()
+    service.started()
     assert service.silent_for(1.5)
 
     storage.mkdir()
-    appeared = service.next_frame().state
-    assert appeared.seq == 2
+    appeared = service.next_state(STATUS)
+    assert appeared.seq == len(TOPICS) + 1
     assert _status(appeared).storage_state == status_pb2.STORAGE_STATE_OK
+    # With the storage the rules can be read: their topic follows, and then nothing.
+    assert service.next_state(topics_pb2.TOPIC_ID_DARKCAD_RULES).seq == appeared.seq + 1
+    assert service.silent_for(1.5)
 
     (storage.parent / "unrelated.txt").write_text("x", encoding="utf-8")
     assert service.silent_for(1.5)
 
     storage.rmdir()
-    gone = service.next_frame().state
-    assert gone.seq == 3
+    gone = service.next_state(STATUS)
     assert _status(gone).storage_state == status_pb2.STORAGE_STATE_MISSING
+
+
+def test_a_new_project_is_pushed_without_being_asked_for(
+    service: Service, storage: Path, tmp_path: Path
+) -> None:
+    storage.mkdir()
+    service.started()
+    env = {
+        **os.environ,
+        "DARKCAD_APP_DATA": str(tmp_path / "appdata"),
+        "DARKCAD_ABLAGE": str(storage),
+    }
+    create = [sys.executable, "-m", "darkcad", "projekt-anlegen", "--rubrik", "Blech"]
+    subprocess.run([*create, "--name", "Winkel", "--anfrage", "test-00000001"], env=env, check=True)
+    projects = app_pb2.ProjectsState.FromString(
+        service.next_state(topics_pb2.TOPIC_ID_DARKCAD_PROJECTS).payload
+    )
+    assert projects.projects == 1
+    assert projects.version
 
 
 def test_sees_the_storage_folder_appear_below_a_folder_that_was_missing(
@@ -79,7 +102,7 @@ def test_sees_the_storage_folder_appear_below_a_folder_that_was_missing(
         running.next_frame()
         assert _status(running.next_frame().state).storage_state == status_pb2.STORAGE_STATE_MISSING
         storage.mkdir(parents=True)
-        assert _status(running.next_frame().state).storage_state == status_pb2.STORAGE_STATE_OK
+        assert _status(running.next_state(STATUS)).storage_state == status_pb2.STORAGE_STATE_OK
     finally:
         running.kill()
 
@@ -107,13 +130,13 @@ def test_keeps_watching_when_the_folder_above_is_removed_and_comes_back(
     service.next_frame()
     assert _status(service.next_frame().state).storage_state == status_pb2.STORAGE_STATE_MISSING
     storage.mkdir()
-    assert _status(service.next_frame().state).storage_state == status_pb2.STORAGE_STATE_OK
+    assert _status(service.next_state(STATUS)).storage_state == status_pb2.STORAGE_STATE_OK
     for _ in range(3):
         shutil.rmtree(storage.parent)
-        gone = service.next_frame().state
+        gone = service.next_state(STATUS)
         assert _status(gone).storage_state == status_pb2.STORAGE_STATE_MISSING
         storage.mkdir(parents=True)
-        back = service.next_frame().state
+        back = service.next_state(STATUS)
         assert _status(back).storage_state == status_pb2.STORAGE_STATE_OK
 
 

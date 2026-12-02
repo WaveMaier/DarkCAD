@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 from typing import IO
 
-from darkcad._gen.darkbot.control.v1 import engine_feed_pb2
+from darkcad._gen.darkbot.control.v1 import engine_feed_pb2, stream_pb2
 
 
 class Service:
@@ -36,6 +36,20 @@ class Service:
 
     def next_frame(self, timeout: float = 15.0) -> engine_feed_pb2.EngineFrame:
         return self._frames.get(timeout=timeout)
+
+    def started(self) -> engine_feed_pb2.EngineFrame:
+        """Reads the hello and the first state of every topic; returns the hello."""
+        hello = self.next_frame()
+        for _ in hello.hello.topics:
+            self.next_frame()
+        return hello
+
+    def next_state(self, topic: int) -> stream_pb2.StateFull:
+        """The next state of one topic; states of other topics on the way are passed over."""
+        while True:
+            state = self.next_frame().state
+            if state.topic == topic:
+                return state
 
     def silent_for(self, seconds: float) -> bool:
         try:

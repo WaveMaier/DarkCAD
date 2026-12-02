@@ -40,7 +40,10 @@ test("the state of the core arrives by push: the hint follows the storage folder
   await expect(hint(page)).toHaveCount(0);
   stack.removeStorage();
   await expect(hint(page)).toHaveText(STORAGE_MISSING);
-  expect(requests, "neither a reload nor a query: both changes were pushed").toEqual([]);
+  // Both changes were pushed. The one thing the page asks for is the list of projects, once the
+  // core has reported that it reaches its storage.
+  expect(requests.filter((url) => !url.endsWith("/api/v1/query")), "no reload").toEqual([]);
+  expect(requests.length, "one query for the new state, none on a timer").toBeLessThanOrEqual(1);
 });
 
 test("without an operation and without a change the interface sends no request", async ({ page }) => {

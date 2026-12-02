@@ -84,6 +84,11 @@ def checksum(path: Path) -> str:
     return digest.hexdigest()
 
 
+def checksum_of(content: bytes) -> str:
+    """The SHA-256 of content that is not a file yet."""
+    return hashlib.sha256(content).hexdigest()
+
+
 def checksums(folder: Path) -> dict[str, str]:
     """The SHA-256 of every finished file below a folder, by its path from that folder."""
     found = {}
@@ -91,6 +96,15 @@ def checksums(folder: Path) -> dict[str, str]:
         relative = path.relative_to(folder)
         if path.is_file() and not any(part.startswith(UNFINISHED) for part in relative.parts):
             found[relative.as_posix()] = checksum(path)
+    return found
+
+
+def sizes(folder: Path) -> dict[str, int]:
+    """The size in bytes of every finished file directly in a folder, by its name."""
+    found = {}
+    for path in sorted(folder.iterdir()) if folder.is_dir() else []:
+        if path.is_file() and not path.is_symlink() and not is_unfinished(path):
+            found[path.name] = path.stat().st_size
     return found
 
 

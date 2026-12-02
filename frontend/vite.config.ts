@@ -14,7 +14,7 @@ function gatewayProxy(): Record<string, ProxyOptions> {
     throw new Error("DARKCAD_GATEWAY_URL is not set. Set it to the gateway's address, for example http://127.0.0.1:8787.");
   }
   return {
-    "/api/v1/session": { target, changeOrigin: true },
+    "/api/v1": { target, changeOrigin: true },
     "/ws/v1/gateway": { target, ws: true, changeOrigin: true },
   };
 }

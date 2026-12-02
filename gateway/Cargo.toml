@@ -30,6 +30,8 @@ bytes = "1"
 getrandom = "0.3"
 # Constant-time comparison of the app secret and the CSRF token.
 subtle = "2"
+# The fingerprint of the app secret that the background service gets instead of the secret.
+sha2 = "0.10"
 thiserror = "2"
 tracing = "0.1"
 # Log output of the binary (stderr).

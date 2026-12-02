@@ -55,6 +55,31 @@ def state(revision: Revision) -> State:
     )
 
 
+def open_points(revision: Revision) -> list[tuple[RuleResult, str]]:
+    """What the valid report found not fulfilled or not checkable, each with its rule.
+
+    The user sees these before CAD Lock and decides. Without a valid report there are none.
+    """
+    root = commands.root()
+    entries = _entries(root, revision)
+    based_on = _last(entries, Kind.REPORT)
+    now = projects.snapshot(root, revision)
+    valid = stand.report_state(_snapshot_of(entries, Kind.REPORT), now) is ReportState.VALID
+    if based_on is None or not valid:
+        return []
+    wording = {name: text.splitlines() for name, text in projects.wording(root, revision).items()}
+    points = []
+    for found in json.loads(based_on.text)["ergebnisse"]:
+        result = reports.Result(found["ergebnis"])
+        if result is not reports.Result.FULFILLED:
+            rule = wording[found["regeln"]][found["nummer"] - 1]
+            point = RuleResult(
+                found["regeln"], found["nummer"], result, found["begruendung"], found["messwert"]
+            )
+            points.append((point, rule))
+    return points
+
+
 def refuse_if_locked(root: Path, revision: Revision) -> None:
     if protection.is_protected(layout.revision_dir(root, revision)):
         raise Rejection(

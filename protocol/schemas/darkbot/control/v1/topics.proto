@@ -27,6 +27,14 @@ enum TopicId {
 
   // darkcad.status                 STATE   Zustand des Kerns; darkcad.v1.CoreStatus
   TOPIC_ID_DARKCAD_STATUS = 90;
+  // darkcad.projects               STATE   Stand der Projekte; darkcad.v1.ProjectsState
+  TOPIC_ID_DARKCAD_PROJECTS = 91;
+  // darkcad.rules                  STATE   Stand der Regeln; darkcad.v1.RulesState
+  TOPIC_ID_DARKCAD_RULES = 92;
+  // darkcad.connection             STATE   FreeCAD und verbundene KIs; darkcad.v1.ConnectionState
+  TOPIC_ID_DARKCAD_CONNECTION = 93;
+  // darkcad.clients                STATE   KI-Liste; darkcad.v1.ClientsState
+  TOPIC_ID_DARKCAD_CLIENTS = 94;
 }
 
 // Statische Bindung Topic -> Payload-Typ. Das Gateway sendet die Tabelle im Welcome;

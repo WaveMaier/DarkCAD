@@ -106,6 +106,20 @@ def replace_outputs(
     return True
 
 
+def file_in(root: Path, revision: Revision, area: str, name: str) -> Path | None:
+    """A file of a revision by its area and its name, never by a path.
+
+    `None` for a name that is no plain file name, for a link, and for anything that does not
+    lie directly in that folder of the revision.
+    """
+    folder = layout.revision_dir(root, revision) / area
+    if not name or name != Path(name).name or name in (".", ".."):
+        return None
+    file = folder / name
+    inside = file.resolve().parent == folder.resolve()
+    return file if inside and file.is_file() and not file.is_symlink() else None
+
+
 def wording(root: Path, revision: Revision) -> dict[str, str]:
     """The wording of all rules that apply to a revision, by the name of their rule file."""
     scopes: dict[str, rules.Scope] = {

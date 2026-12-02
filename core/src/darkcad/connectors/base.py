@@ -85,6 +85,9 @@ class Connector(Protocol):
         """Measures the saved model without changing it: parts, walls, holes, distance,
         collisions."""
 
+    def preview(self, model: Path, target: Path) -> None:
+        """Writes the saved model as a file the interface can show in 3D."""
+
     def make_outputs(self, model: Path, identifier: str, folder: Path, date: str) -> list[str]:
         """Writes the outputs of CAD Lock for a saved model into a folder and proves them.
 

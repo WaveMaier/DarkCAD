@@ -13,3 +13,4 @@ export { TOPIC_TABLE, bindingOf, wireNameOf } from "./topicTable";
 
 export { ProjectId, TopicClass, TopicId } from "../generated/darkbot/control/v1/topics_pb";
 export { StartPolicy } from "../generated/darkbot/control/v1/stream_pb";
+export { fileUrl, sendCommand, sendFile, sendQuery, type CommandResult } from "./requests";

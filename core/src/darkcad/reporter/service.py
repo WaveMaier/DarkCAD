@@ -9,34 +9,40 @@ import threading
 import traceback
 from typing import BinaryIO
 
-from darkcad.domain.status import CoreStatus
 from darkcad.reporter import frames
-from darkcad.services.status import CoreStatusFeed
+from darkcad.services.overview import Feed, Shown
 
 # The exit code of a service that ends because one of its threads has failed.
 THREAD_FAILED = 1
 
 
 class _Sender:
+    """Sends the hello, then of every picture only the topics whose payload has changed."""
+
     def __init__(self, out: BinaryIO, generation: int) -> None:
         self._out = out
         self._lock = threading.Lock()
         self._source = frames.source_id()
         self._generation = generation
         self._seq = 0
+        self._sent: dict[int, bytes] = {}
 
     def _write(self, data: bytes) -> None:
         self._out.write(data)
         self._out.flush()
 
-    def hello(self) -> None:
+    def send(self, shown: Shown) -> None:
         with self._lock:
-            self._write(frames.hello(self._source, self._generation))
-
-    def core_status(self, status: CoreStatus) -> None:
-        with self._lock:
-            self._seq += 1
-            self._write(frames.core_status(self._source, self._generation, self._seq, status))
+            payloads = frames.payloads(shown)
+            if not self._sent:
+                self._write(frames.hello(self._source, self._generation, sorted(payloads)))
+            for topic, payload in sorted(payloads.items()):
+                if self._sent.get(topic) == payload:
+                    continue
+                self._seq += 1
+                self._sent[topic] = payload
+                frame = frames.state(self._source, self._generation, self._seq, topic, payload)
+                self._write(frame)
 
 
 def _end_the_service(failure: threading.ExceptHookArgs) -> None:
@@ -52,10 +58,8 @@ def _end_the_service(failure: threading.ExceptHookArgs) -> None:
 def run(stdin: BinaryIO, stdout: BinaryIO) -> int:
     """Send the hello and the current state, then every change, until the parent closes stdin."""
     threading.excepthook = _end_the_service
-    feed = CoreStatusFeed()
-    sender = _Sender(stdout, feed.generation)
-    sender.hello()
-    feed.start(sender.core_status)
+    feed = Feed()
+    feed.start(_Sender(stdout, feed.generation).send)
     try:
         while stdin.read(4096):
             pass

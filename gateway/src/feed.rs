@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use prost::Message;
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::process::{Child, ChildStdin, Command};
@@ -30,7 +31,7 @@ use tokio::task::JoinHandle;
 use tracing::{error, info, warn};
 
 use crate::config::{self, GatewayConfig};
-use crate::darkcad::PROJECT;
+use crate::darkcad::{PROJECT, SECRET_FINGERPRINT_ENV};
 use crate::hub::{PublishError, PublishOutcome, StateHub, StateUpdate};
 use crate::proto::{engine_frame, EngineFrame, EngineHello, StateFull, StateQuality, TopicId};
 use crate::{shutdown_requested, topics, SCHEMA_ID};
@@ -55,6 +56,14 @@ enum Lost {
     Read(std::io::Error),
     #[error("Vertragsverletzung: {0}")]
     Violation(String),
+}
+
+/// The SHA-256 of the app secret as lower-case hex: what the service gets instead of the secret.
+fn fingerprint(secret: &str) -> String {
+    Sha256::digest(secret.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 fn violation(what: impl Into<String>) -> Lost {
@@ -244,8 +253,10 @@ impl Feed {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
-            // The app secret is for the app window alone; the service never sees it.
+            // The app secret is for the app window alone; the service never sees it. It gets
+            // the fingerprint, so the core can tell a command of the running app.
             .env_remove(config::app_secret_var())
+            .env(SECRET_FINGERPRINT_ENV, fingerprint(&self.cfg.app_secret))
             // The last resort if the gateway's tasks are dropped without a shutdown.
             .kill_on_drop(true);
         // The service is a console program. Started from an app without a console, Windows

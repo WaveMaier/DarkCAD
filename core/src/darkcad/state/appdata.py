@@ -75,6 +75,11 @@ def check_format() -> None:
         )
 
 
+def preview_file(checksum: str) -> Path:
+    """Where the 3D version of a model lies that the interface shows, by the model's checksum."""
+    return app_data_dir() / "previews" / f"{checksum}.step"
+
+
 def imprint() -> dict[str, tuple[int, int, int]]:
     """The imprint of what the app data keeps for good: settings, format, access.
 

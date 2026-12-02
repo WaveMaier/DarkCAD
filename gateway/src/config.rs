@@ -1,13 +1,14 @@
 //! Configuration of the gateway.
 //!
 //! Every setting is a field of [`GatewayConfig`] with a default; a program that links the library
-//! fills the fields itself. Eight of them can also be set from the environment, the ones a start
-//! of the gateway really sets that way: `service_program`, `service_args`, `app_secret`, `port`,
-//! `static_dir`, `additional_origins`, `heartbeat_interval_ms` and `service_restart_backoff_ms`.
+//! fills the fields itself. Ten of them can also be set from the environment, the ones a start
+//! of the gateway really sets that way: `service_program`, `service_args`, `core_program`,
+//! `core_args`, `app_secret`, `port`, `static_dir`, `additional_origins`,
+//! `heartbeat_interval_ms` and `service_restart_backoff_ms`.
 //! The variable of such a setting is the product prefix followed by the field name in upper case
 //! (`port` is read from `<prefix>PORT`). The environment is read in this module only:
-//! [`GatewayConfig::from_env`] reads all eight for the gateway program,
-//! [`GatewayConfig::unbundled`] the three an app without a bundle needs.
+//! [`GatewayConfig::from_env`] reads all ten for the gateway program,
+//! [`GatewayConfig::unbundled`] the five an app without a bundle needs.
 
 use std::env::VarError;
 use std::path::PathBuf;
@@ -28,6 +29,17 @@ pub struct GatewayConfig {
     /// The arguments of the service program. In the environment: one argument per line.
     /// Default: none.
     pub service_args: Vec<String>,
+    /// The program called once for every command, query and file of the interface. Default: the
+    /// service program.
+    pub core_program: PathBuf,
+    /// The arguments that come before the fixed command line of such a call. In the
+    /// environment: one argument per line. Default: none.
+    pub core_args: Vec<String>,
+    /// Milliseconds one call of the core may take before it is ended. Default 660000: making
+    /// the outputs of a large model takes minutes.
+    pub core_call_timeout_ms: u64,
+    /// Largest file in bytes the interface may add to a project. Default 20971520 (20 MiB).
+    pub max_added_file_bytes: usize,
     /// Required. The secret the app gives only to its own window. `GET /api/v1/session` answers
     /// only a request that carries it; without it nobody gets a session.
     pub app_secret: String,
@@ -123,6 +135,10 @@ impl GatewayConfig {
     /// A configuration with every default; the three arguments have none.
     pub fn new(service_program: PathBuf, service_args: Vec<String>, app_secret: String) -> Self {
         Self {
+            core_program: service_program.clone(),
+            core_args: Vec::new(),
+            core_call_timeout_ms: 660_000,
+            max_added_file_bytes: 20 * 1024 * 1024,
             service_program,
             service_args,
             app_secret,
@@ -147,15 +163,16 @@ impl GatewayConfig {
         }
     }
 
-    /// The configuration of the gateway program: the eight settings that have an environment
+    /// The configuration of the gateway program: the ten settings that have an environment
     /// variable come from the environment, everything else is the default.
     pub fn from_env() -> Result<Self, ConfigError> {
         Self::from_lookup(|name| std::env::var(name))
     }
 
     /// The configuration of an app that is started without a bundle (development, tests): the
-    /// service program, its arguments and the frontend directory come from the environment
-    /// (`SERVICE_PROGRAM`, `SERVICE_ARGS`, `STATIC_DIR`); everything else is the default; the
+    /// service program, the program of the core, their arguments and the frontend directory
+    /// come from the environment (`SERVICE_PROGRAM`, `SERVICE_ARGS`, `CORE_PROGRAM`,
+    /// `CORE_ARGS`, `STATIC_DIR`); everything else is the default; the
     /// app secret is made new from the operating system's random source.
     pub fn unbundled() -> Result<Self, ConfigError> {
         Self::unbundled_from_lookup(|name| std::env::var(name))
@@ -178,8 +195,8 @@ impl GatewayConfig {
         Ok(config)
     }
 
-    /// What both ways of reading the environment share: the service program, its arguments and
-    /// the frontend directory. Everything else is the default.
+    /// What both ways of reading the environment share: the service program, the program of the
+    /// core, their arguments and the frontend directory. Everything else is the default.
     fn with_service<F>(env: &Env<F>, app_secret: String) -> Result<Self, ConfigError>
     where
         F: Fn(&str) -> Result<String, VarError>,
@@ -190,6 +207,10 @@ impl GatewayConfig {
             app_secret,
         );
         config.static_dir = env.text("static_dir")?.map(PathBuf::from);
+        if let Some(program) = env.text("core_program")? {
+            config.core_program = PathBuf::from(program);
+        }
+        config.core_args = env.lines("core_args")?;
         Ok(config)
     }
 
@@ -352,9 +373,11 @@ mod tests {
     const REQUIRED: [(&str, &str); 2] = [("service_program", "/opt/service"), ("app_secret", "s")];
 
     /// Every setting that has an environment variable, with a value that is not its default.
-    const ALL: [(&str, &str); 8] = [
+    const ALL: [(&str, &str); 10] = [
         ("service_program", "/opt/service"),
         ("service_args", "reporter\n--root\n/with space/dir"),
+        ("core_program", "/opt/core"),
+        ("core_args", "-m\ncore"),
         ("app_secret", "s"),
         ("port", "8123"),
         ("static_dir", "/srv/app"),
@@ -371,6 +394,9 @@ mod tests {
         let config = from(&REQUIRED).unwrap();
         assert_eq!(config.service_program, PathBuf::from("/opt/service"));
         assert!(config.service_args.is_empty() && config.static_dir.is_none());
+        // Without a program of its own the core is the service program, called without more.
+        assert_eq!(config.core_program, config.service_program);
+        assert!(config.core_args.is_empty());
         assert!(config.additional_origins.is_empty());
         assert_eq!(config.port, 0);
         assert_eq!(config.max_state_full_bytes, 262_144);
@@ -379,7 +405,7 @@ mod tests {
     }
 
     #[test]
-    fn exactly_the_eight_settings_of_the_environment_are_read_from_their_variables() {
+    fn exactly_the_ten_settings_of_the_environment_are_read_from_their_variables() {
         let env = TestEnv::of(&ALL);
         let config = env.read().unwrap();
         assert_eq!(config.service_program, PathBuf::from("/opt/service"));
@@ -387,6 +413,8 @@ mod tests {
             config.service_args,
             ["reporter", "--root", "/with space/dir"]
         );
+        assert_eq!(config.core_program, PathBuf::from("/opt/core"));
+        assert_eq!(config.core_args, ["-m", "core"]);
         assert_eq!(config.app_secret, "s");
         assert_eq!(config.port, 8123);
         assert_eq!(config.static_dir, Some(PathBuf::from("/srv/app")));
@@ -396,7 +424,7 @@ mod tests {
         );
         assert_eq!(config.heartbeat_interval_ms, 250);
         assert_eq!(config.service_restart_backoff_ms, 40);
-        // It asked the environment for these eight and for nothing else.
+        // It asked the environment for these ten and for nothing else.
         assert_eq!(env.asked.into_inner(), variables(&ALL.map(|(s, _)| s)));
     }
 
@@ -446,7 +474,13 @@ mod tests {
         assert_ne!(env.read_unbundled().unwrap().app_secret, config.app_secret);
         assert_eq!(
             env.asked.into_inner(),
-            variables(&["service_program", "service_args", "static_dir"])
+            variables(&[
+                "service_program",
+                "service_args",
+                "core_program",
+                "core_args",
+                "static_dir"
+            ])
         );
     }
 

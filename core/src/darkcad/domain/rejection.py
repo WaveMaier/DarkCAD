@@ -32,6 +32,8 @@ class Code(Enum):
     NO_MODEL = "no-model"
     OUTPUTS_FAILED = "outputs-failed"
     CHANGED_MEANWHILE = "changed-meanwhile"
+    UNKNOWN_FILE = "unknown-file"
+    FILE_TOO_LARGE = "file-too-large"
     # The door.
     SESSION_STOPPED = "session-stopped"
     NO_PROJECT = "no-project"
